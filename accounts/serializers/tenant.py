@@ -1,0 +1,54 @@
+from rest_framework import serializers
+
+from accounts.models import Tenant, TenantMembership
+from accounts.features import resolve_features
+
+from .user import UserSerializer
+
+
+class TenantSerializer(serializers.ModelSerializer):
+    supports_teams = serializers.BooleanField(read_only=True)
+    supports_sso_and_branding = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = Tenant
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "account_type",
+            "auth_policy",
+            "allowed_email_domains",
+            "branding",
+            "feature_flags",
+            "features",
+            "supports_teams",
+            "supports_sso_and_branding",
+            "supports_custom_roles",
+        ]
+        read_only_fields = ["id", "slug", "account_type"]
+
+        def get_features(self, obj: Tenant) -> dict[str, bool]:
+            return resolve_features(obj)
+
+
+class TenantMembershipSerializer(serializers.ModelSerializer):
+    user = UserSerializer(read_only=True)
+    tenant = TenantSerializer(read_only=True)
+
+    class Meta:
+        model = TenantMembership
+        fields = ["id", "tenant", "user", "role", "joined_at"]
+        read_only_fields = ["id", "tenant", "user", "joined_at"]
+
+
+class TenantMemberAddSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    role = serializers.ChoiceField(
+        choices=TenantMembership.Role.choices,
+        default=TenantMembership.Role.EDITOR,
+    )
+
+
+class TenantMemberRoleUpdateSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=TenantMembership.Role.choices)

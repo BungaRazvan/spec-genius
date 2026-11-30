@@ -20,5 +20,7 @@ from django.urls import path, include
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("auth/", include("accounts.urls")),
+    # api
+    path("api/accounts/", include("accounts.urls")),
+    path("api/auth/", include("allauth.headless.urls")),
 ]
