@@ -38,6 +38,7 @@ ALLOWED_HOSTS = ["spec-genius.local", "127.0.0.1", "localhost"]
 
 INSTALLED_APPS = [
     "accounts",
+    "contracts",
     # django
     "django.contrib.admin",
     "django.contrib.auth",
