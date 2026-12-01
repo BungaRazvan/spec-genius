@@ -1,7 +1,19 @@
+import type { FC } from "react";
 import clsx from "clsx";
 
-export const InsertRowZone = (props) => {
-  const { onAdd, colSpan, label = "New Row", className } = props;
+interface InsertRowZoneProps {
+  onAdd: () => void;
+  colSpan: number;
+  label?: string;
+  className?: string;
+}
+
+export const InsertRowZone: FC<InsertRowZoneProps> = ({
+  onAdd,
+  colSpan,
+  label = "New Row",
+  className,
+}) => {
 
   return (
     <tr className="group/insert relative">

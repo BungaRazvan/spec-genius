@@ -2,7 +2,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-
+from accounts.models import Tenant
 from accounts.serializers import (
     TenantMembershipSerializer,
     TenantSerializer,
@@ -18,6 +18,7 @@ class MeView(APIView):
             "joined_at"
         )
         active_tenant = request.tenant
+
         return Response(
             {
                 "user": UserSerializer(request.user).data,

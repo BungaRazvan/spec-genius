@@ -8,6 +8,7 @@ from .views import (
     TenantMemberDetailView,
     TenantMemberListCreateView,
     UpgradeToEnterpriseView,
+    CreateWorkspaceView,
 )
 
 router = DefaultRouter()
@@ -15,6 +16,7 @@ router.register("teams", TeamViewSet, basename="team")
 
 urlpatterns = [
     path("me/", MeView.as_view(), name="accounts-me"),
+    path("workspaces/", CreateWorkspaceView.as_view(), name="workspace-create"),
     path(
         "tenant/settings/", ActiveTenantSettingsView.as_view(), name="tenant-settings"
     ),

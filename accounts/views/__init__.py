@@ -4,5 +4,6 @@ from .tenant import (
     TenantMemberDetailView,
     TenantMemberListCreateView,
     UpgradeToEnterpriseView,
+    CreateWorkspaceView,
 )
 from .user import MeView

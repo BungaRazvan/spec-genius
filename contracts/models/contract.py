@@ -25,6 +25,12 @@ class Contract(models.Model):
             models.Index(fields=["tenant", "status"]),
             models.Index(fields=["tenant", "team"]),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "version_family", "version"],
+                name="uniq_contract_family_version",
+            )
+        ]
 
     COMMON_ENCODINGS = [
         "utf-8",
@@ -59,6 +65,7 @@ class Contract(models.Model):
         OBJECT_STORAGE = "object_storage", "Object Storage (S3 / Bucket)"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    version_family = models.UUIDField(default=uuid.uuid4, db_index=True, editable=False)
 
     tenant = models.ForeignKey(
         "accounts.Tenant", on_delete=models.CASCADE, related_name="contracts"
@@ -79,6 +86,7 @@ class Contract(models.Model):
     )
 
     title = models.CharField(max_length=255)
+    description = models.TextField(blank=True)
     slug = models.CharField(max_length=255)
     domain = models.CharField(max_length=255)
     direction = models.CharField(max_length=255, choices=Direction.choices)
@@ -96,6 +104,8 @@ class Contract(models.Model):
         choices=DeliveryMethod.choices,
     )
     filename_pattern = models.CharField(max_length=255, blank=True)
+    format_config = models.JSONField(default=dict, blank=True)
+    delivery_config = models.JSONField(default=dict, blank=True)
 
     is_defunct = models.BooleanField(default=False)
     defuncted_by = models.ForeignKey(

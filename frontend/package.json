@@ -39,7 +39,9 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "dev": "parcel public/index.html"
+    "dev": "parcel public/index.html",
+    "build": "parcel build public/index.html",
+    "typecheck": "tsc --noEmit"
   },
   "eslintConfig": {
     "extends": [

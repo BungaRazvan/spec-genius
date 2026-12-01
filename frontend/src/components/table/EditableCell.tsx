@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import type { CellContext } from "@tanstack/react-table";
+import type { TableRecord } from "./types";
 
 import {
   Popover,
@@ -11,9 +13,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import { Settings2 } from "lucide-react";
 
-export const EditableCell = (props) => {
-  const { getValue, row, column, table } = props;
-  const initialValue = getValue();
+export const EditableCell: React.FC<
+  CellContext<TableRecord, unknown>
+> = ({ getValue, row, column, table }) => {
+  const initialValue = String(getValue() ?? "");
   const [value, setValue] = useState(initialValue);
 
   const onBlur = () => {

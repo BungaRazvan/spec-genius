@@ -1,16 +1,37 @@
+import React, { useEffect } from "react";
 import { Outlet } from "react-router-dom";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import AppSidebar from "components/Sidebar";
+import { useAppDispatch, useAppSelector } from "../lib/hooks";
+import {
+  selectActiveTenant,
+  selectSupportsTeams,
+  fetchWorkspaceMembers,
+  fetchWorkspaceTeams,
+} from "../store/auth/ducks";
+import { fetchContracts, fetchParties } from "../store/contracts/ducks";
+import { Sidebar } from "./Sidebar";
 
-export default function Layout() {
+export const Layout: React.FC = () => {
+  const dispatch = useAppDispatch();
+  const activeTenant = useAppSelector(selectActiveTenant);
+  const supportsTeams = useAppSelector(selectSupportsTeams);
+
+  useEffect(() => {
+    if (!activeTenant) return;
+    dispatch(fetchParties());
+    dispatch(fetchContracts());
+    dispatch(fetchWorkspaceMembers());
+
+    if (supportsTeams) {
+      dispatch(fetchWorkspaceTeams());
+    }
+  }, [activeTenant?.slug, supportsTeams, dispatch]);
+
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <AppSidebar />
-        <main className="flex-1 ">
-          <Outlet />
-        </main>
-      </div>
-    </SidebarProvider>
+    <div className="flex h-screen bg-slate-50 text-slate-900">
+      <Sidebar />
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        <Outlet />
+      </main>
+    </div>
   );
-}
+};

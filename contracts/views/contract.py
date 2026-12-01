@@ -1,8 +1,9 @@
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -120,11 +121,25 @@ class ContractViewSet(viewsets.ModelViewSet):
 
         serializer.save(tenant=tenant, created_by=self.request.user)
 
+    @transaction.atomic
     def perform_update(self, serializer):
         contract = self.get_object()
 
         if not self.request.user.has_perm("contracts.edit_contract", contract):
             raise PermissionDenied("You do not have permission to edit this contract.")
+
+        if (
+            serializer.validated_data.get("status", contract.status)
+            == Contract.Status.ACTIVE
+        ):
+            Contract.objects.filter(
+                tenant=contract.tenant,
+                version_family=contract.version_family,
+                status=Contract.Status.ACTIVE,
+            ).exclude(pk=contract.pk).update(
+                status=Contract.Status.DEPRECATED,
+                updated_at=timezone.now(),
+            )
 
         serializer.save()
 
@@ -141,31 +156,32 @@ class ContractViewSet(viewsets.ModelViewSet):
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=True, methods=["post"])
-    @transaction.atomic
-    def clone(self, request, pk=None):
-        """Duplicate a contract (including schedules, records, and fields) as a new draft."""
-
-        source = self.get_object()
-
+    def _duplicate_contract(
+        self,
+        source,
+        request,
+        *,
+        title,
+        version,
+        version_family=None,
+    ):
         if not request.user.has_perm(
             "contracts.view_contract", source
         ) or not request.user.has_perm("contracts.create_contract", source.tenant):
-            raise PermissionDenied("You do not have permission to clone this contract.")
+            raise PermissionDenied(
+                "You do not have permission to create a contract from this version."
+            )
 
-        new_title = request.data.get("title") or f"{source.title} (Copy)"
-        new_version = request.data.get("version") or source.version
-
-        cloned = Contract.objects.create(
+        contract_data = dict(
             tenant=source.tenant,
             team=source.team,
             party=source.party,
-            title=new_title,
+            title=title,
             description=source.description,
             domain=source.domain,
             direction=source.direction,
             status=Contract.Status.DRAFT,
-            version=new_version,
+            version=version,
             format=source.format,
             encoding=source.encoding,
             delivery_method=source.delivery_method,
@@ -174,6 +190,10 @@ class ContractViewSet(viewsets.ModelViewSet):
             delivery_config=dict(source.delivery_config),
             created_by=request.user,
         )
+        if version_family is not None:
+            contract_data["version_family"] = version_family
+
+        cloned = Contract.objects.create(**contract_data)
 
         for schedule in source.schedules.all():
             ContractSchedule.objects.create(
@@ -216,8 +236,79 @@ class ContractViewSet(viewsets.ModelViewSet):
                 ]
             )
 
+        return cloned
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def clone(self, request, pk=None):
+        """Create an independent draft copy of a contract."""
+
+        source = self.get_object()
+        cloned = self._duplicate_contract(
+            source,
+            request,
+            title=request.data.get("title") or f"{source.title} (Copy)",
+            version=request.data.get("version") or source.version,
+        )
         serializer = ContractDetailSerializer(
             cloned, context=self.get_serializer_context()
         )
 
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="new-version")
+    @transaction.atomic
+    def new_version(self, request, pk=None):
+        """Create a draft version in the same version family."""
+
+        source = self.get_object()
+        version = request.data.get("version")
+        if not isinstance(version, str) or not version.strip():
+            raise ValidationError({"version": "A version label is required."})
+        version = version.strip()
+        if Contract.objects.filter(
+            tenant=source.tenant,
+            version_family=source.version_family,
+            version=version,
+        ).exists():
+            raise ValidationError(
+                {"version": "This version label already exists in this contract."}
+            )
+
+        new_contract = self._duplicate_contract(
+            source,
+            request,
+            title=source.title,
+            version=version,
+            version_family=source.version_family,
+        )
+        serializer = ContractDetailSerializer(
+            new_contract, context=self.get_serializer_context()
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def publish(self, request, pk=None):
+        """Publish this version and retire any previously published family version."""
+
+        contract = self.get_object()
+        if not request.user.has_perm("contracts.edit_contract", contract):
+            raise PermissionDenied(
+                "You do not have permission to publish this contract."
+            )
+
+        Contract.objects.filter(
+            tenant=contract.tenant,
+            version_family=contract.version_family,
+            status=Contract.Status.ACTIVE,
+        ).exclude(pk=contract.pk).update(
+            status=Contract.Status.DEPRECATED,
+            updated_at=timezone.now(),
+        )
+        contract.status = Contract.Status.ACTIVE
+        contract.save(update_fields=["status", "updated_at"])
+        serializer = ContractDetailSerializer(
+            contract, context=self.get_serializer_context()
+        )
+        return Response(serializer.data)

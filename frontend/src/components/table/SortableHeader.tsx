@@ -1,14 +1,31 @@
-import { useState } from "react";
+import { useState, type FC } from "react";
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import type { Header } from "@tanstack/react-table";
 import { InsertColumnZone } from "./InsertColumnZone";
+import type { TableRecord } from "./types";
 
 // --- 1. Sortable Header Component (X-Axis) ---
-export const SortableHeader = (props) => {
-  const { header, onAddColumn, index, onRenameColumn, onDeleteColumn } = props;
+interface SortableHeaderProps {
+  header: Header<TableRecord, unknown>;
+  index: number;
+  onAddColumn: (index: number) => void;
+  onRenameColumn: (id: string, index: number, title: string) => void;
+  onDeleteColumn: (id: string, index: number) => void;
+}
+
+export const SortableHeader: FC<SortableHeaderProps> = ({
+  header,
+  onAddColumn,
+  index,
+  onRenameColumn,
+  onDeleteColumn,
+}) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [title, setTitle] = useState(header.column.columnDef.header);
+  const [title, setTitle] = useState(
+    String(header.column.columnDef.header ?? ""),
+  );
 
   const {
     attributes,

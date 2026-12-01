@@ -2,6 +2,7 @@ from allauth.account.adapter import DefaultAccountAdapter
 
 from django.db import transaction
 from django.core.exceptions import ValidationError
+import json
 
 from accounts.models import Tenant, TenantMembership
 
@@ -28,6 +29,19 @@ class SpecGeniusAccountAdapter(DefaultAccountAdapter):
 
     @transaction.atomic
     def save_user(self, request, user, form, commit=True):
+        name = ""
+        try:
+            body = json.loads(request.body or b"{}")
+            name = str(body.get("name", "")).strip()
+        except (json.JSONDecodeError, AttributeError, UnicodeDecodeError):
+            pass
+
+        if name:
+            name_parts = name.split(maxsplit=1)
+            user.name = name
+            user.first_name = name_parts[0]
+            user.last_name = name_parts[1] if len(name_parts) > 1 else ""
+
         user = super().save_user(request, user, form, commit)
 
         if commit:
