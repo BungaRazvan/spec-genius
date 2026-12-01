@@ -1,10 +1,15 @@
+import type { FC } from "react";
 import { Database, MessageCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import type { Row } from "@tanstack/react-table";
+import type { TableRecord } from "./types";
 
-export const RowDetailView = (props) => {
-  const { row } = props;
+interface RowDetailViewProps {
+  row: Row<TableRecord>;
+}
 
+export const RowDetailView: FC<RowDetailViewProps> = ({ row }) => {
   return (
     <div className="mx-8 my-4 bg-white border rounded-xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200">
       <Tabs defaultValue="notes" className="w-full">

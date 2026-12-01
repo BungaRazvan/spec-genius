@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
@@ -12,9 +13,33 @@ from accounts.serializers import (
     TenantMemberRoleUpdateSerializer,
     TenantMembershipSerializer,
     TenantSerializer,
+    WorkspaceCreateSerializer,
 )
 
 User = get_user_model()
+
+
+class CreateWorkspaceView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = WorkspaceCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tenant = Tenant.objects.create(
+            name=serializer.validated_data["name"],
+            account_type=Tenant.AccountType.PERSONAL,
+            auth_policy=Tenant.AuthPolicy.STANDARD,
+        )
+        membership = TenantMembership.objects.create(
+            tenant=tenant,
+            user=request.user,
+            role=TenantMembership.Role.OWNER,
+        )
+        return Response(
+            TenantMembershipSerializer(membership).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class UpgradeToEnterpriseView(APIView):

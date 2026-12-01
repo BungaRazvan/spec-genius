@@ -1,5 +1,14 @@
-export const InsertColumnZone = (props) => {
-  const { onAdd, label = "+" } = props;
+import type { FC } from "react";
+
+interface InsertColumnZoneProps {
+  onAdd: () => void;
+  label?: string;
+}
+
+export const InsertColumnZone: FC<InsertColumnZoneProps> = ({
+  onAdd,
+  label = "+",
+}) => {
 
   return (
     // pointer-events-none makes the 6px area "invisible" to the mouse for resizing

@@ -1,26 +1,81 @@
-import "./index.css";
-import "./styles/globals.css";
+import React, { useEffect } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAppDispatch, useAppSelector } from "./lib/hooks";
+import { Layout } from "./components/Layout";
+import Landing from "./pages/Landing";
+import { Login } from "./pages/Login";
+import { Dashboard } from "./pages/Dashboard";
+import { PartiesPage } from "./pages/PartiesPage";
+import { SpecificationDocument } from "./pages/SpecificationDocument";
+import { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
+import {
+  fetchMe,
+  selectCanManageTenantSettings,
+  selectSupportsSsoAndBranding,
+} from "./store/auth/ducks";
 
-import { Routes, Route } from "react-router-dom";
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const status = useAppSelector((state) => state.auth.status);
 
-import Login from "pages/Login";
-import Dashboard from "pages/Dashboard";
-import Layout from "components/Layout";
-import SpecificationDocument from "./pages/SpecificationDocument";
+  if (status === "idle" || status === "loading") {
+    return (
+      <div className="flex h-screen items-center justify-center text-sm text-slate-500">
+        Loading workspace...
+      </div>
+    );
+  }
 
-function App() {
-  return (
-    <div className="App">
-      <Routes>
-        <Route path="/signin" Component={Login}></Route>
+  if (status === "unauthenticated") {
+    return <Navigate to="/login" replace />;
+  }
 
-        <Route path="/" element={<Layout />}>
-          <Route path="dashboard" element={<Dashboard />}></Route>
-          <Route path="/document" element={<SpecificationDocument />}></Route>
-        </Route>
-      </Routes>
-    </div>
+  return <>{children}</>;
+};
+
+const EnterpriseSettingsRoute: React.FC = () => {
+  const canManageSettings = useAppSelector(selectCanManageTenantSettings);
+  const supportsSsoAndBranding = useAppSelector(
+    selectSupportsSsoAndBranding,
   );
-}
+
+  if (!supportsSsoAndBranding || !canManageSettings) {
+    return <Navigate to="/contracts" replace />;
+  }
+
+  return <WorkspaceSettingsPage />;
+};
+
+export const App: React.FC = () => {
+  const dispatch = useAppDispatch();
+
+  useEffect(() => {
+    dispatch(fetchMe());
+  }, [dispatch]);
+
+  return (
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={<Login />} />
+      <Route
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/contracts" element={<Dashboard />} />
+        <Route
+          path="/contracts/:id"
+          element={<SpecificationDocument />}
+        />
+        <Route path="/parties" element={<PartiesPage />} />
+        <Route path="/settings" element={<EnterpriseSettingsRoute />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+};
 
 export default App;

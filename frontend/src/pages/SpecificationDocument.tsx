@@ -1,212 +1,1167 @@
-import React, { useState } from "react";
-import { DraggableTable, DynamicWidget } from "@/src/components/table";
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import {
+  Copy,
+  FileCode2,
+  FileSpreadsheet,
+  GitBranch,
+  History,
+  MessageSquareText,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useAppDispatch, useAppSelector } from "../lib/hooks";
+import { selectCanEditInTenant } from "../store/auth/ducks";
+import { FieldInspector } from "../components/specification/FieldInspector";
+import { SpecificationFieldTable } from "../components/specification/SpecificationFieldTable";
+import {
+  addFieldToRecord,
+  addRecordToActiveContract,
+  cloneContract,
+  createDraftVersion,
+  fetchContractById,
+  patchActiveContractMeta,
+  publishContractVersion,
+  removeFieldFromRecord,
+  removeRecordFromActiveContract,
+  reorderFieldsInRecord,
+  saveContractTree,
+  selectActiveParties,
+  selectActiveRecord,
+  selectContracts,
+  selectContractIsDirty,
+  selectContractIsSaving,
+  setActiveRecordId,
+  updateRecordInActiveContract,
+  updateFieldInActiveContract,
+} from "../store/contracts/ducks";
+import type {
+  ContractField,
+  ContractFormat,
+  ContractRecord,
+  ContractSchedule,
+  ContractStatus,
+} from "../types/contract";
 
-const SpecificationDocument = () => {
-  const mockServerData = {
-    documentName: "User_Onboarding_Export_v1",
-    columns: [
-      {
-        id: "col_name",
-        header: "User Name",
-        width: 180,
-        metadata: {
-          isPii: true,
-          dataType: "string",
-          comment: "Full legal name",
-        },
-      },
-      {
-        id: "col_email",
-        header: "Email Address",
-        width: 220,
-        metadata: {
-          isPii: true,
-          dataType: "email",
-          comment: "Primary contact",
-        },
-      },
-      {
-        id: "col_status",
-        header: "Account Status",
-        width: 130,
-        metadata: {
-          isPii: false,
-          dataType: "enum",
-          comment: "Active/Pending/Banned",
-        },
-      },
-      {
-        id: "col_last_login",
-        header: "Last Login",
-        width: 150,
-        metadata: { isPii: false, dataType: "datetime", comment: "UTC format" },
-      },
-    ],
-    rows: [
-      {
-        col_name: "Alice Johnson",
-        col_email: "alice@company.com",
-        col_status: "Active",
-        col_last_login: "2024-05-12",
-        id: 1,
-      },
-      {
-        col_name: "Bob Smith",
-        col_email: "bob@hr.org",
-        col_status: "Pending",
-        col_last_login: "2024-05-10",
-        id: 2,
-      },
-      {
-        col_name: "Charlie Davis",
-        col_email: "charlie@tech.io",
-        col_status: "Active",
-        col_last_login: "2024-05-14",
-        id: 3,
-      },
-    ],
+const contractStatusClass: Record<ContractStatus, string> = {
+  draft: "border-amber-200 bg-amber-50 text-amber-800",
+  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  deprecated: "border-slate-200 bg-slate-100 text-slate-600",
+};
+
+const contractStatusLabel: Record<ContractStatus, string> = {
+  draft: "Draft",
+  active: "Published",
+  deprecated: "Deprecated",
+};
+
+const suggestNextVersion = (version: string): string => {
+  const match = /^(v?)(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!match) return "";
+  return `${match[1]}${match[2]}.${match[3]}.${Number(match[4]) + 1}`;
+};
+
+const encodingOptions = [
+  "utf-8",
+  "utf-8-sig",
+  "cp1252",
+  "latin-1",
+  "iso-8859-15",
+  "utf-16",
+];
+
+export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
+  contractId,
+}) => {
+  const { id: routeId } = useParams<{ id: string }>();
+  const id = contractId ?? routeId;
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+
+  const contract = useAppSelector((state) =>
+    state.contracts.activeContract?.id === id
+      ? state.contracts.activeContract
+      : null,
+  );
+  const activeRecord = useAppSelector(selectActiveRecord);
+  const parties = useAppSelector(selectActiveParties);
+  const contracts = useAppSelector(selectContracts);
+  const isDirty = useAppSelector(selectContractIsDirty);
+  const isSaving = useAppSelector(selectContractIsSaving);
+  const canEditInTenant = useAppSelector(selectCanEditInTenant);
+  const canEdit = canEditInTenant && !isSaving;
+  const { activeContractLoading, error } = useAppSelector(
+    (state) => state.contracts,
+  );
+
+  const [inspectedFieldId, setInspectedFieldId] = useState<string | null>(null);
+  const [renamingRecordId, setRenamingRecordId] = useState<string | null>(null);
+  const [sheetNameDraft, setSheetNameDraft] = useState("");
+  const [showVersionDialog, setShowVersionDialog] = useState(false);
+  const [newVersionLabel, setNewVersionLabel] = useState("");
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<
+    "builder" | "versions"
+  >("builder");
+  const [showContractDetails, setShowContractDetails] = useState(false);
+  const [showFileSettings, setShowFileSettings] = useState(false);
+  const [showRecordNotes, setShowRecordNotes] = useState(false);
+
+  useEffect(() => {
+    setInspectedFieldId(null);
+    if (id) {
+      dispatch(fetchContractById(id));
+    }
+  }, [id, dispatch]);
+
+  if (!contract) {
+    return (
+      <div className="space-y-3 p-6 text-sm">
+        {error ? (
+          <div className="text-red-700">{error}</div>
+        ) : (
+          <div className="text-slate-500">
+            {activeContractLoading
+              ? "Loading specification..."
+              : "Contract not found."}
+          </div>
+        )}
+        {error && id && (
+          <button
+            type="button"
+            onClick={() => dispatch(fetchContractById(id))}
+            className="text-slate-700 underline"
+          >
+            Retry
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const inspectedField =
+    activeRecord?.fields.find((f) => f.id === inspectedFieldId) ?? null;
+  const showRecordTabs =
+    contract.format === "excel" || contract.records.length > 1;
+  const hasInvalidSheetName =
+    contract.format === "excel" &&
+    contract.records.some((record) => !record.name.trim());
+  const hasInvalidVersion = !contract.version.trim();
+  const familyVersions = contracts.filter(
+    (item) => item.version_family === contract.version_family,
+  );
+  if (!familyVersions.some((item) => item.id === contract.id)) {
+    familyVersions.push(contract);
+  }
+  familyVersions.sort((a, b) =>
+    a.version.localeCompare(b.version, undefined, { numeric: true }),
+  );
+  const schedules = contract.schedules ?? [];
+
+  const handleAddField = () => {
+    if (!canEdit || !activeRecord) return;
+    const newField: ContractField = {
+      id: crypto.randomUUID(),
+      order: activeRecord.fields.length,
+      name: `field_${activeRecord.fields.length + 1}`,
+      target_name: "",
+      field_type: "string",
+      required: false,
+      nullable: true,
+      sensitivity: "none",
+      business_note: "",
+      technical_note: "",
+      validation_rules: {},
+      sample_config: {},
+      is_deprecated: false,
+    };
+    dispatch(addFieldToRecord({ recordId: activeRecord.id, field: newField }));
+    setInspectedFieldId(newField.id);
   };
 
-  const [rows, setRows] = useState(mockServerData.rows);
-  const [columns, setColumns] = useState(mockServerData.columns);
-
-  // Handlers to modify the local state
-  const onAddRow = (index: number) => {
-    const newRow = { id: crypto.randomUUID() };
-    setRows((old) => {
-      const updated = [...old];
-      updated.splice(index, 0, newRow);
-      return updated;
-    });
+  const handleAddSheet = () => {
+    if (!canEdit || contract.format !== "excel") return;
+    let sheetNumber = 1;
+    while (
+      contract.records.some((record) => record.name === `Sheet${sheetNumber}`)
+    ) {
+      sheetNumber += 1;
+    }
+    const record: ContractRecord = {
+      id: crypto.randomUUID(),
+      name: `Sheet${sheetNumber}`,
+      description: "",
+      order: contract.records.length,
+      format_settings: {},
+      rules: [],
+      fields: [],
+    };
+    dispatch(addRecordToActiveContract(record));
+    setRenamingRecordId(record.id);
+    setSheetNameDraft(record.name);
   };
 
-  const onDeleteRow = (_, index: number) => {
-    setRows((old) => {
-      const updated = [...old];
-      updated.splice(index, 1);
-      return updated;
-    });
+  const startSheetRename = (record: ContractRecord) => {
+    dispatch(setActiveRecordId(record.id));
+    setRenamingRecordId(record.id);
+    setSheetNameDraft(record.name);
   };
 
-  const onAddColumn = (index: number) => {
-    const newRow = { id: crypto.randomUUID(), header: "New Header" };
-    setColumns((old) => {
-      const updated = [...old];
-      updated.splice(index, 0, newRow);
-      return updated;
-    });
+  const finishSheetRename = (record: ContractRecord) => {
+    const name = sheetNameDraft.trim();
+    if (name && name !== record.name) {
+      dispatch(
+        updateRecordInActiveContract({
+          recordId: record.id,
+          patch: { name },
+        }),
+      );
+    }
+    setRenamingRecordId(null);
+    setSheetNameDraft("");
   };
 
-  const onDeleteColumn = (_, index: number) => {
-    setColumns((old) => {
-      const updated = [...old];
-      updated.splice(index, 1);
-      return updated;
-    });
+  const handleRemoveSheet = (record: ContractRecord) => {
+    if (!canEdit || contract.records.length <= 1) return;
+    if (
+      !window.confirm(
+        `Remove the "${record.name}" sheet and its ${record.fields.length} fields?`,
+      )
+    ) {
+      return;
+    }
+    dispatch(removeRecordFromActiveContract({ recordId: record.id }));
+    setRenamingRecordId(null);
+    setSheetNameDraft("");
   };
 
-  const onRenameColumn = (id, index, title) => {
-    setColumns((old) => {
-      const updated = [...old];
-      const updatedCol = { ...updated[index] };
-      updatedCol.header = title;
-
-      updated.splice(index, 1, updatedCol);
-
-      return updated;
-    });
+  const handleCopyAsDraft = async () => {
+    if (!canEdit || isDirty || isSaving) return;
+    const result = await dispatch(cloneContract(contract.id));
+    if (cloneContract.fulfilled.match(result)) {
+      navigate(`/contracts/${result.payload.id}`);
+    }
   };
 
-  const onRenameCell = (_, index, colKey, value) => {
-    setRows((old) => {
-      const updated = [...old];
-      const updatedRow = { ...updated[index] };
-      updatedRow[colKey] = value;
+  const handleCreateDraftVersion = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+    const version = newVersionLabel.trim();
+    if (!version || !canEdit || isDirty || isSaving) return;
+    const result = await dispatch(
+      createDraftVersion({ id: contract.id, version }),
+    );
+    if (createDraftVersion.fulfilled.match(result)) {
+      setShowVersionDialog(false);
+      setNewVersionLabel("");
+      navigate(`/contracts/${result.payload.id}`);
+    }
+  };
 
-      updated.splice(index, 1, updatedRow);
+  const handlePublishVersion = async () => {
+    if (!canEditInTenant || isSaving) return;
+    if (isDirty) {
+      const saved = await dispatch(saveContractTree(contract));
+      if (!saveContractTree.fulfilled.match(saved)) return;
+    }
+    await dispatch(publishContractVersion(contract.id));
+  };
 
-      return updated;
-    });
+  const handleAddSchedule = () => {
+    if (!canEdit) return;
+    const schedule: ContractSchedule = {
+      id: crypto.randomUUID(),
+      name: `Schedule ${schedules.length + 1}`,
+      cadence: "daily",
+      timezone: "UTC",
+      cron_expression: "",
+      schedule_config: {},
+      is_active: true,
+    };
+    dispatch(patchActiveContractMeta({ schedules: [...schedules, schedule] }));
+  };
+
+  const updateSchedule = (
+    scheduleId: string,
+    patch: Partial<ContractSchedule>,
+  ) => {
+    dispatch(
+      patchActiveContractMeta({
+        schedules: schedules.map((schedule) =>
+          schedule.id === scheduleId ? { ...schedule, ...patch } : schedule,
+        ),
+      }),
+    );
+  };
+
+  const removeSchedule = (scheduleId: string) => {
+    const schedule = schedules.find((item) => item.id === scheduleId);
+    if (
+      schedule &&
+      !window.confirm(`Remove the "${schedule.name}" delivery schedule?`)
+    ) {
+      return;
+    }
+    dispatch(
+      patchActiveContractMeta({
+        schedules: schedules.filter((schedule) => schedule.id !== scheduleId),
+      }),
+    );
   };
 
   return (
-    <div className="min-h-screen text-slate-300 p-8 font-sans">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* HEADER SECTION */}
-        <header className="flex items-center justify-between border-b border-white/10 pb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white tracking-tight">
-              {mockServerData.documentName}
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              CSV Format Specification
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <button className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-xs font-medium transition-all">
-              Validate File
-            </button>
-            <button className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition-all shadow-lg shadow-blue-900/20">
-              Generate Sample
-            </button>
-          </div>
-        </header>
-
-        {/* METADATA GRID  */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="col-span-1">
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-3">
-              File Properties
-            </h3>
-            <DynamicWidget
-              rows={[
-                {
-                  id: "meta-1",
-                  namespace: "User_Onboarding_Export",
-                  encoding: "UTF-8",
-                  delimiter: "Comma (,)",
-                  quoteChar: 'Double Quote (")',
-                },
-              ]}
-              columns={[
-                { id: "namespace", header: "Namespace" },
-                { id: "encoding", header: "Encoding" },
-                { id: "delimiter", header: "Delimiter" },
-                { id: "quoteChar", header: "Quote Char" },
-              ]}
-            />
-          </div>
-        </section>
-
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">
-              Field Definitions
-            </h3>
-            <button
-              onClick={() => onAddRow(rows.length)}
-              className="text-[10px] font-bold text-blue-400 hover:text-blue-300 uppercase tracking-widest"
-            >
-              + Add New Field
-            </button>
-          </div>
-
-          <div className="rounded-2xl border border-white/5 shadow-2xl overflow-hidden">
-            <DraggableTable
-              rows={rows}
-              columns={columns}
-              onAddRow={onAddRow}
-              onDeleteRow={onDeleteRow}
-              onRenameCell={onRenameCell}
-              onAddColumn={onAddColumn}
-              onDeleteColumn={onDeleteColumn}
-              onRenameColumn={onRenameColumn}
-            />
-          </div>
-        </section>
+    <div className="flex h-full flex-col">
+      {error && (
+        <div
+          role="alert"
+          className="border-b border-red-200 bg-red-50 px-6 py-2 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      )}
+      <div className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white px-4 py-2 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-2.5">
+          <select
+            aria-label="Select specification contract"
+            value={contract.id}
+            onChange={(event) => {
+              if (
+                isDirty &&
+                !window.confirm("Discard your unsaved changes and switch contracts?")
+              ) {
+                return;
+              }
+              navigate(`/contracts/${event.target.value}`);
+            }}
+            className="max-w-[240px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 focus:border-indigo-500 focus:outline-none"
+          >
+            {contracts.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.title}
+              </option>
+            ))}
+          </select>
+          <span
+            className={`rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold ${contractStatusClass[contract.status]}`}
+          >
+            v{contract.version} · {contractStatusLabel[contract.status]}
+          </span>
+          <select
+            aria-label="Assign client or partner"
+            disabled={!canEdit}
+            value={contract.party ?? ""}
+            onChange={(event) =>
+              dispatch(
+                patchActiveContractMeta({
+                  party: event.target.value || null,
+                }),
+              )
+            }
+            className="max-w-[240px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+          >
+            <option value="">No party linked</option>
+            {parties.map((party) => (
+              <option key={party.id} value={party.id}>
+                {party.name} ({party.code})
+              </option>
+            ))}
+          </select>
+          {canEditInTenant && (
+            <div className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                disabled={isDirty || isSaving}
+                onClick={() => {
+                  setNewVersionLabel(suggestNextVersion(contract.version));
+                  setShowVersionDialog(true);
+                }}
+                title={
+                  isDirty
+                    ? "Save changes before creating a new version"
+                    : "Create a draft version while preserving this version's status"
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                New draft version
+              </button>
+              {contract.status !== "active" && (
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={handlePublishVersion}
+                  title={
+                    isDirty
+                      ? "Save changes before publishing"
+                      : "Publish this version and retire the previous published version"
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Publish version
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={isDirty || isSaving}
+                title={
+                  isDirty
+                    ? "Save changes before copying this contract"
+                    : "Create a separate draft copy"
+                }
+                onClick={handleCopyAsDraft}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                Copy as new draft
+              </button>
+              <button
+                type="button"
+                disabled={
+                  !isDirty ||
+                  isSaving ||
+                  hasInvalidSheetName ||
+                  hasInvalidVersion
+                }
+                onClick={() => dispatch(saveContractTree(contract))}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-40"
+              >
+                <Save className="h-4 w-4" />
+                {isSaving ? "Saving..." : isDirty ? "Save Changes" : "Saved"}
+              </button>
+            </div>
+          )}
+        </div>
+        <nav
+          aria-label="Specification workflow"
+          className="mx-auto mt-2 flex max-w-[1440px] items-end gap-5 overflow-x-auto"
+        >
+          <button
+            type="button"
+            aria-current={activeWorkspaceTab === "builder" ? "page" : undefined}
+            onClick={() => setActiveWorkspaceTab("builder")}
+            className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
+              activeWorkspaceTab === "builder"
+                ? "border-indigo-600 text-indigo-600"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+            }`}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            1. Visual Spec Builder
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+              {activeRecord?.fields.length ?? 0}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-current={activeWorkspaceTab === "versions" ? "page" : undefined}
+            onClick={() => setActiveWorkspaceTab("versions")}
+            className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
+              activeWorkspaceTab === "versions"
+                ? "border-indigo-600 text-indigo-600"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            2. Versions &amp; History
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+              {familyVersions.length}
+            </span>
+          </button>
+        </nav>
       </div>
+      {/* Top Contract Metadata Bar */}
+      <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="text"
+              disabled={!canEdit}
+              value={contract.title}
+              onChange={(e) =>
+                dispatch(patchActiveContractMeta({ title: e.target.value }))
+              }
+              className="max-w-full rounded-lg border border-transparent px-1.5 py-1 text-lg font-semibold text-slate-900 focus:border-slate-300 focus:outline-none"
+            />
+
+            <label className="space-y-1">
+              <span className="block text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                Status
+              </span>
+              <span
+                className={`block rounded-md border px-2.5 py-1.5 text-xs font-semibold ${contractStatusClass[contract.status]}`}
+              >
+                {contractStatusLabel[contract.status]}
+              </span>
+            </label>
+            <div className="space-y-1">
+              <span className="block text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                Version
+              </span>
+              {familyVersions.length > 1 ? (
+                <select
+                  aria-label="Select contract version"
+                  value={contract.id}
+                  onChange={(event) => {
+                    if (
+                      isDirty &&
+                      !window.confirm(
+                        "Discard your unsaved changes and switch versions?",
+                      )
+                    ) {
+                      return;
+                    }
+                    navigate(`/contracts/${event.target.value}`);
+                  }}
+                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700"
+                >
+                  {familyVersions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      v{item.version} · {contractStatusLabel[item.status]}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="block rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-700">
+                  v{contract.version}
+                </span>
+              )}
+            </div>
+            <label className="space-y-1">
+              <span className="block text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                File format
+              </span>
+              <select
+                aria-label="File format"
+                disabled={!canEdit}
+                value={contract.format}
+                onChange={(event) =>
+                  dispatch(
+                    patchActiveContractMeta({
+                      format: event.target.value as ContractFormat,
+                    }),
+                  )
+                }
+                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+              >
+                <option value="csv">CSV</option>
+                <option value="excel">Excel (.xlsx)</option>
+                <option value="json">JSON</option>
+                <option value="txt">TXT</option>
+              </select>
+            </label>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFileSettings((visible) => !visible)}
+              className={`inline-flex max-w-full items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                showFileSettings
+                  ? "border-amber-300 bg-amber-50 text-amber-900"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <FileCode2 className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <span className="max-w-[280px] truncate font-mono">
+                {contract.filename_pattern || "Configure filename pattern"}
+              </span>
+              <span aria-hidden="true">{showFileSettings ? "−" : "+"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRecordNotes((visible) => !visible)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                showRecordNotes
+                  ? "border-indigo-300 bg-indigo-50 text-indigo-900"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <MessageSquareText className="h-3.5 w-3.5 text-indigo-600" />
+              Sheet notes
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowContractDetails((visible) => !visible)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                showContractDetails
+                  ? "border-slate-300 bg-white text-slate-900"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              Specification details
+              <span aria-hidden="true">
+                {showContractDetails ? "−" : "+"}
+              </span>
+            </button>
+            {contract.description && (
+              <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
+                {contract.description}
+              </span>
+            )}
+          </div>
+
+          {showFileSettings && (
+            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-amber-950">
+                  Filename pattern template
+                </span>
+                <input
+                  type="text"
+                  disabled={!canEdit}
+                  placeholder="{party_code}_{YYYYMMDD}.{ext}"
+                  value={contract.filename_pattern}
+                  onChange={(event) =>
+                    dispatch(
+                      patchActiveContractMeta({
+                        filename_pattern: event.target.value,
+                      }),
+                    )
+                  }
+                  className="w-full rounded-md border border-amber-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:border-amber-500 focus:outline-none disabled:bg-slate-50"
+                />
+              </label>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Define the expected filename for files delivered under this
+                specification.
+              </p>
+            </div>
+          )}
+
+          {showRecordNotes && activeRecord && (
+            <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-indigo-950">
+                  {contract.format === "excel" ? "Sheet description" : "Record description"}
+                </span>
+                <textarea
+                  rows={3}
+                  disabled={!canEdit}
+                  value={activeRecord.description}
+                  onChange={(event) =>
+                    dispatch(
+                      updateRecordInActiveContract({
+                        recordId: activeRecord.id,
+                        patch: { description: event.target.value },
+                      }),
+                    )
+                  }
+                  placeholder="Explain the context and purpose of this sheet or data section."
+                  className="w-full resize-y rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+                />
+              </label>
+            </div>
+          )}
+
+          {showContractDetails && (
+          <div className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="space-y-1 md:col-span-2">
+              <span className="block text-xs font-semibold text-slate-700">
+                Overall specification description
+              </span>
+              <textarea
+                rows={3}
+                disabled={!canEdit}
+                value={contract.description}
+                onChange={(event) =>
+                  dispatch(
+                    patchActiveContractMeta({
+                      description: event.target.value,
+                    }),
+                  )
+                }
+                placeholder="Describe the purpose of this specification, who uses it, and any important context."
+                className="w-full resize-y rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+              />
+              <span className="block text-[11px] text-slate-500">
+                This describes the whole contract. Use record descriptions for
+                individual sheets or data sections.
+              </span>
+            </label>
+
+            <label className="space-y-1">
+              <span className="block text-xs font-semibold text-slate-700">
+                Text encoding
+              </span>
+              <select
+                aria-label="Text encoding"
+                disabled={!canEdit}
+                value={contract.encoding}
+                onChange={(event) =>
+                  dispatch(
+                    patchActiveContractMeta({ encoding: event.target.value }),
+                  )
+                }
+                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+              >
+                {!encodingOptions.includes(contract.encoding) && (
+                  <option value={contract.encoding}>{contract.encoding}</option>
+                )}
+                {encodingOptions.map((encoding) => (
+                  <option key={encoding} value={encoding}>
+                    {encoding}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="block text-xs font-semibold text-slate-700">
+                Delivery method
+              </span>
+              <select
+                aria-label="Delivery method"
+                disabled={!canEdit}
+                value={contract.delivery_method}
+                onChange={(event) =>
+                  dispatch(
+                    patchActiveContractMeta({
+                      delivery_method: event.target
+                        .value as typeof contract.delivery_method,
+                    }),
+                  )
+                }
+                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+              >
+                <option value="sftp_pull">SFTP pull (fetch from remote)</option>
+                <option value="sftp_upload">SFTP upload (push to remote)</option>
+                <option value="manual_upload">Manual upload</option>
+                <option value="api">API / webhook</option>
+                <option value="object_storage">Object storage</option>
+              </select>
+            </label>
+          </div>
+
+          <section
+            aria-labelledby="delivery-schedules-heading"
+            className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2
+                  id="delivery-schedules-heading"
+                  className="text-sm font-semibold text-slate-800"
+                >
+                  Delivery schedule
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Set when this contract should be delivered or checked.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={!canEdit}
+                onClick={handleAddSchedule}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add schedule
+              </button>
+            </div>
+            {schedules.length === 0 ? (
+              <p className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-500">
+                No schedule configured. Add one if delivery is expected on a
+                recurring cadence.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {schedules.map((schedule) => (
+                  <div
+                    key={schedule.id}
+                    className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4"
+                  >
+                    <label className="space-y-1">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        Name
+                      </span>
+                      <input
+                        disabled={!canEdit}
+                        value={schedule.name}
+                        onChange={(event) =>
+                          updateSchedule(schedule.id, {
+                            name: event.target.value,
+                          })
+                        }
+                        className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
+                      />
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        Cadence
+                      </span>
+                      <select
+                        disabled={!canEdit}
+                        value={schedule.cadence}
+                        onChange={(event) =>
+                          updateSchedule(schedule.id, {
+                            cadence: event.target
+                              .value as ContractSchedule["cadence"],
+                          })
+                        }
+                        className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-50"
+                      >
+                        <option value="manual">Manual</option>
+                        <option value="hourly">Hourly</option>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="cron">Custom cron</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                        Timezone
+                      </span>
+                      <input
+                        disabled={!canEdit}
+                        value={schedule.timezone}
+                        onChange={(event) =>
+                          updateSchedule(schedule.id, {
+                            timezone: event.target.value,
+                          })
+                        }
+                        placeholder="UTC"
+                        className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
+                      />
+                    </label>
+                    <div className="flex items-end justify-between gap-2">
+                      {schedule.cadence === "cron" ? (
+                        <label className="min-w-0 flex-1 space-y-1">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                            Cron expression
+                          </span>
+                          <input
+                            disabled={!canEdit}
+                            value={schedule.cron_expression ?? ""}
+                            onChange={(event) =>
+                              updateSchedule(schedule.id, {
+                                cron_expression: event.target.value,
+                              })
+                            }
+                            placeholder="0 8 * * 1"
+                            className="w-full rounded border border-slate-200 px-2 py-1.5 font-mono text-xs disabled:bg-slate-50"
+                          />
+                        </label>
+                      ) : (
+                        <span className="min-w-0 flex-1" />
+                      )}
+                      <label className="flex shrink-0 items-center gap-2 pb-1 text-xs text-slate-700">
+                        <input
+                          type="checkbox"
+                          disabled={!canEdit}
+                          checked={schedule.is_active}
+                          onChange={(event) =>
+                            updateSchedule(schedule.id, {
+                              is_active: event.target.checked,
+                            })
+                          }
+                        />
+                        Enabled
+                      </label>
+                      <button
+                        type="button"
+                        disabled={!canEdit}
+                        aria-label={`Remove ${schedule.name}`}
+                        onClick={() => removeSchedule(schedule.id)}
+                        className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+          </div>
+          )}
+          {(hasInvalidVersion || hasInvalidSheetName) && (
+            <p role="alert" className="mt-1 text-[11px] font-medium text-red-700">
+              {hasInvalidVersion && "A version label is required. "}
+              {hasInvalidSheetName &&
+                "Every Excel sheet must have a name before saving."}
+            </p>
+          )}
+        </div>
+
+        {activeWorkspaceTab === "builder" && showRecordTabs && (
+          <div className="mx-auto mt-3 flex max-w-[1440px] flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <span className="shrink-0 pr-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              {contract.format === "excel" ? "Workbook sheets:" : "Records:"}
+            </span>
+            {contract.records.map((record) => (
+              <div
+                key={record.id}
+                className={`inline-flex items-center gap-1 rounded-md border px-1 py-0.5 ${
+                  activeRecord?.id === record.id
+                    ? "border-indigo-200 bg-indigo-50"
+                    : "border-transparent bg-slate-100"
+                }`}
+              >
+                {renamingRecordId === record.id ? (
+                  <input
+                    autoFocus
+                    aria-label="Rename sheet"
+                    value={sheetNameDraft}
+                    onChange={(event) => setSheetNameDraft(event.target.value)}
+                    onBlur={() => finishSheetRename(record)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    className="w-28 rounded border border-indigo-300 bg-white px-2 py-1 text-xs focus:outline-none"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch(setActiveRecordId(record.id));
+                      setInspectedFieldId(null);
+                    }}
+                    className={`rounded px-2 py-1 text-xs font-medium ${
+                      activeRecord?.id === record.id
+                        ? "text-indigo-800"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {record.name} ({record.fields.length})
+                  </button>
+                )}
+                {canEdit && contract.format === "excel" && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={`Rename ${record.name}`}
+                      title={`Rename ${record.name}`}
+                      onClick={() => startSheetRename(record)}
+                      className="rounded p-1 text-slate-500 hover:bg-white hover:text-indigo-700"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${record.name}`}
+                      title={`Remove ${record.name}`}
+                      disabled={contract.records.length <= 1}
+                      onClick={() => handleRemoveSheet(record)}
+                      className="rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </>
+                )}
+              </div>
+            ))}
+            {canEdit && contract.format === "excel" && (
+              <button
+                type="button"
+                onClick={handleAddSheet}
+                className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add sheet
+              </button>
+            )}
+          </div>
+        )}
+      </header>
+
+      {activeWorkspaceTab === "builder" ? (
+      <div className="flex flex-1 overflow-hidden">
+        <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          {activeRecord && (
+            <SpecificationFieldTable
+              record={activeRecord}
+              canEdit={canEdit}
+              selectedFieldId={inspectedFieldId}
+              onSelectField={(fieldId) =>
+                setInspectedFieldId((current) =>
+                  current === fieldId ? null : fieldId,
+                )
+              }
+              onUpdateField={(fieldId, patch) =>
+                dispatch(
+                  updateFieldInActiveContract({
+                    recordId: activeRecord.id,
+                    fieldId,
+                    patch,
+                  }),
+                )
+              }
+              onDeleteField={(fieldId) =>
+                dispatch(
+                  removeFieldFromRecord({
+                    recordId: activeRecord.id,
+                    fieldId,
+                  }),
+                )
+              }
+              onAddField={handleAddField}
+              onReorderFields={(orderedFieldIds) =>
+                dispatch(
+                  reorderFieldsInRecord({
+                    recordId: activeRecord.id,
+                    orderedFieldIds,
+                  }),
+                )
+              }
+            />
+          )}
+        </div>
+
+        {activeRecord && inspectedField && (
+          <FieldInspector
+            key={inspectedField.id}
+            field={inspectedField}
+            canEdit={canEdit}
+            onClose={() => setInspectedFieldId(null)}
+            onUpdate={(patch) =>
+              dispatch(
+                updateFieldInActiveContract({
+                  recordId: activeRecord.id,
+                  fieldId: inspectedField.id,
+                  patch,
+                }),
+              )
+            }
+          />
+        )}
+      </div>
+      ) : (
+        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
+          <div className="mx-auto max-w-[1000px] space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">
+                Versions &amp; history
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Each version is a separate specification. Drafting a new
+                version does not replace the currently published one.
+              </p>
+            </div>
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+              {familyVersions.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 last:border-b-0"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-sm font-semibold text-slate-900">
+                        v{item.version}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${contractStatusClass[item.status]}`}
+                      >
+                        {contractStatusLabel[item.status]}
+                      </span>
+                      {item.id === contract.id && (
+                        <span className="text-[11px] font-medium text-indigo-600">
+                          Current
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Updated {new Date(item.updated_at).toLocaleString()}
+                    </p>
+                  </div>
+                  {item.id !== contract.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          isDirty &&
+                          !window.confirm(
+                            "Discard your unsaved changes and open this version?",
+                          )
+                        ) {
+                          return;
+                        }
+                        navigate(`/contracts/${item.id}`);
+                      }}
+                      className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      Open version
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {familyVersions.length === 1 && (
+              <p className="text-xs text-slate-500">
+                No other versions yet. Use “New draft version” above to start
+                one while keeping this version intact.
+              </p>
+            )}
+          </div>
+        </main>
+      )}
+      {showVersionDialog && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowVersionDialog(false);
+            }
+          }}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-version-title"
+            onSubmit={handleCreateDraftVersion}
+            className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
+          >
+            <div>
+              <h2
+                id="new-version-title"
+                className="text-lg font-semibold text-slate-900"
+              >
+                Create a draft version
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                This copies the current specification into the same version
+                history. The current published version stays published.
+              </p>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-slate-700">
+                New version label
+              </span>
+              <input
+                autoFocus
+                required
+                value={newVersionLabel}
+                onChange={(event) => setNewVersionLabel(event.target.value)}
+                placeholder="e.g. 1.0.1"
+                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowVersionDialog(false)}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!newVersionLabel.trim()}
+                className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
+              >
+                Create draft version
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
-
-export default SpecificationDocument;

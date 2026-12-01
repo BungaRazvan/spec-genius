@@ -1,12 +1,27 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React from "react";
 import { flexRender } from "@tanstack/react-table";
+import type { Cell, Row } from "@tanstack/react-table";
 import { RowDetailView } from "./RowDetail";
 import { Trash2, ChevronDown, ChevronRight } from "lucide-react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import type { TableRecord } from "./types";
 
-export const SortableRow = (props) => {
-  const { row, index, onDeleteRow, view, cell } = props;
+interface SortableRowProps {
+  row: Row<TableRecord>;
+  index: number;
+  onDeleteRow: (row: Row<TableRecord>, index: number) => void;
+  view?: "horizontal";
+  cell?: Cell<TableRecord, unknown>;
+}
+
+export const SortableRow: React.FC<SortableRowProps> = ({
+  row,
+  index,
+  onDeleteRow,
+  view,
+  cell,
+}) => {
 
   const {
     attributes,
@@ -19,7 +34,7 @@ export const SortableRow = (props) => {
     id: row.id, // This MUST match the id in the SortableContext items array
   });
 
-  const style = {
+  const style: React.CSSProperties = {
     transform: CSS.Translate.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
@@ -31,14 +46,18 @@ export const SortableRow = (props) => {
     <>
       <tr
         ref={setNodeRef}
-        // @ts-ignore
         style={style}
         className={`group hover:bg-slate-50 transition-colors ${row.getIsExpanded() ? "bg-blue-50/30" : ""}`}
       >
         <td className="p-2 text-center border-t border-slate-100 w-10">
           <div className="flex items-center justify-center gap-2">
-            <button className="text-slate-300 hover:text-red-500">
-              <Trash2 onClick={() => onDeleteRow(row, index)} size={14} />
+            <button
+              type="button"
+              aria-label="Delete row"
+              onClick={() => onDeleteRow(row, index)}
+              className="text-slate-300 hover:text-red-500"
+            >
+              <Trash2 size={14} />
             </button>
             <span
               {...attributes}
@@ -61,7 +80,7 @@ export const SortableRow = (props) => {
             )}
           </div>
         </td>
-        {view === "horizontal" ? (
+        {view === "horizontal" && cell ? (
           // HORIZONTAL VIEW: Render Label + Value for the ONE specific cell
           <>
             <td className="px-4 py-3 bg-slate-50/50 w-1/3 font-semibold text-slate-500 border-r uppercase text-[10px] tracking-wider whitespace-nowrap">

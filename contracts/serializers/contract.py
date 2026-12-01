@@ -27,6 +27,7 @@ class ContractListSerializer(serializers.ModelSerializer):
         model = Contract
         fields = [
             "id",
+            "version_family",
             "title",
             "slug",
             "domain",
@@ -38,6 +39,7 @@ class ContractListSerializer(serializers.ModelSerializer):
             "delivery_method",
             "party",
             "party_name",
+            "filename_pattern",
             "team",
             "team_name",
             "record_count",
@@ -63,6 +65,7 @@ class ContractDetailSerializer(serializers.ModelSerializer):
         model = Contract
         fields = [
             "id",
+            "version_family",
             "title",
             "slug",
             "description",
@@ -85,7 +88,13 @@ class ContractDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "party_detail", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "version_family",
+            "party_detail",
+            "created_at",
+            "updated_at",
+        ]
         extra_kwargs = {"slug": {"required": False, "allow_blank": True}}
 
     def __init__(self, *args, **kwargs):
@@ -131,6 +140,11 @@ class ContractDetailSerializer(serializers.ModelSerializer):
                     schedule.save()
                     keep_ids.append(schedule.id)
                     continue
+                if ContractSchedule.objects.filter(pk=schedule_id).exists():
+                    raise serializers.ValidationError(
+                        {"schedules": "A schedule identifier cannot be reused."}
+                    )
+                item["id"] = schedule_id
             created = ContractSchedule.objects.create(contract=contract, **item)
             keep_ids.append(created.id)
 
@@ -152,6 +166,12 @@ class ContractDetailSerializer(serializers.ModelSerializer):
                     setattr(record, attr, val)
                 record.save()
             else:
+                if record_id and ContractRecord.objects.filter(pk=record_id).exists():
+                    raise serializers.ValidationError(
+                        {"records": "A record identifier cannot be reused."}
+                    )
+                if record_id:
+                    rec_item["id"] = record_id
                 record = ContractRecord.objects.create(contract=contract, **rec_item)
 
             keep_record_ids.append(record.id)
@@ -171,6 +191,18 @@ class ContractDetailSerializer(serializers.ModelSerializer):
                             setattr(field_obj, attr, val)
                         field_obj.save()
                     else:
+                        if field_id and ContractField.objects.filter(
+                            pk=field_id
+                        ).exists():
+                            raise serializers.ValidationError(
+                                {
+                                    "records": (
+                                        "A field identifier cannot be reused."
+                                    )
+                                }
+                            )
+                        if field_id:
+                            fld_item["id"] = field_id
                         field_obj = ContractField.objects.create(
                             record=record, **fld_item
                         )

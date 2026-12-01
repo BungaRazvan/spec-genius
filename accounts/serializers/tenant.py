@@ -7,8 +7,12 @@ from .user import UserSerializer
 
 
 class TenantSerializer(serializers.ModelSerializer):
+    features = serializers.SerializerMethodField()
     supports_teams = serializers.BooleanField(read_only=True)
     supports_sso_and_branding = serializers.BooleanField(read_only=True)
+
+    def get_features(self, obj: Tenant) -> dict[str, bool]:
+        return resolve_features(obj)
 
     class Meta:
         model = Tenant
@@ -27,9 +31,6 @@ class TenantSerializer(serializers.ModelSerializer):
             "supports_custom_roles",
         ]
         read_only_fields = ["id", "slug", "account_type"]
-
-        def get_features(self, obj: Tenant) -> dict[str, bool]:
-            return resolve_features(obj)
 
 
 class TenantMembershipSerializer(serializers.ModelSerializer):
@@ -52,3 +53,7 @@ class TenantMemberAddSerializer(serializers.Serializer):
 
 class TenantMemberRoleUpdateSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=TenantMembership.Role.choices)
+
+
+class WorkspaceCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255, trim_whitespace=True)

@@ -1,11 +1,14 @@
 import React, { useState, useMemo, useEffect } from "react";
 import {
   useReactTable,
+  type ColumnDef,
+  type ExpandedState,
   getCoreRowModel,
   getExpandedRowModel,
 } from "@tanstack/react-table";
 import {
   DndContext,
+  type DragEndEvent,
   closestCenter,
   PointerSensor,
   useSensor,
@@ -24,24 +27,46 @@ import clsx from "clsx";
 import { EditableCell } from "./EditableCell";
 import { SortableRow } from "./SortableRow";
 import { SortableHeader } from "./SortableHeader";
+import type { Row } from "@tanstack/react-table";
+import type { TableColumn, TableRecord } from "./types";
 
 // --- 3. Main Draggable Table ---
-export const DraggableTable = (props) => {
-  const {
-    rows,
-    columns,
-    onAddRow,
-    onDeleteRow,
-    onDeleteColumn,
-    onAddColumn,
-    onRenameColumn,
-    onRenameCell,
-  } = props;
+interface DraggableTableProps {
+  rows: TableRecord[];
+  columns: TableColumn[];
+  onAddRow: (index: number) => void;
+  onDeleteRow: (row: Row<TableRecord>, index: number) => void;
+  onDeleteColumn: (id: string, index: number) => void;
+  onAddColumn: (index: number) => void;
+  onRenameColumn: (id: string, index: number, title: string) => void;
+  onRenameCell: (
+    row: Row<TableRecord>,
+    rowIndex: number,
+    columnId: string,
+    value: unknown,
+  ) => void;
+}
+
+interface DynamicWidgetProps {
+  rows: TableRecord[];
+  columns: TableColumn[];
+}
+
+export const DraggableTable: React.FC<DraggableTableProps> = ({
+  rows,
+  columns,
+  onAddRow,
+  onDeleteRow,
+  onDeleteColumn,
+  onAddColumn,
+  onRenameColumn,
+  onRenameCell,
+}) => {
 
   const [data, setData] = useState(rows);
   const [columnOrder, setColumnOrder] = useState(columns.map((c) => c.id));
 
-  const [expanded, setExpanded] = useState({});
+  const [expanded, setExpanded] = useState<ExpandedState>({});
   // Sync internal state with props if they change externally
   useEffect(() => {
     setColumnOrder(columns.map((c) => c.id));
@@ -51,20 +76,21 @@ export const DraggableTable = (props) => {
     setData(rows);
   }, [rows]);
 
-  const table = useReactTable({
-    data,
+  const columnDefs = useMemo<ColumnDef<TableRecord, unknown>[]>(
+    () =>
+      columns.map((col) => ({
+        accessorKey: col.id,
+        header: col.header,
+        size: col.width || 150,
+        meta: col.metadata,
+        cell: (cellProps) => <EditableCell {...cellProps} />,
+      })),
+    [columns],
+  );
 
-    columns: useMemo(
-      () =>
-        columns.map((col) => ({
-          accessorKey: col.id,
-          header: col.header,
-          size: col.width || 150,
-          meta: col.metadata,
-          cell: (cellProps) => <EditableCell {...cellProps} />,
-        })),
-      [columns],
-    ),
+  const table = useReactTable<TableRecord>({
+    data,
+    columns: columnDefs,
     state: { columnOrder, expanded },
     meta: {
       updateData: onRenameCell,
@@ -82,18 +108,21 @@ export const DraggableTable = (props) => {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
-  const handleDragEnd = (event) => {
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!active || !over || active.id === over.id) return;
+    const activeId = String(active.id);
+    const overId = String(over.id);
 
-    if (columnOrder.includes(active.id)) {
+    if (columnOrder.includes(activeId)) {
       setColumnOrder((old) =>
-        arrayMove(old, old.indexOf(active.id), old.indexOf(over.id)),
+        arrayMove(old, old.indexOf(activeId), old.indexOf(overId)),
       );
     } else {
       setData((old) => {
-        const oldIndex = old.findIndex((r) => r.id === active.id);
-        const newIndex = old.findIndex((r) => r.id === over.id);
+        const oldIndex = old.findIndex((r) => r.id === activeId);
+        const newIndex = old.findIndex((r) => r.id === overId);
+        if (oldIndex === -1 || newIndex === -1) return old;
         return arrayMove(old, oldIndex, newIndex);
       });
     }
@@ -165,7 +194,7 @@ export const DraggableTable = (props) => {
                   <InsertRowZone
                     onAdd={() => onAddRow(index + 1)}
                     colSpan={columnOrder.length + 1}
-                    className={clsx("pb-3", index == rows.length)}
+                    className={clsx("pb-3", index === rows.length - 1)}
                   />
                 </React.Fragment>
               ))}
@@ -177,21 +206,23 @@ export const DraggableTable = (props) => {
   );
 };
 
-export const DynamicWidget = (props) => {
-  const { columns, rows } = props;
-  const [columnOrder, setColumnOrder] = useState(columns.map((c) => c.id));
+export const DynamicWidget: React.FC<DynamicWidgetProps> = ({
+  columns,
+  rows,
+}) => {
+  const columnDefs = useMemo<ColumnDef<TableRecord, unknown>[]>(
+    () =>
+      columns.map((col) => ({
+        accessorKey: col.id,
+        header: col.header,
+        cell: (cellProps) => <EditableCell {...cellProps} />,
+      })),
+    [columns],
+  );
 
-  const table = useReactTable({
+  const table = useReactTable<TableRecord>({
     data: rows,
-    columns: useMemo(
-      () =>
-        columns.map((col) => ({
-          accessorKey: col.id,
-          header: col.header,
-          cell: (cellProps) => <EditableCell {...cellProps} />,
-        })),
-      [columns],
-    ),
+    columns: columnDefs,
     getCoreRowModel: getCoreRowModel(),
     getRowId: (row) => row.id,
   });

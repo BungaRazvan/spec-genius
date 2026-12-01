@@ -4,5 +4,6 @@ from .tenant import (
     TenantMemberRoleUpdateSerializer,
     TenantMembershipSerializer,
     TenantSerializer,
+    WorkspaceCreateSerializer,
 )
 from .team import TeamMembershipWriteSerializer, TeamSerializer
