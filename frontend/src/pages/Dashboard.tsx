@@ -4,11 +4,13 @@ import { Copy, ExternalLink, Plus, Search, Trash2 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
 import {
   selectActiveTenant,
-  selectActiveRole,
-  selectCanEditInTenant,
+  selectCanCreateContract,
+  selectCanViewContract,
+  selectHasPermission,
   selectSupportsTeams,
+  selectWorkspaceOptions,
   selectWorkspaceTeams,
-} from "../store/auth/ducks";
+} from "../store/auth/selectors";
 import { WorkspaceSetup } from "../components/WorkspaceSetup";
 import {
   cloneContract,
@@ -35,9 +37,12 @@ export const Dashboard: React.FC = () => {
   const parties = useAppSelector(selectActiveParties);
   const teams = useAppSelector(selectWorkspaceTeams);
   const supportsTeams = useAppSelector(selectSupportsTeams);
-  const canEdit = useAppSelector(selectCanEditInTenant);
-  const activeRole = useAppSelector(selectActiveRole);
-  const canDelete = activeRole === "owner" || activeRole === "admin";
+  const canCreateContract = useAppSelector(selectCanCreateContract);
+  const canViewContract = useAppSelector(selectCanViewContract);
+  const options = useAppSelector(selectWorkspaceOptions);
+  const canDelete = useAppSelector(
+    selectHasPermission("contracts.delete_contract"),
+  );
   const { contractsLoading, filters, error } = useAppSelector(
     (state) => state.contracts,
   );
@@ -60,6 +65,10 @@ export const Dashboard: React.FC = () => {
         <WorkspaceSetup />
       </div>
     );
+  }
+
+  if (!canViewContract) {
+    return <p>You do not have permission to view contracts.</p>;
   }
 
   const applyFilters = (next: typeof filters) => {
@@ -146,7 +155,7 @@ export const Dashboard: React.FC = () => {
           </p>
         </div>
 
-        {canEdit && (
+        {canCreateContract && (
           <button
             type="button"
             onClick={() => setShowNewModal(true)}
@@ -167,7 +176,7 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {!canEdit && (
+      {!canCreateContract && (
         <p className="mt-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
           You have read-only access to this workspace. Ask an owner or admin
           for editor access to create or change contracts.
@@ -196,10 +205,11 @@ export const Dashboard: React.FC = () => {
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
           >
             <option value="">All domains</option>
-            <option value="healthcare">Healthcare</option>
-            <option value="finance">Finance</option>
-            <option value="logistics">Logistics</option>
-            <option value="general">General</option>
+            {options?.domains.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
           <select
             value={filters.party ?? ""}
@@ -224,9 +234,11 @@ export const Dashboard: React.FC = () => {
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
           >
             <option value="">All statuses</option>
-            <option value="draft">Draft</option>
-            <option value="active">Published</option>
-            <option value="deprecated">Deprecated</option>
+            {options?.statuses.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
           {supportsTeams && (
             <select
@@ -340,7 +352,7 @@ export const Dashboard: React.FC = () => {
                     <ExternalLink className="h-3.5 w-3.5" />
                     Open
                   </button>
-                  {canEdit && (
+                  {canCreateContract && (
                     <button
                       type="button"
                       title="Copy as a separate draft; this does not create version history"
@@ -416,10 +428,11 @@ export const Dashboard: React.FC = () => {
                     }
                     className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
                   >
-                    <option value="general">General</option>
-                    <option value="finance">Finance</option>
-                    <option value="healthcare">Healthcare</option>
-                    <option value="logistics">Logistics</option>
+                    {options?.domains.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -434,9 +447,11 @@ export const Dashboard: React.FC = () => {
                     }
                     className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
                   >
-                    <option value="ingest">Ingest</option>
-                    <option value="export">Export</option>
-                    <option value="bidirectional">Bidirectional</option>
+                    {options?.directions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -471,10 +486,11 @@ export const Dashboard: React.FC = () => {
                     }
                     className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
                   >
-                    <option value="csv">CSV</option>
-                    <option value="excel">Excel (.xlsx)</option>
-                    <option value="json">JSON</option>
-                    <option value="txt">TXT</option>
+                    {options?.formats.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

@@ -2,11 +2,10 @@ import React, { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
 import {
-  selectActiveTenant,
-  selectSupportsTeams,
   fetchWorkspaceMembers,
   fetchWorkspaceTeams,
 } from "../store/auth/ducks";
+import { selectActiveTenant, selectSupportsTeams } from "../store/auth/selectors";
 import { fetchContracts, fetchParties } from "../store/contracts/ducks";
 import { Sidebar } from "./Sidebar";
 

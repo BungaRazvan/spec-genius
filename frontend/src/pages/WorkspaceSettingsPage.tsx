@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { KeyRound, Palette, Users } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
+import { updateTenantSettings } from "../store/auth/ducks";
 import {
-  selectActiveRole,
   selectActiveTenant,
+  selectCanManageTenantSettings,
   selectSupportsSsoAndBranding,
   selectSupportsTeams,
   selectWorkspaceMembers,
   selectWorkspaceTeams,
-  updateTenantSettings,
-} from "../store/auth/ducks";
+} from "../store/auth/selectors";
 import type { AuthPolicy } from "../types/accounts";
 
 type BrandingFields = {
@@ -31,11 +31,14 @@ const getBrandingFields = (
 export const WorkspaceSettingsPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const tenant = useAppSelector(selectActiveTenant);
-  const role = useAppSelector(selectActiveRole);
+  const canManageTenantSettings = useAppSelector(
+    selectCanManageTenantSettings,
+  );
   const teams = useAppSelector(selectWorkspaceTeams);
   const members = useAppSelector(selectWorkspaceMembers);
   const supportsTeams = useAppSelector(selectSupportsTeams);
   const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
+  const authPolicyOptions = tenant?.auth_policy_options ?? [];
   const isSaving = useAppSelector(
     (state) => state.auth.settingsRequestId !== null,
   );
@@ -67,7 +70,10 @@ export const WorkspaceSettingsPage: React.FC = () => {
 
   if (!tenant) return null;
 
-  const isAdmin = role === "owner" || role === "admin";
+  const isAdmin = canManageTenantSettings;
+  const selectedAuthPolicy = authPolicyOptions.find(
+    (option) => option.value === authPolicy,
+  );
 
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -237,13 +243,9 @@ export const WorkspaceSettingsPage: React.FC = () => {
                 </h2>
               </div>
               <span
-                className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                  authPolicy === "sso_enforced"
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-slate-100 text-slate-600"
-                }`}
+                className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600"
               >
-                {authPolicy === "sso_enforced" ? "SSO Enforced" : "Policy"}
+                {selectedAuthPolicy?.label ?? authPolicy}
               </span>
             </div>
 
@@ -262,9 +264,11 @@ export const WorkspaceSettingsPage: React.FC = () => {
                   }
                   className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
                 >
-                  <option value="standard">Standard (Email &amp; Password)</option>
-                  <option value="sso_optional">SSO Optional</option>
-                  <option value="sso_enforced">SSO Enforced</option>
+                  {authPolicyOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </label>
 

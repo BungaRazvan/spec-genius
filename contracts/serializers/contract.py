@@ -22,7 +22,6 @@ class ContractListSerializer(serializers.ModelSerializer):
     )
     team_name = serializers.CharField(source="team.name", read_only=True, default=None)
     record_count = serializers.IntegerField(source="records.count", read_only=True)
-
     class Meta:
         model = Contract
         fields = [
@@ -60,7 +59,6 @@ class ContractDetailSerializer(serializers.ModelSerializer):
     )
     schedules = ContractScheduleSerializer(many=True, required=False)
     records = ContractRecordSerializer(many=True, required=False)
-
     class Meta:
         model = Contract
         fields = [

@@ -8,11 +8,11 @@ import { Dashboard } from "./pages/Dashboard";
 import { PartiesPage } from "./pages/PartiesPage";
 import { SpecificationDocument } from "./pages/SpecificationDocument";
 import { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
+import { fetchMe } from "./store/auth/ducks";
 import {
-  fetchMe,
   selectCanManageTenantSettings,
   selectSupportsSsoAndBranding,
-} from "./store/auth/ducks";
+} from "./store/auth/selectors";
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,

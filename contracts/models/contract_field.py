@@ -15,11 +15,11 @@ class ContractField(models.Model):
     class FieldType(models.TextChoices):
         STRING = "string", "Text"
         INTEGER = "integer", "Integer"
-        DECIMAL = "decimal", "Decimal / Money"
+        DECIMAL = "decimal", "Decimal"
         DATE = "date", "Date"
         DATETIME = "datetime", "Date & Time"
         BOOLEAN = "boolean", "Boolean"
-        ENUM = "enum", "Dropdown / Enum"
+        ENUM = "enum", "Enum"
 
     class Sensitivity(models.TextChoices):
         NONE = "none", "None"

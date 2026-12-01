@@ -4,7 +4,6 @@ from contracts.models import Party
 
 class PartySerializer(serializers.ModelSerializer):
     contract_count = serializers.IntegerField(source="contracts.count", read_only=True)
-
     class Meta:
         model = Party
         fields = [

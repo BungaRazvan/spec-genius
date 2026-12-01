@@ -98,3 +98,59 @@ class TenantMembership(models.Model):
             return self.role in default_roles
 
         return False
+
+    def effective_permissions(self) -> list[str]:
+        from accounts.features import has_feature
+
+        permissions = {
+            permission
+            for permission, roles in PERMISSION_DEFAULT_ROLES.items()
+            if self.has_permission(permission, default_roles=roles)
+        }
+        if (
+            self.custom_role_id
+            and self.custom_role
+            and self.custom_role.tenant_id == self.tenant_id
+        ):
+            permissions.update(self.custom_role.permissions or [])
+
+        if "accounts.view_tenant" in permissions:
+            permissions.add("contracts.view_contract")
+        if "accounts.edit_content" in permissions:
+            permissions.update(
+                {"contracts.create_contract", "contracts.edit_contract"}
+            )
+        if "accounts.manage_members" in permissions:
+            permissions.add("contracts.delete_contract")
+
+        feature_permissions = {
+            "accounts.manage_teams": "teams",
+            "accounts.manage_custom_roles": "custom_roles",
+            "accounts.manage_sso_branding": "sso_branding",
+        }
+        permissions = {
+            permission
+            for permission in permissions
+            if permission not in feature_permissions
+            or has_feature(self.tenant, feature_permissions[permission])
+        }
+
+        return sorted(permissions)
+
+
+PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
+    "accounts.view_tenant": {"owner", "admin", "editor", "viewer"},
+    "accounts.update_tenant_settings": {"owner", "admin"},
+    "accounts.manage_members": {"owner", "admin"},
+    "accounts.manage_teams": {"owner", "admin"},
+    "accounts.manage_custom_roles": {"owner", "admin"},
+    "accounts.manage_sso_branding": {"owner", "admin"},
+    "accounts.edit_content": {"owner", "admin", "editor"},
+    "contracts.list_parties": {"owner", "admin", "editor", "viewer"},
+    "contracts.create_party": {"owner", "admin", "editor"},
+    "contracts.list_contracts": {"owner", "admin", "editor", "viewer"},
+    "contracts.create_contract": {"owner", "admin", "editor"},
+    "contracts.view_contract": {"owner", "admin", "editor", "viewer"},
+    "contracts.edit_contract": {"owner", "admin", "editor"},
+    "contracts.delete_contract": {"owner", "admin"},
+}
