@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useAppSelector } from "../../lib/hooks";
+import { selectWorkspaceOptions } from "../../store/auth/selectors";
 import {
   closestCenter,
   DndContext,
@@ -15,7 +17,6 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   GripVertical,
-  MessageSquareText,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -30,8 +31,6 @@ interface SortableFieldRowProps {
   field: ContractField;
   position: number;
   canEdit: boolean;
-  isSelected: boolean;
-  onSelect: () => void;
   onChange: (patch: Partial<ContractField>) => void;
   onDelete: () => void;
 }
@@ -39,8 +38,6 @@ interface SortableFieldRowProps {
 interface SpecificationFieldTableProps {
   record: ContractRecord;
   canEdit: boolean;
-  selectedFieldId: string | null;
-  onSelectField: (fieldId: string) => void;
   onUpdateField: (fieldId: string, patch: Partial<ContractField>) => void;
   onDeleteField: (fieldId: string) => void;
   onAddField: () => void;
@@ -62,11 +59,10 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
   field,
   position,
   canEdit,
-  isSelected,
-  onSelect,
   onChange,
   onDelete,
 }) => {
+  const options = useAppSelector(selectWorkspaceOptions);
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: field.id });
   const style = {
@@ -80,7 +76,7 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
       ref={setNodeRef}
       style={style}
       className={`border-b border-slate-100 ${
-        isSelected ? "bg-indigo-50/50" : "hover:bg-slate-50"
+        "hover:bg-slate-50"
       } ${field.is_deprecated ? "opacity-55" : ""}`}
     >
       <td className="whitespace-nowrap py-2.5 pl-3 pr-2">
@@ -111,29 +107,48 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
             onChange={(event) => onChange({ name: event.target.value })}
             className="w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-900 focus:border-slate-300 focus:bg-white focus:outline-none"
           />
-          <div className="truncate px-1.5 text-[10px] text-slate-400">
-            {field.target_name || "Target mapping not set"}
-          </div>
         </div>
       </td>
 
       <td className="min-w-[130px] px-3 py-2.5">
-        <select
-          disabled={!canEdit}
-          value={field.field_type}
-          onChange={(event) =>
-            onChange({ field_type: event.target.value as FieldType })
-          }
-          className="rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
-        >
-          <option value="string">String</option>
-          <option value="integer">Integer</option>
-          <option value="decimal">Decimal</option>
-          <option value="date">Date</option>
-          <option value="datetime">DateTime</option>
-          <option value="boolean">Boolean</option>
-          <option value="enum">Enum</option>
-        </select>
+        <div className="space-y-1">
+          <select
+            disabled={!canEdit}
+            value={field.field_type}
+            onChange={(event) =>
+              onChange({ field_type: event.target.value as FieldType })
+            }
+            className="rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+          >
+            {options?.field_types.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {(field.field_type === "date" || field.field_type === "datetime") && (
+            <input
+              type="text"
+              disabled={!canEdit}
+              value={field.validation_rules.format ?? ""}
+              onChange={(event) =>
+                onChange({
+                  validation_rules: {
+                    ...field.validation_rules,
+                    format: event.target.value || undefined,
+                  },
+                })
+              }
+              placeholder={
+                field.field_type === "date"
+                  ? "YYYY-MM-DD"
+                  : "YYYY-MM-DDTHH:mm:ssZ"
+              }
+              aria-label={`${field.field_type} format for ${field.name}`}
+              className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono text-[10px] text-slate-600"
+            />
+          )}
+        </div>
       </td>
 
       <td className="px-3 py-2.5 text-center">
@@ -148,6 +163,24 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
           <span
             className={`relative h-4 w-7 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-3 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-500 ${
               field.required ? "bg-indigo-600" : "bg-slate-200"
+            }`}
+          />
+        </label>
+      </td>
+
+      <td className="px-3 py-2.5 text-center">
+        <label className="inline-flex cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            disabled={!canEdit}
+            checked={field.nullable}
+            onChange={(event) => onChange({ nullable: event.target.checked })}
+            aria-label={`Empty values allowed for ${field.name}`}
+            className="peer sr-only"
+          />
+          <span
+            className={`relative h-4 w-7 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-3 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-500 ${
+              field.nullable ? "bg-indigo-600" : "bg-slate-200"
             }`}
           />
         </label>
@@ -174,10 +207,11 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
                     : "border-slate-200 bg-slate-50 text-slate-500"
             }`}
           >
-            <option value="none">None</option>
-            <option value="pii">PII</option>
-            <option value="phi">PHI</option>
-            <option value="financial">Financial</option>
+            {options?.sensitivities.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
           {field.validation_rules.pattern && (
             <span className="max-w-[120px] truncate rounded border border-slate-200 bg-slate-50 px-1.5 py-1 font-mono text-[10px] text-slate-600">
@@ -188,6 +222,27 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
             <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] text-slate-600">
               {field.validation_rules.allowed_values.length} allowed values
             </span>
+          )}
+          {field.field_type === "enum" && (
+            <input
+              type="text"
+              disabled={!canEdit}
+              value={field.validation_rules.allowed_values?.join(", ") ?? ""}
+              onChange={(event) =>
+                onChange({
+                  validation_rules: {
+                    ...field.validation_rules,
+                    allowed_values: event.target.value
+                      .split(",")
+                      .map((value) => value.trim())
+                      .filter(Boolean),
+                  },
+                })
+              }
+              placeholder="Values: pending, active"
+              aria-label={`Allowed values for ${field.name}`}
+              className="w-full rounded border border-slate-200 px-2 py-1 text-[10px] text-slate-600"
+            />
           )}
           {field.business_note && (
             <span className="rounded border border-indigo-100 bg-indigo-50 px-1.5 py-1 text-[10px] font-medium text-indigo-700">
@@ -202,17 +257,31 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
         </div>
       </td>
 
+      <td className="min-w-[150px] px-3 py-2.5">
+        <input
+          type="text"
+          disabled={!canEdit}
+          value={
+            field.sample_config.value == null
+              ? ""
+              : String(field.sample_config.value)
+          }
+          onChange={(event) =>
+            onChange({
+              sample_config: {
+                ...field.sample_config,
+                value: event.target.value,
+              },
+            })
+          }
+          placeholder="Example value"
+          aria-label={`Example value for ${field.name}`}
+          className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs text-slate-700 placeholder:text-slate-400"
+        />
+      </td>
+
       <td className="min-w-[150px] py-2.5 pl-2 pr-3 text-right">
         <div className="inline-flex items-center justify-end gap-1">
-          <button
-            type="button"
-            title="Edit context notes, technical notes, and design discussion"
-            onClick={onSelect}
-            className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-100"
-          >
-            <MessageSquareText className="h-3.5 w-3.5" />
-            Notes &amp; discussion
-          </button>
           {canEdit && (
             <button
               type="button"
@@ -234,13 +303,12 @@ export const SpecificationFieldTable: React.FC<
 > = ({
   record,
   canEdit,
-  selectedFieldId,
-  onSelectField,
   onUpdateField,
   onDeleteField,
   onAddField,
   onReorderFields,
 }) => {
+  const options = useAppSelector(selectWorkspaceOptions);
   const [fieldSearch, setFieldSearch] = useState("");
   const [fieldTypeFilter, setFieldTypeFilter] = useState<FieldType | "all">(
     "all",
@@ -249,7 +317,7 @@ export const SpecificationFieldTable: React.FC<
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
   const visibleFields = record.fields.filter((field) => {
-    const matchesSearch = `${field.name} ${field.target_name}`
+    const matchesSearch = field.name
       .toLowerCase()
       .includes(fieldSearch.trim().toLowerCase());
     const matchesType =
@@ -295,13 +363,11 @@ export const SpecificationFieldTable: React.FC<
             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
           >
             <option value="all">All Types</option>
-            <option value="string">String</option>
-            <option value="integer">Integer</option>
-            <option value="decimal">Decimal</option>
-            <option value="date">Date</option>
-            <option value="datetime">DateTime</option>
-            <option value="boolean">Boolean</option>
-            <option value="enum">Enum</option>
+            {options?.field_types.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
         {canEdit && (
@@ -329,10 +395,22 @@ export const SpecificationFieldTable: React.FC<
                   <th className="w-24 py-2.5 pl-3 pr-2">Pos / Col</th>
                   <th className="min-w-[180px] px-3 py-2.5">Field</th>
                   <th className="min-w-[130px] px-3 py-2.5">Type</th>
-                  <th className="w-16 px-3 py-2.5 text-center">Req</th>
+                  <th
+                    className="w-20 px-3 py-2.5 text-center"
+                    title="The field must have a value"
+                  >
+                    Value required
+                  </th>
+                  <th
+                    className="w-20 px-3 py-2.5 text-center"
+                    title="The field may be explicitly empty"
+                  >
+                    Empty allowed
+                  </th>
                   <th className="min-w-[240px] px-3 py-2.5">
                     Rules, Notes &amp; Review
                   </th>
+                  <th className="min-w-[150px] px-3 py-2.5">Example</th>
                   <th className="w-16 py-2.5 pl-2 pr-3 text-right" />
                 </tr>
               </thead>
@@ -347,8 +425,6 @@ export const SpecificationFieldTable: React.FC<
                       field={field}
                       position={record.fields.indexOf(field)}
                       canEdit={canEdit}
-                      isSelected={field.id === selectedFieldId}
-                      onSelect={() => onSelectField(field.id)}
                       onChange={(patch) => onUpdateField(field.id, patch)}
                       onDelete={() => onDeleteField(field.id)}
                     />

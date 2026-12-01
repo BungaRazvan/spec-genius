@@ -2,7 +2,10 @@ import React, { useState } from "react";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
-import { selectActiveTenant, selectCanEditInTenant } from "../store/auth/ducks";
+import {
+  selectActiveTenant,
+  selectCanEditInTenant,
+} from "../store/auth/selectors";
 import { WorkspaceSetup } from "../components/WorkspaceSetup";
 import { AddPartyModal } from "../components/parties/AddPartyModal";
 import type { CreatePartyPayload } from "../components/parties/AddPartyModal";

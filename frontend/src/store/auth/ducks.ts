@@ -1,7 +1,6 @@
 import {
   createAsyncThunk,
   createAction,
-  createSelector,
   createSlice,
   PayloadAction,
 } from "@reduxjs/toolkit";
@@ -19,16 +18,16 @@ import type {
   TenantMembership,
   TenantRole,
   UserProfile,
+  WorkspaceOptions,
 } from "../../types/accounts";
-
-const EMPTY_WORKSPACES: TenantMembership[] = [];
-const EMPTY_TEAMS: Team[] = [];
-const EMPTY_MEMBERS: TenantMembership[] = [];
 
 export interface AuthWorkspaceState {
   user: UserProfile | null;
   activeTenant: Tenant | null;
   activeRole: TenantRole | null;
+  permissions: string[];
+  features: Record<string, boolean>;
+  options: WorkspaceOptions | null;
   workspaces: TenantMembership[];
   teams: Team[];
   members: TenantMembership[];
@@ -51,6 +50,9 @@ const initialState: AuthWorkspaceState = {
   user: null,
   activeTenant: null,
   activeRole: null,
+  permissions: [],
+  features: {},
+  options: null,
   workspaces: [],
   teams: [],
   members: [],
@@ -306,6 +308,8 @@ const authSlice = createSlice({
       if (matched) {
         state.activeTenant = matched.tenant;
         state.activeRole = matched.role;
+        state.permissions = matched.permissions;
+        state.features = matched.tenant.features;
       }
     },
     clearAuthError(state) {
@@ -326,6 +330,9 @@ const authSlice = createSlice({
         state.user = action.payload.user;
         state.activeTenant = action.payload.active_tenant;
         state.activeRole = action.payload.active_role;
+        state.permissions = action.payload.active_permissions;
+        state.features = action.payload.active_features;
+        state.options = action.payload.options;
         state.workspaces = action.payload.workspaces;
         state.selectedTenantSlug = action.payload.active_tenant?.slug ?? null;
       })
@@ -336,6 +343,9 @@ const authSlice = createSlice({
         state.user = null;
         state.activeTenant = null;
         state.activeRole = null;
+        state.permissions = [];
+        state.features = {};
+        state.options = null;
         state.workspaces = [];
         state.teams = [];
         state.members = [];
@@ -366,6 +376,9 @@ const authSlice = createSlice({
         state.user = null;
         state.activeTenant = null;
         state.activeRole = null;
+        state.permissions = [];
+        state.features = {};
+        state.options = null;
         state.workspaces = [];
         state.teams = [];
         state.members = [];
@@ -424,6 +437,7 @@ const authSlice = createSlice({
       .addCase(updateTenantSettings.fulfilled, (state, action) => {
         if (state.settingsRequestId !== action.meta.requestId) return;
         state.settingsRequestId = null;
+
         if (state.activeTenant?.id === action.payload.id) {
           state.activeTenant = action.payload;
         }
@@ -432,6 +446,10 @@ const authSlice = createSlice({
             ? { ...w, tenant: action.payload }
             : w,
         );
+
+        if (state.activeTenant?.id === action.payload.id) {
+          state.features = action.payload.features;
+        }
       })
       .addCase(updateTenantSettings.rejected, (state, action) => {
         if (state.settingsRequestId !== action.meta.requestId) return;
@@ -442,42 +460,5 @@ const authSlice = createSlice({
 });
 
 export const { setActiveTenantSlug, clearAuthError } = authSlice.actions;
-
-// --- Selectors ---
-
-const selectAuthState = (state: { auth: AuthWorkspaceState }) => state.auth;
-
-export const selectCurrentUser = (state: { auth: AuthWorkspaceState }) =>
-  state.auth.user;
-export const selectActiveTenant = (state: { auth: AuthWorkspaceState }) =>
-  state.auth.activeTenant;
-export const selectActiveRole = (state: { auth: AuthWorkspaceState }) =>
-  state.auth.activeRole;
-
-export const selectWorkspaces = createSelector(
-  [selectAuthState],
-  (auth) => auth?.workspaces ?? EMPTY_WORKSPACES,
-);
-
-export const selectWorkspaceTeams = createSelector(
-  [selectAuthState],
-  (auth) => auth?.teams ?? EMPTY_TEAMS,
-);
-
-export const selectWorkspaceMembers = createSelector(
-  [selectAuthState],
-  (auth) => auth?.members ?? EMPTY_MEMBERS,
-);
-
-export const selectSupportsTeams = (state: { auth: AuthWorkspaceState }) =>
-  Boolean(state.auth.activeTenant?.supports_teams);
-export const selectSupportsSsoAndBranding = (state: {
-  auth: AuthWorkspaceState;
-}) => Boolean(state.auth.activeTenant?.supports_sso_and_branding);
-export const selectCanManageTenantSettings = (state: {
-  auth: AuthWorkspaceState;
-}) => ["owner", "admin"].includes(state.auth.activeRole ?? "");
-export const selectCanEditInTenant = (state: { auth: AuthWorkspaceState }) =>
-  ["owner", "admin", "editor"].includes(state.auth.activeRole ?? "");
 
 export default authSlice.reducer;

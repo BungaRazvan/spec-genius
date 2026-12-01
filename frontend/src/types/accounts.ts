@@ -3,6 +3,25 @@ export type AuthPolicy = "standard" | "sso_optional" | "sso_enforced";
 export type TenantRole = "owner" | "admin" | "editor" | "viewer";
 export type TeamRole = "lead" | "member";
 
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+export interface WorkspaceOptions {
+  domains: SelectOption[];
+  statuses: SelectOption[];
+  directions: SelectOption[];
+  formats: SelectOption[];
+  delivery_methods: SelectOption[];
+  cadences: SelectOption[];
+  party_types: SelectOption[];
+  field_types: SelectOption[];
+  sensitivities: SelectOption[];
+  encodings: SelectOption[];
+  line_endings: SelectOption[];
+}
+
 export interface UserProfile {
   id: string;
   email: string;
@@ -18,10 +37,12 @@ export interface Tenant {
   slug: string;
   account_type: AccountType;
   auth_policy: AuthPolicy;
+  auth_policy_options: SelectOption[];
   allowed_email_domains: string[];
   branding: Record<string, string>;
   supports_teams: boolean;
   supports_sso_and_branding: boolean;
+  features: Record<string, boolean>;
 }
 
 export interface TenantMembership {
@@ -29,6 +50,7 @@ export interface TenantMembership {
   tenant: Tenant;
   user?: UserProfile;
   role: TenantRole;
+  permissions: string[];
   joined_at?: string;
 }
 
@@ -50,5 +72,8 @@ export interface MeResponse {
   user: UserProfile;
   active_tenant: Tenant | null;
   active_role: TenantRole | null;
+  active_permissions: string[];
+  active_features: Record<string, boolean>;
+  options: WorkspaceOptions;
   workspaces: TenantMembership[];
 }

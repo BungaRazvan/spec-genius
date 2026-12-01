@@ -14,9 +14,26 @@ import {
   Upload,
 } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
-import { selectCanEditInTenant } from "../store/auth/ducks";
-import { FieldInspector } from "../components/specification/FieldInspector";
+import { FormField } from "../components/form/FormField";
+import { FormInput } from "../components/form/FormInput";
+import { FormSelect } from "../components/form/FormSelect";
+import {
+  selectCanCreateContract,
+  selectCanEditContract,
+  selectCanViewContract,
+  selectWorkspaceOptions,
+} from "../store/auth/selectors";
 import { SpecificationFieldTable } from "../components/specification/SpecificationFieldTable";
+import {
+  ContractStatusBadge,
+  getContractStatusLabel,
+} from "../components/specification/ContractStatusBadge";
+import { DraftVersionDialog } from "../components/specification/DraftVersionDialog";
+import { SpecificationDocumentState } from "../components/specification/SpecificationDocumentState";
+import { ContractVersionHistory } from "../components/specification/ContractVersionHistory";
+import { DelimitedTextBuilder } from "../components/specification/DelimitedTextBuilder";
+import { DelimitedTextSettings } from "../components/specification/DelimitedTextSettings";
+import { JsonSchemaBuilder } from "../components/specification/JsonSchemaBuilder";
 import {
   addFieldToRecord,
   addRecordToActiveContract,
@@ -43,35 +60,13 @@ import type {
   ContractFormat,
   ContractRecord,
   ContractSchedule,
-  ContractStatus,
 } from "../types/contract";
-
-const contractStatusClass: Record<ContractStatus, string> = {
-  draft: "border-amber-200 bg-amber-50 text-amber-800",
-  active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  deprecated: "border-slate-200 bg-slate-100 text-slate-600",
-};
-
-const contractStatusLabel: Record<ContractStatus, string> = {
-  draft: "Draft",
-  active: "Published",
-  deprecated: "Deprecated",
-};
 
 const suggestNextVersion = (version: string): string => {
   const match = /^(v?)(\d+)\.(\d+)\.(\d+)$/.exec(version);
   if (!match) return "";
   return `${match[1]}${match[2]}.${match[3]}.${Number(match[4]) + 1}`;
 };
-
-const encodingOptions = [
-  "utf-8",
-  "utf-8-sig",
-  "cp1252",
-  "latin-1",
-  "iso-8859-15",
-  "utf-16",
-];
 
 export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   contractId,
@@ -91,13 +86,15 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const contracts = useAppSelector(selectContracts);
   const isDirty = useAppSelector(selectContractIsDirty);
   const isSaving = useAppSelector(selectContractIsSaving);
-  const canEditInTenant = useAppSelector(selectCanEditInTenant);
-  const canEdit = canEditInTenant && !isSaving;
+  const canCreateContract = useAppSelector(selectCanCreateContract);
+  const canEditContract = useAppSelector(selectCanEditContract);
+  const canViewContract = useAppSelector(selectCanViewContract);
+  const options = useAppSelector(selectWorkspaceOptions);
+  const canEdit = canEditContract && !isSaving;
   const { activeContractLoading, error } = useAppSelector(
     (state) => state.contracts,
   );
 
-  const [inspectedFieldId, setInspectedFieldId] = useState<string | null>(null);
   const [renamingRecordId, setRenamingRecordId] = useState<string | null>(null);
   const [sheetNameDraft, setSheetNameDraft] = useState("");
   const [showVersionDialog, setShowVersionDialog] = useState(false);
@@ -106,11 +103,11 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
     "builder" | "versions"
   >("builder");
   const [showContractDetails, setShowContractDetails] = useState(false);
+  const [showDeliverySettings, setShowDeliverySettings] = useState(false);
   const [showFileSettings, setShowFileSettings] = useState(false);
   const [showRecordNotes, setShowRecordNotes] = useState(false);
 
   useEffect(() => {
-    setInspectedFieldId(null);
     if (id) {
       dispatch(fetchContractById(id));
     }
@@ -118,36 +115,58 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
 
   if (!contract) {
     return (
-      <div className="space-y-3 p-6 text-sm">
-        {error ? (
-          <div className="text-red-700">{error}</div>
-        ) : (
-          <div className="text-slate-500">
-            {activeContractLoading
-              ? "Loading specification..."
-              : "Contract not found."}
-          </div>
-        )}
-        {error && id && (
-          <button
-            type="button"
-            onClick={() => dispatch(fetchContractById(id))}
-            className="text-slate-700 underline"
-          >
-            Retry
-          </button>
-        )}
-      </div>
+      <SpecificationDocumentState
+        error={error}
+        loading={activeContractLoading}
+        contractId={id}
+        onRetry={() => {
+          if (id) dispatch(fetchContractById(id));
+        }}
+      />
     );
   }
 
-  const inspectedField =
-    activeRecord?.fields.find((f) => f.id === inspectedFieldId) ?? null;
+  if (!canViewContract) {
+    return (
+      <SpecificationDocumentState
+        error="You do not have permission to view this contract."
+        loading={false}
+        onRetry={() => undefined}
+      />
+    );
+  }
+
   const showRecordTabs =
     contract.format === "excel" || contract.records.length > 1;
   const hasInvalidSheetName =
     contract.format === "excel" &&
     contract.records.some((record) => !record.name.trim());
+  const hasInvalidFormatConfig =
+    contract.format === "json"
+      ? Boolean(
+          activeRecord?.fields.some(
+            (field) => !(field.target_name || field.name).trim(),
+          ) ||
+            (activeRecord &&
+              new Set(
+                activeRecord.fields.map(
+                  (field) => field.target_name || field.name,
+                ),
+              ).size !== activeRecord.fields.length),
+        )
+      : contract.format === "txt" || contract.format === "csv"
+        ? (() => {
+            const config = activeRecord?.format_settings ?? {};
+          return ![
+            [config.delimiter, ","],
+            [config.quote, '"'],
+            [config.escape, '"'],
+          ].every(([value, fallback]) => {
+            const effective = value ?? fallback;
+            return typeof effective === "string" && effective.length === 1;
+          });
+          })()
+        : false;
   const hasInvalidVersion = !contract.version.trim();
   const familyVersions = contracts.filter(
     (item) => item.version_family === contract.version_family,
@@ -159,6 +178,15 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
     a.version.localeCompare(b.version, undefined, { numeric: true }),
   );
   const schedules = contract.schedules ?? [];
+  const updateActiveRecord = (patch: Partial<ContractRecord>) => {
+    if (!activeRecord) return;
+    dispatch(
+      updateRecordInActiveContract({
+        recordId: activeRecord.id,
+        patch,
+      }),
+    );
+  };
 
   const handleAddField = () => {
     if (!canEdit || !activeRecord) return;
@@ -178,7 +206,6 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       is_deprecated: false,
     };
     dispatch(addFieldToRecord({ recordId: activeRecord.id, field: newField }));
-    setInspectedFieldId(newField.id);
   };
 
   const handleAddSheet = () => {
@@ -238,7 +265,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   };
 
   const handleCopyAsDraft = async () => {
-    if (!canEdit || isDirty || isSaving) return;
+    if (!canCreateContract || isDirty || isSaving) return;
     const result = await dispatch(cloneContract(contract.id));
     if (cloneContract.fulfilled.match(result)) {
       navigate(`/contracts/${result.payload.id}`);
@@ -250,7 +277,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   ) => {
     event.preventDefault();
     const version = newVersionLabel.trim();
-    if (!version || !canEdit || isDirty || isSaving) return;
+    if (!version || !canCreateContract || isDirty || isSaving) return;
     const result = await dispatch(
       createDraftVersion({ id: contract.id, version }),
     );
@@ -262,7 +289,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   };
 
   const handlePublishVersion = async () => {
-    if (!canEditInTenant || isSaving) return;
+    if (!canEditContract || isSaving) return;
     if (isDirty) {
       const saved = await dispatch(saveContractTree(contract));
       if (!saveContractTree.fulfilled.match(saved)) return;
@@ -330,7 +357,9 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
             onChange={(event) => {
               if (
                 isDirty &&
-                !window.confirm("Discard your unsaved changes and switch contracts?")
+                !window.confirm(
+                  "Discard your unsaved changes and switch contracts?",
+                )
               ) {
                 return;
               }
@@ -344,10 +373,11 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               </option>
             ))}
           </select>
-          <span
-            className={`rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold ${contractStatusClass[contract.status]}`}
-          >
-            v{contract.version} · {contractStatusLabel[contract.status]}
+          <span className="inline-flex items-center gap-1">
+            <span className="font-mono text-[11px] font-semibold">
+              v{contract.version} ·
+            </span>
+            <ContractStatusBadge status={contract.status} />
           </span>
           <select
             aria-label="Assign client or partner"
@@ -369,11 +399,11 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               </option>
             ))}
           </select>
-          {canEditInTenant && (
+          {(canCreateContract || canEditContract) && (
             <div className="ml-auto flex items-center gap-2">
               <button
                 type="button"
-                disabled={isDirty || isSaving}
+                disabled={!canCreateContract || isDirty || isSaving}
                 onClick={() => {
                   setNewVersionLabel(suggestNextVersion(contract.version));
                   setShowVersionDialog(true);
@@ -391,7 +421,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               {contract.status !== "active" && (
                 <button
                   type="button"
-                  disabled={isSaving}
+                  disabled={!canEditContract || isSaving}
                   onClick={handlePublishVersion}
                   title={
                     isDirty
@@ -406,7 +436,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               )}
               <button
                 type="button"
-                disabled={isDirty || isSaving}
+                disabled={!canCreateContract || isDirty || isSaving}
                 title={
                   isDirty
                     ? "Save changes before copying this contract"
@@ -421,9 +451,11 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               <button
                 type="button"
                 disabled={
+                  !canEditContract ||
                   !isDirty ||
                   isSaving ||
                   hasInvalidSheetName ||
+                  hasInvalidFormatConfig ||
                   hasInvalidVersion
                 }
                 onClick={() => dispatch(saveContractTree(contract))}
@@ -457,7 +489,9 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
           </button>
           <button
             type="button"
-            aria-current={activeWorkspaceTab === "versions" ? "page" : undefined}
+            aria-current={
+              activeWorkspaceTab === "versions" ? "page" : undefined
+            }
             onClick={() => setActiveWorkspaceTab("versions")}
             className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
               activeWorkspaceTab === "versions"
@@ -477,25 +511,21 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
         <div className="mx-auto max-w-[1440px]">
           <div className="flex flex-wrap items-center gap-3">
-            <input
+            <FormInput
               type="text"
               disabled={!canEdit}
               value={contract.title}
               onChange={(e) =>
                 dispatch(patchActiveContractMeta({ title: e.target.value }))
               }
-              className="max-w-full rounded-lg border border-transparent px-1.5 py-1 text-lg font-semibold text-slate-900 focus:border-slate-300 focus:outline-none"
+              className="max-w-full rounded-lg border-transparent px-1.5 py-1 text-lg font-semibold"
             />
 
             <label className="space-y-1">
               <span className="block text-[9px] font-semibold uppercase tracking-wide text-slate-400">
                 Status
               </span>
-              <span
-                className={`block rounded-md border px-2.5 py-1.5 text-xs font-semibold ${contractStatusClass[contract.status]}`}
-              >
-                {contractStatusLabel[contract.status]}
-              </span>
+              <ContractStatusBadge status={contract.status} />
             </label>
             <div className="space-y-1">
               <span className="block text-[9px] font-semibold uppercase tracking-wide text-slate-400">
@@ -520,7 +550,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
                 >
                   {familyVersions.map((item) => (
                     <option key={item.id} value={item.id}>
-                      v{item.version} · {contractStatusLabel[item.status]}
+                      v{item.version} · {getContractStatusLabel(item.status)}
                     </option>
                   ))}
                 </select>
@@ -530,11 +560,8 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
                 </span>
               )}
             </div>
-            <label className="space-y-1">
-              <span className="block text-[9px] font-semibold uppercase tracking-wide text-slate-400">
-                File format
-              </span>
-              <select
+            <FormField label="File format" className="space-y-1">
+              <FormSelect
                 aria-label="File format"
                 disabled={!canEdit}
                 value={contract.format}
@@ -545,14 +572,10 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
                     }),
                   )
                 }
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
-              >
-                <option value="csv">CSV</option>
-                <option value="excel">Excel (.xlsx)</option>
-                <option value="json">JSON</option>
-                <option value="txt">TXT</option>
-              </select>
-            </label>
+                options={options?.formats ?? []}
+                className="px-2.5 py-1.5 text-xs font-semibold"
+              />
+            </FormField>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
@@ -592,9 +615,23 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               }`}
             >
               Specification details
-              <span aria-hidden="true">
-                {showContractDetails ? "−" : "+"}
+              <span aria-hidden="true">{showContractDetails ? "−" : "+"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDeliverySettings((visible) => !visible)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                showDeliverySettings
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              <Upload className="h-3.5 w-3.5 text-emerald-600" />
+              Delivery
+              <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] text-slate-600">
+                {schedules.length}
               </span>
+              <span aria-hidden="true">{showDeliverySettings ? "−" : "+"}</span>
             </button>
             {contract.description && (
               <span className="min-w-0 flex-1 truncate text-xs text-slate-500">
@@ -635,7 +672,9 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
             <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-indigo-950">
-                  {contract.format === "excel" ? "Sheet description" : "Record description"}
+                  {contract.format === "excel"
+                    ? "Sheet description"
+                    : "Record description"}
                 </span>
                 <textarea
                   rows={3}
@@ -656,233 +695,262 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
             </div>
           )}
 
-          {showContractDetails && (
-          <div className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-          <div className="grid gap-3 md:grid-cols-2">
-            <label className="space-y-1 md:col-span-2">
-              <span className="block text-xs font-semibold text-slate-700">
-                Overall specification description
-              </span>
-              <textarea
-                rows={3}
-                disabled={!canEdit}
-                value={contract.description}
-                onChange={(event) =>
-                  dispatch(
-                    patchActiveContractMeta({
-                      description: event.target.value,
-                    }),
-                  )
-                }
-                placeholder="Describe the purpose of this specification, who uses it, and any important context."
-                className="w-full resize-y rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
-              />
-              <span className="block text-[11px] text-slate-500">
-                This describes the whole contract. Use record descriptions for
-                individual sheets or data sections.
-              </span>
-            </label>
-
-            <label className="space-y-1">
-              <span className="block text-xs font-semibold text-slate-700">
-                Text encoding
-              </span>
-              <select
-                aria-label="Text encoding"
-                disabled={!canEdit}
-                value={contract.encoding}
-                onChange={(event) =>
-                  dispatch(
-                    patchActiveContractMeta({ encoding: event.target.value }),
-                  )
-                }
-                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
-              >
-                {!encodingOptions.includes(contract.encoding) && (
-                  <option value={contract.encoding}>{contract.encoding}</option>
-                )}
-                {encodingOptions.map((encoding) => (
-                  <option key={encoding} value={encoding}>
-                    {encoding}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="block text-xs font-semibold text-slate-700">
-                Delivery method
-              </span>
-              <select
-                aria-label="Delivery method"
-                disabled={!canEdit}
-                value={contract.delivery_method}
-                onChange={(event) =>
-                  dispatch(
-                    patchActiveContractMeta({
-                      delivery_method: event.target
-                        .value as typeof contract.delivery_method,
-                    }),
-                  )
-                }
-                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
-              >
-                <option value="sftp_pull">SFTP pull (fetch from remote)</option>
-                <option value="sftp_upload">SFTP upload (push to remote)</option>
-                <option value="manual_upload">Manual upload</option>
-                <option value="api">API / webhook</option>
-                <option value="object_storage">Object storage</option>
-              </select>
-            </label>
-          </div>
-
-          <section
-            aria-labelledby="delivery-schedules-heading"
-            className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2
-                  id="delivery-schedules-heading"
-                  className="text-sm font-semibold text-slate-800"
-                >
-                  Delivery schedule
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Set when this contract should be delivered or checked.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={!canEdit}
-                onClick={handleAddSchedule}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add schedule
-              </button>
-            </div>
-            {schedules.length === 0 ? (
-              <p className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-500">
-                No schedule configured. Add one if delivery is expected on a
-                recurring cadence.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {schedules.map((schedule) => (
-                  <div
-                    key={schedule.id}
-                    className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4"
+          {(showContractDetails || showDeliverySettings) && (
+            <div className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+              {showContractDetails && (
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="space-y-1">
+                  <span className="block text-xs font-semibold text-slate-700">
+                    Text encoding
+                  </span>
+                  <input
+                    list="contract-encodings"
+                    aria-label="Text encoding"
+                    disabled={!canEdit}
+                    value={contract.encoding}
+                    onChange={(event) =>
+                      dispatch(
+                        patchActiveContractMeta({
+                          encoding: event.target.value,
+                        }),
+                      )
+                    }
+                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+                  />
+                  <datalist id="contract-encodings">
+                    {options?.encodings.map((option) => (
+                      <option key={option.value} value={option.value} />
+                    ))}
+                  </datalist>
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-xs font-semibold text-slate-700">
+                    Delivery method
+                  </span>
+                  <select
+                    aria-label="Delivery method"
+                    disabled={!canEdit}
+                    value={contract.delivery_method}
+                    onChange={(event) =>
+                      dispatch(
+                        patchActiveContractMeta({
+                          delivery_method: event.target
+                            .value as typeof contract.delivery_method,
+                        }),
+                      )
+                    }
+                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
                   >
-                    <label className="space-y-1">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                        Name
-                      </span>
-                      <input
-                        disabled={!canEdit}
-                        value={schedule.name}
-                        onChange={(event) =>
-                          updateSchedule(schedule.id, {
-                            name: event.target.value,
-                          })
-                        }
-                        className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
-                      />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                        Cadence
-                      </span>
-                      <select
-                        disabled={!canEdit}
-                        value={schedule.cadence}
-                        onChange={(event) =>
-                          updateSchedule(schedule.id, {
-                            cadence: event.target
-                              .value as ContractSchedule["cadence"],
-                          })
-                        }
-                        className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-50"
+                    {options?.delivery_methods.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              )}
+
+              {showContractDetails &&
+                (contract.format === "csv" || contract.format === "txt") &&
+                activeRecord && (
+                  <DelimitedTextSettings
+                    record={activeRecord}
+                    canEdit={canEdit}
+                    onUpdateRecord={updateActiveRecord}
+                  />
+                )}
+              {showContractDetails &&
+                (contract.format === "csv" ||
+                  contract.format === "txt" ||
+                  contract.format === "json") && (
+                  <label className="block space-y-1">
+                    <span className="block text-xs font-semibold text-slate-700">
+                      Text line ending
+                    </span>
+                    <select
+                      aria-label="Text line ending"
+                      disabled={!canEdit}
+                      value={
+                        typeof contract.format_config.line_ending === "string"
+                          ? contract.format_config.line_ending
+                          : "lf"
+                      }
+                      onChange={(event) =>
+                        dispatch(
+                          patchActiveContractMeta({
+                            format_config: {
+                              ...contract.format_config,
+                              line_ending: event.target.value,
+                            },
+                          }),
+                        )
+                      }
+                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+                    >
+                      {options?.line_endings.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+              {showDeliverySettings && <section
+                aria-labelledby="delivery-schedules-heading"
+                className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2
+                      id="delivery-schedules-heading"
+                      className="text-sm font-semibold text-slate-800"
+                    >
+                      Delivery schedule
+                    </h2>
+                    <p className="text-[11px] text-slate-500">
+                      Set when this contract should be delivered or checked.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={handleAddSchedule}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add schedule
+                  </button>
+                </div>
+                {schedules.length === 0 ? (
+                  <p className="rounded-md border border-dashed border-slate-300 bg-white px-3 py-4 text-center text-xs text-slate-500">
+                    No schedule configured. Add one if delivery is expected on a
+                    recurring cadence.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {schedules.map((schedule) => (
+                      <div
+                        key={schedule.id}
+                        className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4"
                       >
-                        <option value="manual">Manual</option>
-                        <option value="hourly">Hourly</option>
-                        <option value="daily">Daily</option>
-                        <option value="weekly">Weekly</option>
-                        <option value="monthly">Monthly</option>
-                        <option value="cron">Custom cron</option>
-                      </select>
-                    </label>
-                    <label className="space-y-1">
-                      <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                        Timezone
-                      </span>
-                      <input
-                        disabled={!canEdit}
-                        value={schedule.timezone}
-                        onChange={(event) =>
-                          updateSchedule(schedule.id, {
-                            timezone: event.target.value,
-                          })
-                        }
-                        placeholder="UTC"
-                        className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
-                      />
-                    </label>
-                    <div className="flex items-end justify-between gap-2">
-                      {schedule.cadence === "cron" ? (
-                        <label className="min-w-0 flex-1 space-y-1">
+                        <label className="space-y-1">
                           <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                            Cron expression
+                            Name
                           </span>
                           <input
                             disabled={!canEdit}
-                            value={schedule.cron_expression ?? ""}
+                            value={schedule.name}
                             onChange={(event) =>
                               updateSchedule(schedule.id, {
-                                cron_expression: event.target.value,
+                                name: event.target.value,
                               })
                             }
-                            placeholder="0 8 * * 1"
-                            className="w-full rounded border border-slate-200 px-2 py-1.5 font-mono text-xs disabled:bg-slate-50"
+                            className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
                           />
                         </label>
-                      ) : (
-                        <span className="min-w-0 flex-1" />
-                      )}
-                      <label className="flex shrink-0 items-center gap-2 pb-1 text-xs text-slate-700">
-                        <input
-                          type="checkbox"
-                          disabled={!canEdit}
-                          checked={schedule.is_active}
-                          onChange={(event) =>
-                            updateSchedule(schedule.id, {
-                              is_active: event.target.checked,
-                            })
-                          }
-                        />
-                        Enabled
-                      </label>
-                      <button
-                        type="button"
-                        disabled={!canEdit}
-                        aria-label={`Remove ${schedule.name}`}
-                        onClick={() => removeSchedule(schedule.id)}
-                        className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                        <label className="space-y-1">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                            Cadence
+                          </span>
+                          <select
+                            disabled={!canEdit}
+                            value={schedule.cadence}
+                            onChange={(event) =>
+                              updateSchedule(schedule.id, {
+                                cadence: event.target
+                                  .value as ContractSchedule["cadence"],
+                              })
+                            }
+                            className="w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-50"
+                          >
+                            {options?.cadences.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="space-y-1">
+                          <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                            Timezone
+                          </span>
+                          <input
+                            disabled={!canEdit}
+                            value={schedule.timezone}
+                            onChange={(event) =>
+                              updateSchedule(schedule.id, {
+                                timezone: event.target.value,
+                              })
+                            }
+                            placeholder="UTC"
+                            className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs disabled:bg-slate-50"
+                          />
+                        </label>
+                        <div className="flex items-end justify-between gap-2">
+                          {schedule.cadence === "cron" ? (
+                            <label className="min-w-0 flex-1 space-y-1">
+                              <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                Cron expression
+                              </span>
+                              <input
+                                disabled={!canEdit}
+                                value={schedule.cron_expression ?? ""}
+                                onChange={(event) =>
+                                  updateSchedule(schedule.id, {
+                                    cron_expression: event.target.value,
+                                  })
+                                }
+                                placeholder="0 8 * * 1"
+                                className="w-full rounded border border-slate-200 px-2 py-1.5 font-mono text-xs disabled:bg-slate-50"
+                              />
+                            </label>
+                          ) : (
+                            <span className="min-w-0 flex-1" />
+                          )}
+                          <label className="flex shrink-0 items-center gap-2 pb-1 text-xs text-slate-700">
+                            <input
+                              type="checkbox"
+                              disabled={!canEdit}
+                              checked={schedule.is_active}
+                              onChange={(event) =>
+                                updateSchedule(schedule.id, {
+                                  is_active: event.target.checked,
+                                })
+                              }
+                            />
+                            Enabled
+                          </label>
+                          <button
+                            type="button"
+                            disabled={!canEdit}
+                            aria-label={`Remove ${schedule.name}`}
+                            onClick={() => removeSchedule(schedule.id)}
+                            className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
-          </div>
+                )}
+              </section>}
+            </div>
           )}
-          {(hasInvalidVersion || hasInvalidSheetName) && (
-            <p role="alert" className="mt-1 text-[11px] font-medium text-red-700">
+          {(hasInvalidVersion ||
+            hasInvalidSheetName ||
+            hasInvalidFormatConfig) && (
+            <p
+              role="alert"
+              className="mt-1 text-[11px] font-medium text-red-700"
+            >
               {hasInvalidVersion && "A version label is required. "}
               {hasInvalidSheetName &&
                 "Every Excel sheet must have a name before saving."}
+              {hasInvalidFormatConfig &&
+                "Check the format-specific settings before saving."}
             </p>
           )}
         </div>
@@ -921,7 +989,6 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
                     type="button"
                     onClick={() => {
                       dispatch(setActiveRecordId(record.id));
-                      setInspectedFieldId(null);
                     }}
                     className={`rounded px-2 py-1 text-xs font-medium ${
                       activeRecord?.id === record.id
@@ -972,195 +1039,114 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       </header>
 
       {activeWorkspaceTab === "builder" ? (
-      <div className="flex flex-1 overflow-hidden">
-        <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          {activeRecord && (
-            <SpecificationFieldTable
-              record={activeRecord}
-              canEdit={canEdit}
-              selectedFieldId={inspectedFieldId}
-              onSelectField={(fieldId) =>
-                setInspectedFieldId((current) =>
-                  current === fieldId ? null : fieldId,
-                )
-              }
-              onUpdateField={(fieldId, patch) =>
-                dispatch(
-                  updateFieldInActiveContract({
-                    recordId: activeRecord.id,
-                    fieldId,
-                    patch,
-                  }),
-                )
-              }
-              onDeleteField={(fieldId) =>
-                dispatch(
-                  removeFieldFromRecord({
-                    recordId: activeRecord.id,
-                    fieldId,
-                  }),
-                )
-              }
-              onAddField={handleAddField}
-              onReorderFields={(orderedFieldIds) =>
-                dispatch(
-                  reorderFieldsInRecord({
-                    recordId: activeRecord.id,
-                    orderedFieldIds,
-                  }),
-                )
-              }
-            />
-          )}
-        </div>
-
-        {activeRecord && inspectedField && (
-          <FieldInspector
-            key={inspectedField.id}
-            field={inspectedField}
-            canEdit={canEdit}
-            onClose={() => setInspectedFieldId(null)}
-            onUpdate={(patch) =>
-              dispatch(
-                updateFieldInActiveContract({
-                  recordId: activeRecord.id,
-                  fieldId: inspectedField.id,
-                  patch,
-                }),
+        <div className="flex flex-1 overflow-hidden">
+          <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            {activeRecord && (
+              contract.format === "json" ? (
+                <JsonSchemaBuilder
+                  record={activeRecord}
+                  canEdit={canEdit}
+                  onUpdateRecord={updateActiveRecord}
+                  onUpdateField={(fieldId, patch) =>
+                    dispatch(
+                      updateFieldInActiveContract({
+                        recordId: activeRecord.id,
+                        fieldId,
+                        patch,
+                      }),
+                    )
+                  }
+                  onDeleteField={(fieldId) =>
+                    dispatch(
+                      removeFieldFromRecord({
+                        recordId: activeRecord.id,
+                        fieldId,
+                      }),
+                    )
+                  }
+                  onAddField={handleAddField}
+                />
+              ) : contract.format === "txt" || contract.format === "csv" ? (
+                <DelimitedTextBuilder
+                  record={activeRecord}
+                  canEdit={canEdit}
+                  onUpdateField={(fieldId, patch) =>
+                    dispatch(
+                      updateFieldInActiveContract({
+                        recordId: activeRecord.id,
+                        fieldId,
+                        patch,
+                      }),
+                    )
+                  }
+                  onDeleteField={(fieldId) =>
+                    dispatch(
+                      removeFieldFromRecord({
+                        recordId: activeRecord.id,
+                        fieldId,
+                      }),
+                    )
+                  }
+                  onAddField={handleAddField}
+                  onReorderFields={(orderedFieldIds) =>
+                    dispatch(
+                      reorderFieldsInRecord({
+                        recordId: activeRecord.id,
+                        orderedFieldIds,
+                      }),
+                    )
+                  }
+                />
+              ) : (
+                <SpecificationFieldTable
+                  record={activeRecord}
+                  canEdit={canEdit}
+                  onUpdateField={(fieldId, patch) =>
+                    dispatch(
+                      updateFieldInActiveContract({
+                        recordId: activeRecord.id,
+                        fieldId,
+                        patch,
+                      }),
+                    )
+                  }
+                  onDeleteField={(fieldId) =>
+                    dispatch(
+                      removeFieldFromRecord({
+                        recordId: activeRecord.id,
+                        fieldId,
+                      }),
+                    )
+                  }
+                  onAddField={handleAddField}
+                  onReorderFields={(orderedFieldIds) =>
+                    dispatch(
+                      reorderFieldsInRecord({
+                        recordId: activeRecord.id,
+                        orderedFieldIds,
+                      }),
+                    )
+                  }
+                />
               )
-            }
-          />
-        )}
-      </div>
-      ) : (
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
-          <div className="mx-auto max-w-[1000px] space-y-4">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">
-                Versions &amp; history
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Each version is a separate specification. Drafting a new
-                version does not replace the currently published one.
-              </p>
-            </div>
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-              {familyVersions.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 last:border-b-0"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold text-slate-900">
-                        v{item.version}
-                      </span>
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${contractStatusClass[item.status]}`}
-                      >
-                        {contractStatusLabel[item.status]}
-                      </span>
-                      {item.id === contract.id && (
-                        <span className="text-[11px] font-medium text-indigo-600">
-                          Current
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Updated {new Date(item.updated_at).toLocaleString()}
-                    </p>
-                  </div>
-                  {item.id !== contract.id && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (
-                          isDirty &&
-                          !window.confirm(
-                            "Discard your unsaved changes and open this version?",
-                          )
-                        ) {
-                          return;
-                        }
-                        navigate(`/contracts/${item.id}`);
-                      }}
-                      className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                    >
-                      Open version
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            {familyVersions.length === 1 && (
-              <p className="text-xs text-slate-500">
-                No other versions yet. Use “New draft version” above to start
-                one while keeping this version intact.
-              </p>
             )}
           </div>
-        </main>
+
+        </div>
+      ) : (
+        <ContractVersionHistory
+          contract={contract}
+          versions={familyVersions}
+          isDirty={isDirty}
+        />
       )}
       {showVersionDialog && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setShowVersionDialog(false);
-            }
-          }}
-        >
-          <form
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-version-title"
-            onSubmit={handleCreateDraftVersion}
-            className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
-          >
-            <div>
-              <h2
-                id="new-version-title"
-                className="text-lg font-semibold text-slate-900"
-              >
-                Create a draft version
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                This copies the current specification into the same version
-                history. The current published version stays published.
-              </p>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-slate-700">
-                New version label
-              </span>
-              <input
-                autoFocus
-                required
-                value={newVersionLabel}
-                onChange={(event) => setNewVersionLabel(event.target.value)}
-                placeholder="e.g. 1.0.1"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none"
-              />
-            </label>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowVersionDialog(false)}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!newVersionLabel.trim()}
-                className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
-              >
-                Create draft version
-              </button>
-            </div>
-          </form>
-        </div>
+        <DraftVersionDialog
+          version={newVersionLabel}
+          onChangeVersion={setNewVersionLabel}
+          onClose={() => setShowVersionDialog(false)}
+          onSubmit={handleCreateDraftVersion}
+        />
       )}
     </div>
   );

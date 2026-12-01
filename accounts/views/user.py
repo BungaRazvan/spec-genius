@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import Tenant
+from accounts.options import workspace_options
 from accounts.serializers import (
     TenantMembershipSerializer,
     TenantSerializer,
@@ -26,6 +27,17 @@ class MeView(APIView):
                     TenantSerializer(active_tenant).data if active_tenant else None
                 ),
                 "active_role": request.membership.role if request.membership else None,
+                "active_permissions": (
+                    request.membership.effective_permissions()
+                    if request.membership
+                    else []
+                ),
+                "active_features": (
+                    TenantSerializer(active_tenant).data.get("features", {})
+                    if active_tenant
+                    else {}
+                ),
+                "options": workspace_options(),
                 "workspaces": TenantMembershipSerializer(memberships, many=True).data,
             }
         )

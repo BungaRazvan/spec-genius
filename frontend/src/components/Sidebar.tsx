@@ -13,14 +13,16 @@ import { useAppDispatch, useAppSelector } from "../lib/hooks";
 import {
   fetchMe,
   logoutUser,
+  setActiveTenantSlug,
+} from "../store/auth/ducks";
+import {
   selectCanManageTenantSettings,
   selectActiveRole,
   selectActiveTenant,
   selectCurrentUser,
   selectSupportsSsoAndBranding,
   selectWorkspaces,
-  setActiveTenantSlug,
-} from "../store/auth/ducks";
+} from "../store/auth/selectors";
 import { selectContracts } from "../store/contracts/ducks";
 
 export const Sidebar: React.FC = () => {
