@@ -33,6 +33,7 @@ def is_tenant_admin(user, tenant):
     membership = _get_membership(user, tenant)
     if not membership:
         return False
+
     return membership.has_permission(
         "accounts.manage_members", default_roles=ADMIN_ROLES
     )
@@ -43,6 +44,7 @@ def can_edit_in_tenant(user, tenant):
     membership = _get_membership(user, tenant)
     if not membership:
         return False
+
     return membership.has_permission("accounts.edit_content", default_roles=WRITE_ROLES)
 
 
