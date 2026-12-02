@@ -22,6 +22,7 @@ class ContractListSerializer(serializers.ModelSerializer):
     )
     team_name = serializers.CharField(source="team.name", read_only=True, default=None)
     record_count = serializers.IntegerField(source="records.count", read_only=True)
+
     class Meta:
         model = Contract
         fields = [
@@ -33,6 +34,8 @@ class ContractListSerializer(serializers.ModelSerializer):
             "direction",
             "status",
             "version",
+            "version_family",
+            "parent_version",
             "format",
             "encoding",
             "delivery_method",
@@ -43,6 +46,18 @@ class ContractListSerializer(serializers.ModelSerializer):
             "team_name",
             "record_count",
             "is_defunct",
+            "updated_at",
+        ]
+
+        read_only_fields = [
+            "id",
+            "tenant",
+            "slug",
+            "status",
+            "version_family",
+            "parent_version",
+            "published_at",
+            "created_at",
             "updated_at",
         ]
 
@@ -59,6 +74,7 @@ class ContractDetailSerializer(serializers.ModelSerializer):
     )
     schedules = ContractScheduleSerializer(many=True, required=False)
     records = ContractRecordSerializer(many=True, required=False)
+
     class Meta:
         model = Contract
         fields = [
@@ -189,15 +205,12 @@ class ContractDetailSerializer(serializers.ModelSerializer):
                             setattr(field_obj, attr, val)
                         field_obj.save()
                     else:
-                        if field_id and ContractField.objects.filter(
-                            pk=field_id
-                        ).exists():
+                        if (
+                            field_id
+                            and ContractField.objects.filter(pk=field_id).exists()
+                        ):
                             raise serializers.ValidationError(
-                                {
-                                    "records": (
-                                        "A field identifier cannot be reused."
-                                    )
-                                }
+                                {"records": ("A field identifier cannot be reused.")}
                             )
                         if field_id:
                             fld_item["id"] = field_id

@@ -6,6 +6,7 @@ from accounts.rules import (
     has_tenant,
     is_team_member,
     is_tenant_admin,
+    _get_membership,
 )
 
 
@@ -61,6 +62,23 @@ def can_delete_contract(user, contract):
         user, contract
     )
 
+
+@rules.predicate
+def can_view_diff(user, contract):
+    if not can_view_contract(user, contract):
+        return False
+
+    membership = _get_membership(user, contract.tenant)
+
+    if not membership:
+        return False
+
+    return membership.has_permission(
+        "contracts.view_diff",
+    )
+
+
+rules.add_perm("contracts.view_diff", can_view_diff)
 
 # Tenant-level permissions (pass request.tenant as obj)
 rules.add_perm("contracts.list_parties", has_tenant)

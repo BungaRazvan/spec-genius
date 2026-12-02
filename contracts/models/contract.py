@@ -18,7 +18,7 @@ def validate_encoding(value: str):
 
 class Contract(models.Model):
     class Meta:
-        unique_together = ("tenant", "slug")
+        unique_together = ("tenant", "slug", "version")
         ordering = ["-updated_at"]
         indexes = [
             models.Index(fields=["tenant", "is_defunct", "-updated_at"]),
@@ -65,7 +65,15 @@ class Contract(models.Model):
         OBJECT_STORAGE = "object_storage", "Object Storage (S3 / Bucket)"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
     version_family = models.UUIDField(default=uuid.uuid4, db_index=True, editable=False)
+    parent_version = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="child_versions",
+    )
 
     tenant = models.ForeignKey(
         "accounts.Tenant", on_delete=models.CASCADE, related_name="contracts"
@@ -123,6 +131,14 @@ class Contract(models.Model):
         related_name="created_contracts",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="updated_contracts",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     def clean(self):

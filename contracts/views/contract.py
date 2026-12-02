@@ -1,3 +1,5 @@
+from typing import Optional
+
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.utils import timezone
@@ -19,14 +21,18 @@ from contracts.serializers import (
     ContractListSerializer,
 )
 
+from contracts.services.versioning import _build_contract_diff
+
 
 class ContractViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def _require_tenant(self):
         tenant = getattr(self.request, "tenant", None)
+
         if not tenant:
             raise PermissionDenied("Active workspace is required.")
+
         return tenant
 
     def get_serializer_class(self):
@@ -38,6 +44,7 @@ class ContractViewSet(viewsets.ModelViewSet):
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["tenant"] = getattr(self.request, "tenant", None)
+
         return context
 
     def get_queryset(self):
@@ -59,6 +66,7 @@ class ContractViewSet(viewsets.ModelViewSet):
             qs = qs.filter(Q(team__isnull=True) | Q(team_id__in=member_team_ids))
 
         include_defunct = self.request.query_params.get("include_defunct") == "true"
+
         if not include_defunct:
             qs = qs.filter(is_defunct=False)
 
@@ -72,10 +80,12 @@ class ContractViewSet(viewsets.ModelViewSet):
             ("team", "team_id"),
         ]:
             val = self.request.query_params.get(param)
+
             if val:
                 qs = qs.filter(**{field_name: val})
 
         search = self.request.query_params.get("search", "").strip()
+
         if search:
             qs = qs.filter(
                 Q(title__icontains=search)
@@ -139,9 +149,10 @@ class ContractViewSet(viewsets.ModelViewSet):
             ).exclude(pk=contract.pk).update(
                 status=Contract.Status.DEPRECATED,
                 updated_at=timezone.now(),
+                updated_by=self.request.user,
             )
 
-        serializer.save()
+        serializer.save(updated_by=self.request.user)
 
     def destroy(self, request, *args, **kwargs):
         """Soft-defunct contracts instead of hard-deleting them."""
@@ -152,7 +163,8 @@ class ContractViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Only workspace admins can archive contracts.")
 
         contract.is_defunct = True
-        contract.save(update_fields=["is_defunct", "updated_at"])
+        contract.update_by = request.user
+        contract.save(update_fields=["is_defunct", "updated_at", "updated_by"])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -293,6 +305,7 @@ class ContractViewSet(viewsets.ModelViewSet):
         """Publish this version and retire any previously published family version."""
 
         contract = self.get_object()
+
         if not request.user.has_perm("contracts.edit_contract", contract):
             raise PermissionDenied(
                 "You do not have permission to publish this contract."
@@ -305,10 +318,63 @@ class ContractViewSet(viewsets.ModelViewSet):
         ).exclude(pk=contract.pk).update(
             status=Contract.Status.DEPRECATED,
             updated_at=timezone.now(),
+            updated_by=request.user,
         )
+
         contract.status = Contract.Status.ACTIVE
-        contract.save(update_fields=["status", "updated_at"])
+        contract.save(update_fields=["status", "updated_at", "updated_by"])
         serializer = ContractDetailSerializer(
             contract, context=self.get_serializer_context()
         )
+
         return Response(serializer.data)
+
+    @action(detail=True, methods=["get"])
+    def diff(self, request, pk=None):
+
+        target = self.get_object()
+        user = request.user
+
+        if not user.has_perm("contracts.view_contract", target) or not user.has_perm(
+            "contracts.view_diff", target
+        ):
+            raise PermissionDenied("You cannot view this content")
+
+        family_qs = self.get_queryset().filter(version_family=target.version_family)
+        against_id = request.query_params.get("against")
+
+        if against_id:
+            base = family_qs.filter(pk=against_id).first()
+
+            if not base:
+                raise ValidationError(
+                    {
+                        "against": "Selected version is not in this contract's version family."
+                    }
+                )
+
+        elif getattr(target, "parent_version_id", None):
+            base = family_qs.filter(pk=target.parent_version_id).first()
+        else:
+            base = (
+                family_qs.filter(created_at__lt=target.created_at)
+                .order_by("-created_at")
+                .first()
+            )
+
+        if not base:
+            return Response(
+                {
+                    "base": None,
+                    "target": {
+                        "id": str(target.id),
+                        "version": target.version,
+                        "status": target.status,
+                        "title": target.title,
+                    },
+                    "summary": {"breaking": 0, "additive": 0, "note": 0, "total": 0},
+                    "changes": [],
+                }
+            )
+
+        return Response(_build_contract_diff(base, target))

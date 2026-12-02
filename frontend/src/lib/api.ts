@@ -42,6 +42,8 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   skipTenantHeader?: boolean;
 }
 
+const pendingGetRequests = new Map<string, Promise<unknown>>();
+
 export async function apiFetch<T>(
   path: string,
   options: RequestOptions = {},
@@ -81,41 +83,71 @@ export async function apiFetch<T>(
     }
   }
 
-  const response = await fetch(path, {
-    ...rest,
-    method,
-    credentials: "include",
-    headers,
-    body:
-      body === undefined
-        ? undefined
-        : isFormData
-          ? (body as FormData)
-          : JSON.stringify(body),
-  });
+  const requestHeaders: [string, string][] = [];
+  headers.forEach((value, name) => requestHeaders.push([name, value]));
+  requestHeaders.sort(([a], [b]) => a.localeCompare(b));
 
-  if (response.status === 204) {
-    return undefined as T;
+  const getRequestKey =
+    method === "GET"
+      ? JSON.stringify([method, path, requestHeaders])
+      : null;
+
+  if (getRequestKey) {
+    const pendingRequest = pendingGetRequests.get(getRequestKey);
+    if (pendingRequest) {
+      return pendingRequest as Promise<T>;
+    }
   }
 
-  const contentType = response.headers.get("content-type") ?? "";
-  const payload = contentType.includes("application/json")
-    ? await response.json()
-    : await response.text();
+  const request = (async () => {
+    const response = await fetch(path, {
+      ...rest,
+      method,
+      credentials: "include",
+      headers,
+      body:
+        body === undefined
+          ? undefined
+          : isFormData
+            ? (body as FormData)
+            : JSON.stringify(body),
+    });
 
-  if (!response.ok) {
-    const message =
-      (typeof payload === "object" &&
-        payload !== null &&
-        ("detail" in payload
-          ? String((payload as { detail: unknown }).detail)
-          : "message" in payload
-            ? String((payload as { message: unknown }).message)
-            : null)) ||
-      `Request failed with status ${response.status}`;
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-    throw new ApiError(message, response.status, payload);
+    const contentType = response.headers.get("content-type") ?? "";
+    const payload = contentType.includes("application/json")
+      ? await response.json()
+      : await response.text();
+
+    if (!response.ok) {
+      const message =
+        (typeof payload === "object" &&
+          payload !== null &&
+          ("detail" in payload
+            ? String((payload as { detail: unknown }).detail)
+            : "message" in payload
+              ? String((payload as { message: unknown }).message)
+              : null)) ||
+        `Request failed with status ${response.status}`;
+
+      throw new ApiError(message, response.status, payload);
+    }
+
+    return payload as T;
+  })();
+
+  if (getRequestKey) {
+    pendingGetRequests.set(getRequestKey, request);
   }
 
-  return payload as T;
+  try {
+    return await request;
+  } finally {
+    if (getRequestKey && pendingGetRequests.get(getRequestKey) === request) {
+      pendingGetRequests.delete(getRequestKey);
+    }
+  }
 }
