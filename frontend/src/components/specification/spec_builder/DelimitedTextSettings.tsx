@@ -1,5 +1,5 @@
 import React from "react";
-import type { ContractRecord } from "../../types/contract";
+import type { ContractRecord } from "../../../types/contract";
 
 interface DelimitedTextSettingsProps {
   record: ContractRecord;
@@ -13,7 +13,8 @@ export const DelimitedTextSettings: React.FC<DelimitedTextSettingsProps> = ({
   onUpdateRecord,
 }) => {
   const config = record.format_settings;
-  const delimiter = typeof config.delimiter === "string" ? config.delimiter : ",";
+  const delimiter =
+    typeof config.delimiter === "string" ? config.delimiter : ",";
   const quote = typeof config.quote === "string" ? config.quote : '"';
   const escape = typeof config.escape === "string" ? config.escape : quote;
   const hasHeader = config.has_header !== false;
@@ -39,7 +40,9 @@ export const DelimitedTextSettings: React.FC<DelimitedTextSettingsProps> = ({
             disabled={!canEdit}
             value={delimiter}
             maxLength={3}
-            onChange={(event) => updateConfig({ delimiter: event.target.value })}
+            onChange={(event) =>
+              updateConfig({ delimiter: event.target.value })
+            }
             className="w-full rounded border border-cyan-200 bg-white px-2 py-1.5 font-mono text-xs"
             placeholder=","
           />
@@ -73,14 +76,17 @@ export const DelimitedTextSettings: React.FC<DelimitedTextSettingsProps> = ({
             type="checkbox"
             disabled={!canEdit}
             checked={hasHeader}
-            onChange={(event) => updateConfig({ has_header: event.target.checked })}
+            onChange={(event) =>
+              updateConfig({ has_header: event.target.checked })
+            }
           />
           Header row is present
         </label>
       </div>
       {hasInvalidConfig && (
         <p role="alert" className="mt-2 text-xs font-medium text-red-700">
-          Delimiter, quote, and escape characters must each be exactly one character.
+          Delimiter, quote, and escape characters must each be exactly one
+          character.
         </p>
       )}
     </section>

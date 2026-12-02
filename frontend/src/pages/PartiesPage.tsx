@@ -6,14 +6,17 @@ import {
   selectActiveTenant,
   selectCanEditInTenant,
 } from "../store/auth/selectors";
+import {
+  selectContracts,
+  selectContractsError,
+  selectParties,
+} from "../store/contracts/selectors";
 import { WorkspaceSetup } from "../components/WorkspaceSetup";
 import { AddPartyModal } from "../components/parties/AddPartyModal";
 import type { CreatePartyPayload } from "../components/parties/AddPartyModal";
 import { PartyDirectoryTable } from "../components/parties/PartyDirectoryTable";
 import {
   createParty,
-  selectContracts,
-  selectParties,
   updateParty,
 } from "../store/contracts/ducks";
 
@@ -24,7 +27,7 @@ export const PartiesPage: React.FC = () => {
   const contracts = useAppSelector(selectContracts);
   const activeTenant = useAppSelector(selectActiveTenant);
   const canEdit = useAppSelector(selectCanEditInTenant);
-  const { error } = useAppSelector((state) => state.contracts);
+  const error = useAppSelector(selectContractsError);
 
   const [isCreating, setIsCreating] = useState(false);
   const [showAddParty, setShowAddParty] = useState(false);

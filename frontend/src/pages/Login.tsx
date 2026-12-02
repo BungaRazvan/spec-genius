@@ -6,11 +6,13 @@ import {
   loginWithEmail,
   signupWithEmail,
 } from "../store/auth/ducks";
+import { selectAuthError, selectAuthStatus } from "../store/auth/selectors";
 
 export const Login: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { status, error } = useAppSelector((state) => state.auth);
+  const status = useAppSelector(selectAuthStatus);
+  const error = useAppSelector(selectAuthError);
 
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [name, setName] = useState("");

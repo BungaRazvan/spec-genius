@@ -9,7 +9,7 @@ export const FormInput = React.forwardRef<HTMLInputElement, FormInputProps>(
     <input
       ref={ref}
       {...props}
-      aria-invalid={invalid || undefined}
+      {...(invalid ? { "aria-invalid": true } : {})}
       className={`w-full rounded-md border px-3 py-2 text-sm focus:outline-none ${
         invalid
           ? "border-red-300 focus:border-red-500"

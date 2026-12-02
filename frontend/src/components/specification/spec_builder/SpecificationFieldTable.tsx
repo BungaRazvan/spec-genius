@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { useAppSelector } from "../../lib/hooks";
-import { selectWorkspaceOptions } from "../../store/auth/selectors";
+import { useAppSelector } from "../../../lib/hooks";
+import { selectWorkspaceOptions } from "../../../store/auth/selectors";
 import {
   closestCenter,
   DndContext,
@@ -15,17 +15,13 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  GripVertical,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { GripVertical, Plus, Trash2 } from "lucide-react";
 import type {
   ContractField,
   ContractRecord,
   FieldSensitivity,
   FieldType,
-} from "../../types/contract";
+} from "../../../types/contract";
 
 interface SortableFieldRowProps {
   field: ContractField;
@@ -75,9 +71,7 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
     <tr
       ref={setNodeRef}
       style={style}
-      className={`border-b border-slate-100 ${
-        "hover:bg-slate-50"
-      } ${field.is_deprecated ? "opacity-55" : ""}`}
+      className={`border-b border-slate-100 ${"hover:bg-slate-50"} ${field.is_deprecated ? "opacity-55" : ""}`}
     >
       <td className="whitespace-nowrap py-2.5 pl-3 pr-2">
         <div className="flex items-center gap-1">
@@ -135,7 +129,7 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
                 onChange({
                   validation_rules: {
                     ...field.validation_rules,
-                    format: event.target.value || undefined,
+                    format: event.target.value || null,
                   },
                 })
               }

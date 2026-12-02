@@ -41,6 +41,12 @@ export const SortableRow: React.FC<SortableRowProps> = ({
     position: "relative",
     zIndex: isDragging ? 999 : 1,
   };
+  const horizontalHeader = cell
+    ? cell
+        .getContext()
+        .table.getFlatHeaders()
+        .find((header) => header.column.id === cell.column.id)
+    : null;
 
   return (
     <>
@@ -84,7 +90,13 @@ export const SortableRow: React.FC<SortableRowProps> = ({
           // HORIZONTAL VIEW: Render Label + Value for the ONE specific cell
           <>
             <td className="px-4 py-3 bg-slate-50/50 w-1/3 font-semibold text-slate-500 border-r uppercase text-[10px] tracking-wider whitespace-nowrap">
-              {cell.column.columnDef.header}:
+              {horizontalHeader
+                ? flexRender(
+                    horizontalHeader.column.columnDef.header,
+                    horizontalHeader.getContext(),
+                  )
+                : cell.column.id}
+              :
             </td>
             <td className="p-3 text-sm border-t border-slate-100">
               {flexRender(cell.column.columnDef.cell, cell.getContext())}

@@ -6,6 +6,7 @@ import {
 } from "@reduxjs/toolkit";
 import {
   apiFetch,
+  apiFetchRequired,
   ApiError,
   getStoredTenantSlug,
   setStoredTenantSlug,
@@ -114,14 +115,14 @@ export const authContextResolved = createAction<{
 
 export const fetchMe = createAsyncThunk<
   MeResponse,
-  string | undefined,
+  string | null,
   AuthThunkConfig
 >(
   "auth/fetchMe",
   async (overrideSlug, { dispatch, getState, requestId, rejectWithValue }) => {
     try {
-      const slug = overrideSlug ?? getStoredTenantSlug() ?? undefined;
-      const data = await apiFetch<MeResponse>("/api/accounts/me/", {
+      const slug = overrideSlug ?? getStoredTenantSlug();
+      const data = await apiFetchRequired<MeResponse>("/api/accounts/me/", {
         tenantSlug: slug,
       });
       if (getState().auth.fetchMeRequestId === requestId) {
@@ -150,12 +151,12 @@ export const fetchMe = createAsyncThunk<
 export const loginWithEmail = createAsyncThunk<
   MeResponse,
   { email: string; password: string },
-  { rejectValue: string }
+  AuthThunkConfig
 >("auth/loginWithEmail", async (credentials, { dispatch, rejectWithValue }) => {
   try {
     setSessionToken(null);
     setStoredTenantSlug(null);
-    const res = await apiFetch<{ meta?: { session_token?: string } }>(
+    const res = await apiFetchRequired<{ meta?: { session_token?: string } }>(
       "/api/auth/app/v1/auth/login",
       {
         method: "POST",
@@ -170,7 +171,7 @@ export const loginWithEmail = createAsyncThunk<
     }
     setSessionToken(token);
 
-    return await dispatch(fetchMe()).unwrap();
+    return await dispatch(fetchMe(null)).unwrap();
   } catch (err) {
     setSessionToken(null);
     return rejectWithValue(extractError(err));
@@ -179,12 +180,12 @@ export const loginWithEmail = createAsyncThunk<
 export const signupWithEmail = createAsyncThunk<
   MeResponse,
   { email: string; password: string; name?: string },
-  { rejectValue: string }
+  AuthThunkConfig
 >("auth/signupWithEmail", async (payload, { dispatch, rejectWithValue }) => {
   try {
     setSessionToken(null);
     setStoredTenantSlug(null);
-    const res = await apiFetch<{ meta?: { session_token?: string } }>(
+    const res = await apiFetchRequired<{ meta?: { session_token?: string } }>(
       "/api/auth/app/v1/auth/signup",
       {
         method: "POST",
@@ -202,7 +203,7 @@ export const signupWithEmail = createAsyncThunk<
       throw new Error("Signup response did not include a session token");
     }
     setSessionToken(token);
-    return await dispatch(fetchMe()).unwrap();
+    return await dispatch(fetchMe(null)).unwrap();
   } catch (err) {
     setSessionToken(null);
     return rejectWithValue(extractError(err));
@@ -233,7 +234,7 @@ export const fetchWorkspaceTeams = createAsyncThunk<
   { rejectValue: string }
 >("auth/fetchWorkspaceTeams", async (_, { rejectWithValue }) => {
   try {
-    return await apiFetch<Team[]>("/api/accounts/teams/");
+    return await apiFetchRequired<Team[]>("/api/accounts/teams/");
   } catch (err) {
     return rejectWithValue(extractError(err));
   }
@@ -245,7 +246,7 @@ export const createWorkspace = createAsyncThunk<
   AuthThunkConfig
 >("auth/createWorkspace", async (name, { dispatch, rejectWithValue }) => {
   try {
-    const membership = await apiFetch<TenantMembership>(
+    const membership = await apiFetchRequired<TenantMembership>(
       "/api/accounts/workspaces/",
       {
         method: "POST",
@@ -265,7 +266,9 @@ export const fetchWorkspaceMembers = createAsyncThunk<
   { rejectValue: string }
 >("auth/fetchWorkspaceMembers", async (_, { rejectWithValue }) => {
   try {
-    return await apiFetch<TenantMembership[]>("/api/accounts/tenant/members/");
+    return await apiFetchRequired<TenantMembership[]>(
+      "/api/accounts/tenant/members/",
+    );
   } catch (err) {
     return rejectWithValue(extractError(err));
   }
@@ -279,7 +282,7 @@ export const updateTenantSettings = createAsyncThunk<
   { rejectValue: string }
 >("auth/updateTenantSettings", async (patch, { rejectWithValue }) => {
   try {
-    return await apiFetch<Tenant>("/api/accounts/tenant/settings/", {
+    return await apiFetchRequired<Tenant>("/api/accounts/tenant/settings/", {
       method: "PATCH",
       body: patch,
     });

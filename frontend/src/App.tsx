@@ -10,6 +10,7 @@ import { SpecificationDocument } from "./pages/SpecificationDocument";
 import { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
 import { fetchMe } from "./store/auth/ducks";
 import {
+  selectAuthStatus,
   selectCanManageTenantSettings,
   selectSupportsSsoAndBranding,
 } from "./store/auth/selectors";
@@ -17,7 +18,7 @@ import {
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const status = useAppSelector((state) => state.auth.status);
+  const status = useAppSelector(selectAuthStatus);
 
   if (status === "idle" || status === "loading") {
     return (
@@ -51,7 +52,7 @@ export const App: React.FC = () => {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    dispatch(fetchMe());
+    dispatch(fetchMe(null));
   }, [dispatch]);
 
   return (

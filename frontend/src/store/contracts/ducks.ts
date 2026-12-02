@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { apiFetch, ApiError } from "../../lib/api";
+import { apiFetch, apiFetchRequired, ApiError } from "../../lib/api";
 import type {
   Contract,
   ContractField,
@@ -84,7 +84,7 @@ export const fetchParties = createAsyncThunk<
   { rejectValue: string }
 >("contracts/fetchParties", async (_, { rejectWithValue }) => {
   try {
-    return await apiFetch<Party[]>("/api/contracts/parties/");
+    return await apiFetchRequired<Party[]>("/api/contracts/parties/");
   } catch (err) {
     return rejectWithValue(extractError(err));
   }
@@ -98,7 +98,7 @@ export const createParty = createAsyncThunk<
   { rejectValue: string }
 >("contracts/createParty", async (payload, { rejectWithValue }) => {
   try {
-    return await apiFetch<Party>("/api/contracts/parties/", {
+    return await apiFetchRequired<Party>("/api/contracts/parties/", {
       method: "POST",
       body: payload,
     });
@@ -113,7 +113,7 @@ export const updateParty = createAsyncThunk<
   { rejectValue: string }
 >("contracts/updateParty", async ({ id, patch }, { rejectWithValue }) => {
   try {
-    return await apiFetch<Party>(`/api/contracts/parties/${id}/`, {
+    return await apiFetchRequired<Party>(`/api/contracts/parties/${id}/`, {
       method: "PATCH",
       body: patch,
     });
@@ -126,19 +126,19 @@ export const updateParty = createAsyncThunk<
 
 export const fetchContracts = createAsyncThunk<
   ContractListItem[],
-  ContractFilters | undefined,
+  ContractFilters | null,
   { rejectValue: string }
->("contracts/fetchContracts", async (filters = {}, { rejectWithValue }) => {
+>("contracts/fetchContracts", async (filters = null, { rejectWithValue }) => {
   try {
     const params = new URLSearchParams();
-    if (filters.search) params.set("search", filters.search);
-    if (filters.status) params.set("status", filters.status);
-    if (filters.format) params.set("format", filters.format);
-    if (filters.party) params.set("party", filters.party);
-    if (filters.team) params.set("team", filters.team);
+    if (filters?.search) params.set("search", filters.search);
+    if (filters?.status) params.set("status", filters.status);
+    if (filters?.format) params.set("format", filters.format);
+    if (filters?.party) params.set("party", filters.party);
+    if (filters?.team) params.set("team", filters.team);
 
     const qs = params.toString();
-    return await apiFetch<ContractListItem[]>(
+    return await apiFetchRequired<ContractListItem[]>(
       `/api/contracts/${qs ? `?${qs}` : ""}`,
     );
   } catch (err) {
@@ -152,7 +152,7 @@ export const fetchContractById = createAsyncThunk<
   { rejectValue: string }
 >("contracts/fetchContractById", async (id, { rejectWithValue }) => {
   try {
-    return await apiFetch<Contract>(`/api/contracts/${id}/`);
+    return await apiFetchRequired<Contract>(`/api/contracts/${id}/`);
   } catch (err) {
     return rejectWithValue(extractError(err));
   }
@@ -164,7 +164,7 @@ export const createContract = createAsyncThunk<
   { rejectValue: string }
 >("contracts/createContract", async (payload, { rejectWithValue }) => {
   try {
-    return await apiFetch<Contract>("/api/contracts/", {
+    return await apiFetchRequired<Contract>("/api/contracts/", {
       method: "POST",
       body: payload,
     });
@@ -179,7 +179,7 @@ export const saveContractTree = createAsyncThunk<
   { rejectValue: string }
 >("contracts/saveContractTree", async (contract, { rejectWithValue }) => {
   try {
-    return await apiFetch<Contract>(`/api/contracts/${contract.id}/`, {
+    return await apiFetchRequired<Contract>(`/api/contracts/${contract.id}/`, {
       method: "PUT",
       body: contract,
     });
@@ -194,7 +194,7 @@ export const cloneContract = createAsyncThunk<
   { rejectValue: string }
 >("contracts/cloneContract", async (id, { rejectWithValue }) => {
   try {
-    return await apiFetch<Contract>(`/api/contracts/${id}/clone/`, {
+    return await apiFetchRequired<Contract>(`/api/contracts/${id}/clone/`, {
       method: "POST",
     });
   } catch (err) {
@@ -208,10 +208,13 @@ export const createDraftVersion = createAsyncThunk<
   { rejectValue: string }
 >("contracts/createDraftVersion", async ({ id, version }, { rejectWithValue }) => {
   try {
-    return await apiFetch<Contract>(`/api/contracts/${id}/new-version/`, {
-      method: "POST",
-      body: { version },
-    });
+    return await apiFetchRequired<Contract>(
+      `/api/contracts/${id}/new-version/`,
+      {
+        method: "POST",
+        body: { version },
+      },
+    );
   } catch (err) {
     return rejectWithValue(extractError(err));
   }
@@ -223,7 +226,7 @@ export const publishContractVersion = createAsyncThunk<
   { rejectValue: string }
 >("contracts/publishContractVersion", async (id, { rejectWithValue }) => {
   try {
-    return await apiFetch<Contract>(`/api/contracts/${id}/publish/`, {
+    return await apiFetchRequired<Contract>(`/api/contracts/${id}/publish/`, {
       method: "POST",
     });
   } catch (err) {
@@ -360,7 +363,7 @@ const contractsSlice = createSlice({
       action: PayloadAction<{
         recordId: string;
         field: ContractField;
-        insertAt?: number;
+        insertAt: number | null;
       }>,
     ) {
       if (!state.activeContract) return;
@@ -368,7 +371,7 @@ const contractsSlice = createSlice({
       state.activeContract.records = state.activeContract.records.map((rec) => {
         if (rec.id !== recordId) return rec;
         const next = [...rec.fields];
-        const idx = insertAt !== undefined ? insertAt : next.length;
+        const idx = insertAt ?? next.length;
         next.splice(idx, 0, field);
         return {
           ...rec,
@@ -699,31 +702,5 @@ export const {
   addFieldToRecord,
   removeFieldFromRecord,
 } = contractsSlice.actions;
-
-// --- Selectors ---
-
-export const selectParties = (state: { contracts: ContractsState }) =>
-  state.contracts.parties;
-export const selectActiveParties = (state: { contracts: ContractsState }) =>
-  state.contracts.parties.filter((p) => !p.is_defunct);
-export const selectContracts = (state: { contracts: ContractsState }) =>
-  state.contracts.contracts;
-export const selectActiveContract = (state: { contracts: ContractsState }) =>
-  state.contracts.activeContract;
-export const selectActiveRecord = (state: {
-  contracts: ContractsState;
-}): ContractRecord | null => {
-  const { activeContract, activeRecordId } = state.contracts;
-  if (!activeContract) return null;
-  return (
-    activeContract.records.find((r) => r.id === activeRecordId) ??
-    activeContract.records[0] ??
-    null
-  );
-};
-export const selectContractIsDirty = (state: { contracts: ContractsState }) =>
-  state.contracts.dirty;
-export const selectContractIsSaving = (state: { contracts: ContractsState }) =>
-  state.contracts.saving;
 
 export default contractsSlice.reducer;

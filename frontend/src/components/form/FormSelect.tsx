@@ -13,7 +13,7 @@ export const FormSelect = React.forwardRef<
   <select
     ref={ref}
     {...props}
-    aria-invalid={invalid || undefined}
+    {...(invalid ? { "aria-invalid": true } : {})}
     className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none ${
       invalid
         ? "border-red-300 focus:border-red-500"

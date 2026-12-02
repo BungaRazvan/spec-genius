@@ -4,7 +4,7 @@ import { GitBranch, Lock, User } from "lucide-react";
 import {
   getContractStatusClass,
   getContractStatusLabel,
-} from "./ContractStatusBadge";
+} from "../ContractStatusBadge";
 import { ContractStatus } from "@/src/types/contract";
 
 interface ContractVersionHistoryTimelineProps {
@@ -78,11 +78,14 @@ export const ContractVersionHistoryTimeline = (
                 <span className="inline-flex items-center gap-1">
                   {author && <User className="h-3 w-3 text-slate-400" />}
                   {author ? `${author} · ` : ""}
-                  {new Date(item.updated_at).toLocaleDateString(undefined, {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+                  {new Date(item.updated_at).toLocaleDateString(
+                    navigator.language,
+                    {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    },
+                  )}
                 </span>
               </div>
             </div>

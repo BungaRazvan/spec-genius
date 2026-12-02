@@ -31,7 +31,8 @@
   "scripts": {
     "dev": "parcel public/index.html",
     "build": "parcel build public/index.html",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "eslintConfig": {
     "extends": [
@@ -58,13 +59,16 @@
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^13.5.0",
     "@types/jest": "^27.5.2",
-    "@types/node": "^16.18.126",
+    "@types/lodash": "^4.17.28",
+    "@types/node": "^18.19.0",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
     "autoprefixer": "^10.4.21",
+    "jsdom": "^25.0.1",
     "parcel": "^2.15.4",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.13",
-    "typescript": "^4.9.5"
+    "typescript": "^4.9.5",
+    "vitest": "^2.1.9"
   }
 }
