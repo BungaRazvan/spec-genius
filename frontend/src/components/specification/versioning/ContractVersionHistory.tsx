@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiFetch } from "../../lib/api";
+import { apiFetch } from "../../../lib/api";
 
 import {
   ChangeImpact,
   ContractDiffResponse,
   ContractVersionHistoryProps,
-} from "./types";
-import { ContractVersionHistoryTimeline } from "./ContractVersionHistoryTimeline";
+} from "../types";
+import { ContractVersionHistoryTimeline } from "../versioning/ContractVersionHistoryTimeline";
 import ContractVersionHistoryChanges from "./ContractVersionHistoryChanges";
 
 export const ContractVersionHistory = (props: ContractVersionHistoryProps) => {
@@ -19,7 +19,9 @@ export const ContractVersionHistory = (props: ContractVersionHistoryProps) => {
   const orderedVersions = useMemo(
     () =>
       [...versions].sort((a, b) =>
-        b.version.localeCompare(a.version, undefined, { numeric: true }),
+        b.version.localeCompare(a.version, navigator.language, {
+          numeric: true,
+        }),
       ),
     [versions],
   );

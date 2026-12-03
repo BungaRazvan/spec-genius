@@ -11,14 +11,19 @@ import {
   selectWorkspaceOptions,
   selectWorkspaceTeams,
 } from "../store/auth/selectors";
+import {
+  selectActiveParties,
+  selectContractFilters,
+  selectContracts,
+  selectContractsError,
+  selectContractsLoading,
+} from "../store/contracts/selectors";
 import { WorkspaceSetup } from "../components/WorkspaceSetup";
 import {
   cloneContract,
   createContract,
   deleteContract,
   fetchContracts,
-  selectActiveParties,
-  selectContracts,
   setContractFilters,
 } from "../store/contracts/ducks";
 import type {
@@ -43,9 +48,9 @@ export const Dashboard: React.FC = () => {
   const canDelete = useAppSelector(
     selectHasPermission("contracts.delete_contract"),
   );
-  const { contractsLoading, filters, error } = useAppSelector(
-    (state) => state.contracts,
-  );
+  const contractsLoading = useAppSelector(selectContractsLoading);
+  const filters = useAppSelector(selectContractFilters);
+  const error = useAppSelector(selectContractsError);
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [title, setTitle] = useState("");

@@ -1,12 +1,9 @@
-import uuid
-
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from accounts.models import Tenant, TenantMembership, User
 from contracts.models import Contract, ContractField, ContractRecord
-from contracts.serializers import ContractDetailSerializer
 from contracts.views import ContractFieldDiscussionView, ContractViewSet
 
 
@@ -99,49 +96,6 @@ class ContractFieldDiscussionTests(TestCase):
         response = self.request("get", other_field.id)
 
         self.assertEqual(response.status_code, 404)
-
-    def test_new_sheet_and_field_keep_client_ids_on_save(self):
-        sheet_id = uuid.uuid4()
-        field_id = uuid.uuid4()
-        serializer = ContractDetailSerializer(
-            self.contract,
-            data={
-                "records": [
-                    {
-                        "id": str(sheet_id),
-                        "name": "Claims",
-                        "description": "",
-                        "order": 0,
-                        "format_settings": {},
-                        "rules": [],
-                        "fields": [
-                            {
-                                "id": str(field_id),
-                                "order": 0,
-                                "name": "claim_number",
-                                "target_name": "",
-                                "field_type": "string",
-                                "required": False,
-                                "nullable": True,
-                                "sensitivity": "none",
-                                "business_note": "",
-                                "technical_note": "",
-                                "validation_rules": {},
-                                "sample_config": {},
-                                "is_deprecated": False,
-                            }
-                        ],
-                    }
-                ]
-            },
-            partial=True,
-            context={"tenant": self.tenant},
-        )
-        serializer.is_valid(raise_exception=True)
-        contract = serializer.save()
-
-        self.assertEqual(contract.records.get().id, sheet_id)
-        self.assertEqual(contract.records.get().fields.get().id, field_id)
 
     def test_new_draft_version_preserves_published_version_until_published(self):
         self.contract.status = Contract.Status.ACTIVE

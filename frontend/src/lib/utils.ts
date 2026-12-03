@@ -1,6 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { each } from "lodash";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -9,7 +8,7 @@ export function cn(...inputs: ClassValue[]) {
 export function createActions(prefix: string, types: string[]) {
   const results: Record<string, string> = {};
 
-  each(types, (type) => {
+  types.forEach((type) => {
     results[type] = `${prefix}.${type}`;
   });
 

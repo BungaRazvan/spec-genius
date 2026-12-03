@@ -5,7 +5,10 @@ import {
   fetchWorkspaceMembers,
   fetchWorkspaceTeams,
 } from "../store/auth/ducks";
-import { selectActiveTenant, selectSupportsTeams } from "../store/auth/selectors";
+import {
+  selectActiveTenant,
+  selectSupportsTeams,
+} from "../store/auth/selectors";
 import { fetchContracts, fetchParties } from "../store/contracts/ducks";
 import { Sidebar } from "./Sidebar";
 
@@ -17,7 +20,7 @@ export const Layout: React.FC = () => {
   useEffect(() => {
     if (!activeTenant) return;
     dispatch(fetchParties());
-    dispatch(fetchContracts());
+    dispatch(fetchContracts(null));
     dispatch(fetchWorkspaceMembers());
 
     if (supportsTeams) {

@@ -1,5 +1,5 @@
 import React from "react";
-import type { ContractField, ContractRecord } from "../../types/contract";
+import type { ContractField, ContractRecord } from "../../../types/contract";
 import { SpecificationFieldTable } from "./SpecificationFieldTable";
 
 interface DelimitedTextBuilderProps {

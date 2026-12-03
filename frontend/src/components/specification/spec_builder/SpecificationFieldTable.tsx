@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import { useAppSelector } from "../../lib/hooks";
-import { selectWorkspaceOptions } from "../../store/auth/selectors";
+import React, { useEffect, useState } from "react";
+import { useAppSelector } from "../../../lib/hooks";
+import { selectWorkspaceOptions } from "../../../store/auth/selectors";
 import {
   closestCenter,
   DndContext,
@@ -15,24 +15,23 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  GripVertical,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { GripVertical, Plus, Trash2, SlidersIcon } from "lucide-react";
 import type {
   ContractField,
   ContractRecord,
-  FieldSensitivity,
   FieldType,
-} from "../../types/contract";
+} from "../../../types/contract";
+import { SpecificationFieldInspector } from "./SpecificationFieldInspector";
 
 interface SortableFieldRowProps {
   field: ContractField;
   position: number;
   canEdit: boolean;
+  isSelected: boolean;
   onChange: (patch: Partial<ContractField>) => void;
   onDelete: () => void;
+  onSelect: () => void;
+  onInspect: () => void;
 }
 
 interface SpecificationFieldTableProps {
@@ -55,13 +54,33 @@ const getExcelColumnLabel = (index: number): string => {
   return label;
 };
 
-const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
-  field,
-  position,
-  canEdit,
-  onChange,
-  onDelete,
-}) => {
+const getValidationSummary = (field: ContractField): string => {
+  const rules = field.validation_rules;
+  const parts = [
+    rules.format,
+    rules.pattern ? `Pattern: ${rules.pattern}` : null,
+    rules.allowed_values?.length
+      ? `Values: ${rules.allowed_values.join(", ")}`
+      : null,
+    rules.min != null || rules.max != null
+      ? `Range: ${rules.min ?? "-inf"} to ${rules.max ?? "inf"}`
+      : null,
+  ].filter((part): part is string => Boolean(part));
+  return parts.join(" · ") || "No rule set";
+};
+
+const SortableFieldRow = (props: SortableFieldRowProps) => {
+  const {
+    field,
+    position,
+    canEdit,
+    isSelected,
+    onChange,
+    onDelete,
+    onSelect,
+    onInspect,
+  } = props;
+
   const options = useAppSelector(selectWorkspaceOptions);
   const { attributes, listeners, setNodeRef, transform, transition } =
     useSortable({ id: field.id });
@@ -75,8 +94,9 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
     <tr
       ref={setNodeRef}
       style={style}
-      className={`border-b border-slate-100 ${
-        "hover:bg-slate-50"
+      onClick={onSelect}
+      className={`border-b border-slate-100 transition-colors ${
+        isSelected ? "bg-indigo-50/70" : "hover:bg-slate-50"
       } ${field.is_deprecated ? "opacity-55" : ""}`}
     >
       <td className="whitespace-nowrap py-2.5 pl-3 pr-2">
@@ -86,6 +106,8 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
               type="button"
               {...attributes}
               {...listeners}
+              onClick={(event) => event.stopPropagation()}
+              aria-label={`Reorder ${field.name}`}
               title="Drag to reorder"
               className="cursor-grab text-slate-300 hover:text-slate-600"
             >
@@ -126,38 +148,21 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
               </option>
             ))}
           </select>
-          {(field.field_type === "date" || field.field_type === "datetime") && (
-            <input
-              type="text"
-              disabled={!canEdit}
-              value={field.validation_rules.format ?? ""}
-              onChange={(event) =>
-                onChange({
-                  validation_rules: {
-                    ...field.validation_rules,
-                    format: event.target.value || undefined,
-                  },
-                })
-              }
-              placeholder={
-                field.field_type === "date"
-                  ? "YYYY-MM-DD"
-                  : "YYYY-MM-DDTHH:mm:ssZ"
-              }
-              aria-label={`${field.field_type} format for ${field.name}`}
-              className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono text-[10px] text-slate-600"
-            />
-          )}
         </div>
       </td>
 
       <td className="px-3 py-2.5 text-center">
-        <label className="inline-flex cursor-pointer items-center justify-center">
+        <label
+          title="The column must be present in the incoming file."
+          className="inline-flex cursor-pointer items-center justify-center"
+        >
           <input
             type="checkbox"
             disabled={!canEdit}
             checked={field.required}
             onChange={(event) => onChange({ required: event.target.checked })}
+            aria-label={`Required for ${field.name}`}
+            title="The column must be present in the incoming file."
             className="peer sr-only"
           />
           <span
@@ -169,13 +174,17 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
       </td>
 
       <td className="px-3 py-2.5 text-center">
-        <label className="inline-flex cursor-pointer items-center justify-center">
+        <label
+          title="When enabled, rows may contain a blank value in this column."
+          className="inline-flex cursor-pointer items-center justify-center"
+        >
           <input
             type="checkbox"
             disabled={!canEdit}
             checked={field.nullable}
             onChange={(event) => onChange({ nullable: event.target.checked })}
-            aria-label={`Empty values allowed for ${field.name}`}
+            aria-label={`Nullable for ${field.name}`}
+            title="When enabled, rows may contain a blank value in this column."
             className="peer sr-only"
           />
           <span
@@ -186,75 +195,13 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
         </label>
       </td>
 
-      <td className="min-w-[240px] px-3 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <select
-            aria-label={`Sensitivity for ${field.name}`}
-            disabled={!canEdit}
-            value={field.sensitivity}
-            onChange={(event) =>
-              onChange({
-                sensitivity: event.target.value as FieldSensitivity,
-              })
-            }
-            className={`rounded border px-1.5 py-1 text-[10px] font-semibold uppercase ${
-              field.sensitivity === "phi"
-                ? "border-red-200 bg-red-50 text-red-700"
-                : field.sensitivity === "pii"
-                  ? "border-amber-200 bg-amber-50 text-amber-700"
-                  : field.sensitivity === "financial"
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-slate-200 bg-slate-50 text-slate-500"
-            }`}
-          >
-            {options?.sensitivities.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          {field.validation_rules.pattern && (
-            <span className="max-w-[120px] truncate rounded border border-slate-200 bg-slate-50 px-1.5 py-1 font-mono text-[10px] text-slate-600">
-              Regex: {field.validation_rules.pattern}
-            </span>
-          )}
-          {!!field.validation_rules.allowed_values?.length && (
-            <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-1 text-[10px] text-slate-600">
-              {field.validation_rules.allowed_values.length} allowed values
-            </span>
-          )}
-          {field.field_type === "enum" && (
-            <input
-              type="text"
-              disabled={!canEdit}
-              value={field.validation_rules.allowed_values?.join(", ") ?? ""}
-              onChange={(event) =>
-                onChange({
-                  validation_rules: {
-                    ...field.validation_rules,
-                    allowed_values: event.target.value
-                      .split(",")
-                      .map((value) => value.trim())
-                      .filter(Boolean),
-                  },
-                })
-              }
-              placeholder="Values: pending, active"
-              aria-label={`Allowed values for ${field.name}`}
-              className="w-full rounded border border-slate-200 px-2 py-1 text-[10px] text-slate-600"
-            />
-          )}
-          {field.business_note && (
-            <span className="rounded border border-indigo-100 bg-indigo-50 px-1.5 py-1 text-[10px] font-medium text-indigo-700">
-              Context
-            </span>
-          )}
-          {field.technical_note && (
-            <span className="rounded border border-sky-100 bg-sky-50 px-1.5 py-1 text-[10px] font-medium text-sky-700">
-              Technical
-            </span>
-          )}
-        </div>
+      <td className="min-w-[180px] max-w-[260px] px-3 py-2.5">
+        <span
+          title={getValidationSummary(field)}
+          className="block truncate font-mono text-[11px] text-slate-600"
+        >
+          {getValidationSummary(field)}
+        </span>
       </td>
 
       <td className="min-w-[150px] px-3 py-2.5">
@@ -282,11 +229,28 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
 
       <td className="min-w-[150px] py-2.5 pl-2 pr-3 text-right">
         <div className="inline-flex items-center justify-end gap-1">
+          <button
+            type="button"
+            title="Inspect field details"
+            aria-label={`Inspect ${field.name}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              onInspect();
+            }}
+            className="rounded p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+          >
+            <SlidersIcon className="h-3.5 w-3.5" />
+          </button>
+
           {canEdit && (
             <button
               type="button"
               title="Remove field"
-              onClick={onDelete}
+              aria-label={`Remove ${field.name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onDelete();
+              }}
               className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -298,30 +262,57 @@ const SortableFieldRow: React.FC<SortableFieldRowProps> = ({
   );
 };
 
-export const SpecificationFieldTable: React.FC<
-  SpecificationFieldTableProps
-> = ({
-  record,
-  canEdit,
-  onUpdateField,
-  onDeleteField,
-  onAddField,
-  onReorderFields,
-}) => {
+export const SpecificationFieldTable = (
+  props: SpecificationFieldTableProps,
+) => {
+  const {
+    record,
+    canEdit,
+    onUpdateField,
+    onDeleteField,
+    onAddField,
+    onReorderFields,
+  } = props;
+
   const options = useAppSelector(selectWorkspaceOptions);
   const [fieldSearch, setFieldSearch] = useState("");
   const [fieldTypeFilter, setFieldTypeFilter] = useState<FieldType | "all">(
     "all",
   );
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
+  const [selectedFieldId, setSelectedFieldId] = useState<string | null>(
+    record.fields[0]?.id ?? null,
+  );
+  const selectedField =
+    record.fields.find((field) => field.id === selectedFieldId) ??
+    record.fields[0] ??
+    null;
+  const selectedPosition = selectedField
+    ? record.fields.indexOf(selectedField)
+    : -1;
+
+  useEffect(() => {
+    if (!selectedFieldId && record.fields.length > 0) {
+      setSelectedFieldId(record.fields[0].id);
+    } else if (
+      selectedFieldId &&
+      !record.fields.some((field) => field.id === selectedFieldId)
+    ) {
+      setSelectedFieldId(record.fields[0]?.id ?? null);
+    }
+  }, [record.fields, selectedFieldId]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
+
   const visibleFields = record.fields.filter((field) => {
     const matchesSearch = field.name
       .toLowerCase()
       .includes(fieldSearch.trim().toLowerCase());
+
     const matchesType =
       fieldTypeFilter === "all" || field.field_type === fieldTypeFilter;
+
     return matchesSearch && matchesType;
   });
 
@@ -337,10 +328,14 @@ export const SpecificationFieldTable: React.FC<
     onReorderFields(reorderedIds);
   };
 
+  const toggleInspector = () => {
+    setIsInspectorOpen((prev) => !prev);
+  };
+
   return (
     <>
       <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <div className="relative w-full max-w-xs">
             <label htmlFor="specification-field-search" className="sr-only">
               Filter fields
@@ -369,6 +364,9 @@ export const SpecificationFieldTable: React.FC<
               </option>
             ))}
           </select>
+          <span className="text-[11px] text-slate-500">
+            {visibleFields.length} of {record.fields.length} fields
+          </span>
         </div>
         {canEdit && (
           <button
@@ -382,69 +380,105 @@ export const SpecificationFieldTable: React.FC<
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
+      <div className="grid min-w-0 gap-4 xl:grid-cols-12">
+        <div
+          className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ${
+            isInspectorOpen ? "xl:col-span-9" : "xl:col-span-12"
+          }`}
         >
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  <th className="w-24 py-2.5 pl-3 pr-2">Pos / Col</th>
-                  <th className="min-w-[180px] px-3 py-2.5">Field</th>
-                  <th className="min-w-[130px] px-3 py-2.5">Type</th>
-                  <th
-                    className="w-20 px-3 py-2.5 text-center"
-                    title="The field must have a value"
-                  >
-                    Value required
-                  </th>
-                  <th
-                    className="w-20 px-3 py-2.5 text-center"
-                    title="The field may be explicitly empty"
-                  >
-                    Empty allowed
-                  </th>
-                  <th className="min-w-[240px] px-3 py-2.5">
-                    Rules, Notes &amp; Review
-                  </th>
-                  <th className="min-w-[150px] px-3 py-2.5">Example</th>
-                  <th className="w-16 py-2.5 pl-2 pr-3 text-right" />
-                </tr>
-              </thead>
-              <SortableContext
-                items={visibleFields.map((field) => field.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <tbody>
-                  {visibleFields.map((field) => (
-                    <SortableFieldRow
-                      key={field.id}
-                      field={field}
-                      position={record.fields.indexOf(field)}
-                      canEdit={canEdit}
-                      onChange={(patch) => onUpdateField(field.id, patch)}
-                      onDelete={() => onDeleteField(field.id)}
-                    />
-                  ))}
-                </tbody>
-              </SortableContext>
-            </table>
-          </div>
-        </DndContext>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="w-24 py-2.5 pl-3 pr-2">Position</th>
+                    <th className="min-w-[180px] px-3 py-2.5">Field</th>
+                    <th className="min-w-[130px] px-3 py-2.5">Type</th>
+                    <th
+                      className="w-20 px-3 py-2.5 text-center"
+                      title="The column must be present in the incoming file."
+                    >
+                      Required
+                    </th>
+                    <th
+                      className="w-20 px-3 py-2.5 text-center"
+                      title="When enabled, rows may contain a blank value in this column."
+                    >
+                      Nullable
+                    </th>
+                    <th className="min-w-[180px] px-3 py-2.5">
+                      Validation Rule
+                    </th>
 
-        {canEdit && (
-          <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
-            <button
-              type="button"
-              onClick={onAddField}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:text-indigo-900"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add another field row
-            </button>
+                    <th className="min-w-[180px] px-3 py-2.5">Example Value</th>
+                    <th className="w-14 py-2.5 pl-2 pr-3 text-right">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <SortableContext
+                    items={visibleFields.map((field) => field.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {visibleFields.length > 0 ? (
+                      visibleFields.map((field) => (
+                        <SortableFieldRow
+                          key={field.id}
+                          field={field}
+                          position={record.fields.indexOf(field)}
+                          canEdit={canEdit}
+                          isSelected={field.id === selectedField?.id}
+                          onChange={(patch) => onUpdateField(field.id, patch)}
+                          onDelete={() => onDeleteField(field.id)}
+                          onSelect={() => setSelectedFieldId(field.id)}
+                          onInspect={() => toggleInspector()}
+                        />
+                      ))
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="px-4 py-8 text-center text-xs text-slate-500"
+                        >
+                          {record.fields.length === 0
+                            ? "Add a field to start defining this specification."
+                            : "No fields match the current filters."}
+                        </td>
+                      </tr>
+                    )}
+                  </SortableContext>
+                </tbody>
+              </table>
+            </div>
+          </DndContext>
+          {canEdit && (
+            <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
+              <button
+                type="button"
+                onClick={onAddField}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:text-indigo-900"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Field
+              </button>
+            </div>
+          )}
+        </div>
+
+        {isInspectorOpen && selectedField && (
+          <div className="xl:sticky xl:top-4 xl:col-span-3 xl:max-h-[calc(100vh-8rem)] xl:self-start xl:overflow-y-auto">
+            <SpecificationFieldInspector
+              field={selectedField}
+              columnLabel={getExcelColumnLabel(selectedPosition)}
+              canEdit={canEdit}
+              onUpdateField={(patch) => onUpdateField(selectedField.id, patch)}
+              onClose={() => setIsInspectorOpen(false)}
+            />
           </div>
         )}
       </div>

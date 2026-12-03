@@ -1,6 +1,17 @@
 const TENANT_STORAGE_KEY = "sg_active_tenant_slug";
 const SESSION_TOKEN_KEY = "sg_session_token";
 
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function getCookie(name: string): string | null {
+  if (typeof document === "undefined" || !document.cookie) return null;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = document.cookie.match(
+    new RegExp(`(?:^|;\\s*)${escaped}=([^;]*)`),
+  );
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export const getStoredTenantSlug = (): string | null =>
   localStorage.getItem(TENANT_STORAGE_KEY);
 
@@ -47,9 +58,9 @@ const pendingGetRequests = new Map<string, Promise<unknown>>();
 export async function apiFetch<T>(
   path: string,
   options: RequestOptions = {},
-): Promise<T> {
+): Promise<T | null> {
   const {
-    body,
+    body = null,
     tenantSlug,
     skipTenantHeader,
     headers: customHeaders,
@@ -68,18 +79,29 @@ export async function apiFetch<T>(
     headers.set("Accept", "application/json");
   }
 
-  const isFormData =
-    typeof FormData !== "undefined" && body instanceof FormData;
-  if (body !== undefined && !isFormData && !headers.has("Content-Type")) {
+  const isFormData = "FormData" in globalThis && body instanceof FormData;
+  if (body !== null && !isFormData && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
   if (!skipTenantHeader) {
-    const activeSlug =
-      tenantSlug !== undefined ? tenantSlug : getStoredTenantSlug();
+    const activeSlug = Object.prototype.hasOwnProperty.call(
+      options,
+      "tenantSlug",
+    )
+      ? tenantSlug
+      : getStoredTenantSlug();
+    const resolvedSlug = activeSlug ?? null;
 
-    if (activeSlug && !headers.has("X-Tenant-Slug")) {
-      headers.set("X-Tenant-Slug", activeSlug);
+    if (resolvedSlug && !headers.has("X-Tenant-Slug")) {
+      headers.set("X-Tenant-Slug", resolvedSlug);
+    }
+  }
+
+  if (UNSAFE_METHODS.has(method) && !headers.has("X-CSRFToken")) {
+    const csrfToken = getCookie("csrftoken");
+    if (csrfToken) {
+      headers.set("X-CSRFToken", csrfToken);
     }
   }
 
@@ -88,14 +110,12 @@ export async function apiFetch<T>(
   requestHeaders.sort(([a], [b]) => a.localeCompare(b));
 
   const getRequestKey =
-    method === "GET"
-      ? JSON.stringify([method, path, requestHeaders])
-      : null;
+    method === "GET" ? JSON.stringify([method, path, requestHeaders]) : null;
 
   if (getRequestKey) {
     const pendingRequest = pendingGetRequests.get(getRequestKey);
     if (pendingRequest) {
-      return pendingRequest as Promise<T>;
+      return pendingRequest as Promise<T | null>;
     }
   }
 
@@ -106,15 +126,15 @@ export async function apiFetch<T>(
       credentials: "include",
       headers,
       body:
-        body === undefined
-          ? undefined
+        body === null
+          ? null
           : isFormData
             ? (body as FormData)
             : JSON.stringify(body),
     });
 
     if (response.status === 204) {
-      return undefined as T;
+      return null;
     }
 
     const contentType = response.headers.get("content-type") ?? "";
@@ -150,4 +170,15 @@ export async function apiFetch<T>(
       pendingGetRequests.delete(getRequestKey);
     }
   }
+}
+
+export async function apiFetchRequired<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const payload = await apiFetch<T>(path, options);
+  if (payload === null) {
+    throw new Error("Expected a response body from the server.");
+  }
+  return payload;
 }

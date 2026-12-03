@@ -41,7 +41,7 @@ export const SortableHeader: FC<SortableHeaderProps> = ({
     transition,
     width: header.getSize(),
     opacity: isDragging ? 0.8 : 1,
-    zIndex: isDragging ? 100 : undefined,
+    ...(isDragging ? { zIndex: 100 } : {}),
   };
 
   const handleBlur = () => {

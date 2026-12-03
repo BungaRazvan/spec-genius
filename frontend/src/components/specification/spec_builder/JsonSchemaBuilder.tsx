@@ -1,8 +1,12 @@
 import React from "react";
 import { Plus, Trash2 } from "lucide-react";
-import type { ContractField, ContractRecord, FieldType } from "../../types/contract";
-import { useAppSelector } from "../../lib/hooks";
-import { selectWorkspaceOptions } from "../../store/auth/selectors";
+import type {
+  ContractField,
+  ContractRecord,
+  FieldType,
+} from "../../../types/contract";
+import { useAppSelector } from "../../../lib/hooks";
+import { selectWorkspaceOptions } from "../../../store/auth/selectors";
 
 interface JsonSchemaBuilderProps {
   record: ContractRecord;
@@ -43,45 +47,54 @@ export const JsonSchemaBuilder: React.FC<JsonSchemaBuilderProps> = ({
 }) => {
   const options = useAppSelector(selectWorkspaceOptions);
   const config = record.format_settings;
-  const rootType = typeof config.root_type === "string" ? config.root_type : "object";
+  const rootType =
+    typeof config.root_type === "string" ? config.root_type : "object";
   const allowAdditional = config.allow_additional_properties !== false;
   const arrayPaths = Array.isArray(config.array_paths)
-    ? config.array_paths.filter((path): path is string => typeof path === "string")
+    ? config.array_paths.filter(
+        (path): path is string => typeof path === "string",
+      )
     : [];
   const hasDuplicatePaths =
-    new Set(record.fields.map((field) => field.target_name || field.name)).size !==
-    record.fields.length;
+    new Set(record.fields.map((field) => field.target_name || field.name))
+      .size !== record.fields.length;
   const hasInvalidPaths = record.fields.some(
     (field) => !(field.target_name || field.name).trim(),
   );
-  const preview = record.fields.reduce<Record<string, unknown>>((result, field) => {
-    const path = (field.target_name || field.name).trim();
-    if (!path) return result;
-    const parts = path.split(".");
-    let cursor = result;
-    parts.forEach((part, index) => {
-      if (index === parts.length - 1) {
-        const value = sampleValue(field);
-        cursor[part] = arrayPaths.includes(path) ? [value] : value;
-      } else {
-        cursor[part] ??= {};
-        if (typeof cursor[part] === "object" && cursor[part] !== null) {
-          cursor = cursor[part] as Record<string, unknown>;
+  const preview = record.fields.reduce<Record<string, unknown>>(
+    (result, field) => {
+      const path = (field.target_name || field.name).trim();
+      if (!path) return result;
+      const parts = path.split(".");
+      let cursor = result;
+      parts.forEach((part, index) => {
+        if (index === parts.length - 1) {
+          const value = sampleValue(field);
+          cursor[part] = arrayPaths.includes(path) ? [value] : value;
+        } else {
+          cursor[part] ??= {};
+          if (typeof cursor[part] === "object" && cursor[part] !== null) {
+            cursor = cursor[part] as Record<string, unknown>;
+          }
         }
-      }
-    });
-    return result;
-  }, {});
+      });
+      return result;
+    },
+    {},
+  );
 
   return (
     <div className="space-y-4">
       <section className="rounded-lg border border-violet-200 bg-violet-50/50 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-violet-950">JSON schema</h2>
+            <h2 className="text-sm font-semibold text-violet-950">
+              JSON schema
+            </h2>
             <p className="mt-1 max-w-2xl text-xs text-violet-800">
               Define the JSON shape as properties. Use dots in a property path
-              to create nested objects, for example <code>customer.address.city</code>.
+              to create nested objects, for example{" "}
+              <code>customer.address.city</code>.
             </p>
           </div>
           <button
@@ -154,7 +167,10 @@ export const JsonSchemaBuilder: React.FC<JsonSchemaBuilderProps> = ({
           </thead>
           <tbody>
             {record.fields.map((field) => (
-              <tr key={field.id} className="border-b border-slate-100 last:border-0">
+              <tr
+                key={field.id}
+                className="border-b border-slate-100 last:border-0"
+              >
                 <td className="px-3 py-2">
                   <input
                     disabled={!canEdit}
@@ -194,7 +210,9 @@ export const JsonSchemaBuilder: React.FC<JsonSchemaBuilderProps> = ({
                     disabled={!canEdit}
                     checked={field.required}
                     onChange={(event) =>
-                      onUpdateField(field.id, { required: event.target.checked })
+                      onUpdateField(field.id, {
+                        required: event.target.checked,
+                      })
                     }
                   />
                 </td>
@@ -202,7 +220,9 @@ export const JsonSchemaBuilder: React.FC<JsonSchemaBuilderProps> = ({
                   <input
                     type="checkbox"
                     disabled={!canEdit}
-                    checked={arrayPaths.includes(field.target_name || field.name)}
+                    checked={arrayPaths.includes(
+                      field.target_name || field.name,
+                    )}
                     aria-label={`Array property ${field.name}`}
                     onChange={(event) => {
                       const path = field.target_name || field.name;

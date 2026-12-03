@@ -1,15 +1,20 @@
 import React from "react";
-import { getContractStatusLabel } from "./ContractStatusBadge";
+import { getContractStatusLabel } from "../ContractStatusBadge";
 import { ContractStatus } from "@/src/types/contract";
 import { Check, Copy } from "lucide-react";
-import { formatReadableValue, formatValue, hasMeaningfulValue } from "./utils";
-import { ContractDiffChange, ImpactFilter, OrderedVersions } from "./types";
+import { formatReadableValue, formatValue, hasMeaningfulValue } from "../utils";
+import type {
+  ContractDiffChange,
+  ContractDiffResponse,
+  ImpactFilter,
+  OrderedVersions,
+} from "../types";
 
 interface ContractVersionHistoryChangesProps {
   baseId: string;
   targetId: string;
   orderedVersions: OrderedVersions;
-  diffData: any; // Replace with the actual type of diffData
+  diffData: ContractDiffResponse | null;
   diffLoading: boolean;
   diffError: string | null;
   impactFilter: ImpactFilter;
@@ -18,7 +23,7 @@ interface ContractVersionHistoryChangesProps {
   setImpactFilter: (filter: ImpactFilter) => void;
   handleCopyGuide: () => void;
   copiedGuide: boolean;
-  visibleChanges: any[];
+  visibleChanges: ContractDiffChange[];
 }
 
 interface CompareVersionsHeaderProps {
@@ -31,7 +36,7 @@ interface CompareVersionsHeaderProps {
   setImpactFilter: (filter: ImpactFilter) => void;
   handleCopyGuide: () => void;
   copiedGuide: boolean;
-  diffData: any; // Replace with the actual type of diffData
+  diffData: ContractDiffResponse | null;
 }
 
 interface ContractDiffProps {

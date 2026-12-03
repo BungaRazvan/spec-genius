@@ -1,5 +1,7 @@
+import { isNil } from "lodash";
+
 export const formatReadableValue = (val: unknown, scope?: string): string => {
-  if (val === null || val === undefined || val === "") {
+  if (isNil(val) || val === "") {
     return "(empty)";
   }
 
@@ -26,7 +28,7 @@ export const formatReadableValue = (val: unknown, scope?: string): string => {
 };
 
 export const hasMeaningfulValue = (val: unknown): boolean =>
-  val !== undefined && val !== null && val !== "";
+  !isNil(val) && val !== "";
 
 export const formatValue = (val: unknown): string => {
   if (typeof val === "string") return val;

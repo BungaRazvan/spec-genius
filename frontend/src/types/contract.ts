@@ -39,7 +39,7 @@ export interface ValidationRules {
   max?: number;
   min_length?: number;
   max_length?: number;
-  format?: string;
+  format?: string | null;
   pattern?: string;
   allowed_values?: string[];
   [key: string]: unknown;

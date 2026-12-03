@@ -2,11 +2,16 @@ import React, { useState } from "react";
 import { Plus } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
 import { createWorkspace } from "../store/auth/ducks";
+import {
+  selectAuthError,
+  selectWorkspaceCreateRequestId,
+} from "../store/auth/selectors";
 
 export const WorkspaceSetup: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { error, workspaceCreateRequestId } = useAppSelector(
-    (state) => state.auth,
+  const error = useAppSelector(selectAuthError);
+  const workspaceCreateRequestId = useAppSelector(
+    selectWorkspaceCreateRequestId,
   );
   const [name, setName] = useState("");
   const isCreating = workspaceCreateRequestId !== null;
@@ -14,8 +19,11 @@ export const WorkspaceSetup: React.FC = () => {
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault();
     const workspaceName = name.trim();
+
     if (!workspaceName || isCreating) return;
+
     const result = await dispatch(createWorkspace(workspaceName));
+
     if (createWorkspace.fulfilled.match(result)) setName("");
   };
 

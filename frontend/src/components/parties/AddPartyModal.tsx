@@ -31,9 +31,10 @@ export const AddPartyModal: React.FC<AddPartyModalProps> = ({
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) return;
+    const trimmedCode = code.trim();
     onSubmit({
       name: trimmedName,
-      code: code.trim() || undefined,
+      ...(trimmedCode ? { code: trimmedCode } : {}),
       party_type: partyType,
       contact_email: contactEmail.trim(),
     });

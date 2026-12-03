@@ -20,7 +20,7 @@ export const EditableCell: React.FC<
   const [value, setValue] = useState(initialValue);
 
   const onBlur = () => {
-    table.options.meta?.updateData(row, row.index, column.id, value);
+    table.options.meta?.updateData?.(row, row.index, column.id, value);
   };
 
   useEffect(() => {

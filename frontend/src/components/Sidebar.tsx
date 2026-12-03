@@ -19,11 +19,16 @@ import {
   selectCanManageTenantSettings,
   selectActiveRole,
   selectActiveTenant,
+  selectAuthError,
   selectCurrentUser,
   selectSupportsSsoAndBranding,
   selectWorkspaces,
 } from "../store/auth/selectors";
-import { selectContracts } from "../store/contracts/ducks";
+import {
+  selectContracts,
+  selectParties,
+  selectRouteContract,
+} from "../store/contracts/selectors";
 
 export const Sidebar: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -42,14 +47,14 @@ export const Sidebar: React.FC = () => {
   );
   const workspaces = useAppSelector(selectWorkspaces);
   const contracts = useAppSelector(selectContracts);
-  const parties = useAppSelector((state) => state.contracts.parties);
-  const authError = useAppSelector((state) => state.auth.error);
+  const parties = useAppSelector(selectParties);
+  const authError = useAppSelector(selectAuthError);
   const routeContractId = pathname.startsWith("/contracts/")
     ? pathname.split("/")[2]
-    : undefined;
-  const activeContract =
-    contracts.find((contract) => contract.id === routeContractId) ??
-    contracts[0];
+    : null;
+  const activeContract = useAppSelector(
+    selectRouteContract(routeContractId),
+  );
   const isWorkspaceActive = Boolean(routeContractId);
 
   const handleWorkspaceChange = async (slug: string) => {
@@ -145,7 +150,7 @@ export const Sidebar: React.FC = () => {
           <NavLink
             to="/contracts"
             end
-            title={collapsed ? "Contracts Directory" : undefined}
+            {...(collapsed ? { title: "Contracts Directory" } : {})}
             className={({ isActive }) => navLinkClass(isActive)}
           >
             <span className="flex min-w-0 items-center gap-2.5">
@@ -166,7 +171,7 @@ export const Sidebar: React.FC = () => {
                 activeContract ? `/contracts/${activeContract.id}` : "/contracts",
               )
             }
-            title={collapsed ? "Spec Workspace" : undefined}
+            {...(collapsed ? { title: "Spec Workspace" } : {})}
             className={`${navLinkClass(isWorkspaceActive)} text-left`}
           >
             <span className="flex min-w-0 items-center gap-2.5">
@@ -177,7 +182,7 @@ export const Sidebar: React.FC = () => {
 
           <NavLink
             to="/parties"
-            title={collapsed ? "Clients & Partners" : undefined}
+            {...(collapsed ? { title: "Clients & Partners" } : {})}
             className={({ isActive }) => navLinkClass(isActive)}
           >
             <span className="flex min-w-0 items-center gap-2.5">
@@ -194,7 +199,7 @@ export const Sidebar: React.FC = () => {
           {supportsSsoAndBranding && canManageTenantSettings && (
             <NavLink
               to="/settings"
-              title={collapsed ? "Enterprise Settings" : undefined}
+              {...(collapsed ? { title: "Enterprise Settings" } : {})}
               className={({ isActive }) => navLinkClass(isActive)}
             >
               <span className="flex min-w-0 items-center gap-2.5">
@@ -232,7 +237,7 @@ export const Sidebar: React.FC = () => {
         <button
           type="button"
           onClick={handleLogout}
-          title={collapsed ? "Sign out" : undefined}
+          {...(collapsed ? { title: "Sign out" } : {})}
           className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-400 transition hover:bg-slate-900 hover:text-white"
         >
           <LogOut className="h-4 w-4 shrink-0" />

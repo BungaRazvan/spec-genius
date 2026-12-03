@@ -23,6 +23,8 @@ export interface ContractDiffChange {
   summary: string;
   old_value?: unknown;
   new_value?: unknown;
+  changed_at?: string;
+  changed_by_name?: string;
 }
 
 export interface ContractDiffResponse {

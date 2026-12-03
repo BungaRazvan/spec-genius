@@ -23,17 +23,27 @@ import {
   selectCanViewContract,
   selectWorkspaceOptions,
 } from "../store/auth/selectors";
-import { SpecificationFieldTable } from "../components/specification/SpecificationFieldTable";
+import {
+  selectActiveContractForId,
+  selectActiveContractLoading,
+  selectActiveParties,
+  selectActiveRecord,
+  selectContractIsDirty,
+  selectContractIsSaving,
+  selectContracts,
+  selectContractsError,
+} from "../store/contracts/selectors";
+import { SpecificationFieldTable } from "../components/specification/spec_builder/SpecificationFieldTable";
 import {
   ContractStatusBadge,
   getContractStatusLabel,
 } from "../components/specification/ContractStatusBadge";
 import { DraftVersionDialog } from "../components/specification/DraftVersionDialog";
 import { SpecificationDocumentState } from "../components/specification/SpecificationDocumentState";
-import { ContractVersionHistory } from "../components/specification/ContractVersionHistory";
-import { DelimitedTextBuilder } from "../components/specification/DelimitedTextBuilder";
-import { DelimitedTextSettings } from "../components/specification/DelimitedTextSettings";
-import { JsonSchemaBuilder } from "../components/specification/JsonSchemaBuilder";
+import { ContractVersionHistory } from "../components/specification/versioning/ContractVersionHistory";
+import { DelimitedTextBuilder } from "../components/specification/spec_builder/DelimitedTextBuilder";
+import { DelimitedTextSettings } from "../components/specification/spec_builder/DelimitedTextSettings";
+import { JsonSchemaBuilder } from "../components/specification/spec_builder/JsonSchemaBuilder";
 import {
   addFieldToRecord,
   addRecordToActiveContract,
@@ -46,11 +56,6 @@ import {
   removeRecordFromActiveContract,
   reorderFieldsInRecord,
   saveContractTree,
-  selectActiveParties,
-  selectActiveRecord,
-  selectContracts,
-  selectContractIsDirty,
-  selectContractIsSaving,
   setActiveRecordId,
   updateRecordInActiveContract,
   updateFieldInActiveContract,
@@ -76,11 +81,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const contract = useAppSelector((state) =>
-    state.contracts.activeContract?.id === id
-      ? state.contracts.activeContract
-      : null,
-  );
+  const contract = useAppSelector(selectActiveContractForId(id ?? null));
   const activeRecord = useAppSelector(selectActiveRecord);
   const parties = useAppSelector(selectActiveParties);
   const contracts = useAppSelector(selectContracts);
@@ -92,9 +93,8 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const options = useAppSelector(selectWorkspaceOptions);
   const isPublished = contract?.status === "active";
   const canEdit = canEditContract && !isSaving && !isPublished;
-  const { activeContractLoading, error } = useAppSelector(
-    (state) => state.contracts,
-  );
+  const activeContractLoading = useAppSelector(selectActiveContractLoading);
+  const error = useAppSelector(selectContractsError);
 
   const [renamingRecordId, setRenamingRecordId] = useState<string | null>(null);
   const [sheetNameDraft, setSheetNameDraft] = useState("");
@@ -102,7 +102,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const [newVersionLabel, setNewVersionLabel] = useState("");
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<
     "builder" | "versions"
-  >("versions");
+  >("builder");
   const [showContractDetails, setShowContractDetails] = useState(false);
   const [showDeliverySettings, setShowDeliverySettings] = useState(false);
   const [showFileSettings, setShowFileSettings] = useState(false);
@@ -132,7 +132,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       <SpecificationDocumentState
         error="You do not have permission to view this contract."
         loading={false}
-        onRetry={() => undefined}
+        onRetry={() => {}}
       />
     );
   }
@@ -176,7 +176,9 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
     familyVersions.push(contract);
   }
   familyVersions.sort((a, b) =>
-    a.version.localeCompare(b.version, undefined, { numeric: true }),
+    a.version.localeCompare(b.version, navigator.language, {
+      numeric: true,
+    }),
   );
   const schedules = contract.schedules ?? [];
   const updateActiveRecord = (patch: Partial<ContractRecord>) => {
@@ -206,7 +208,13 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       sample_config: {},
       is_deprecated: false,
     };
-    dispatch(addFieldToRecord({ recordId: activeRecord.id, field: newField }));
+    dispatch(
+      addFieldToRecord({
+        recordId: activeRecord.id,
+        field: newField,
+        insertAt: null,
+      }),
+    );
   };
 
   const handleAddSheet = () => {
@@ -474,7 +482,9 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
         >
           <button
             type="button"
-            aria-current={activeWorkspaceTab === "builder" ? "page" : undefined}
+            {...(activeWorkspaceTab === "builder"
+              ? { "aria-current": "page" as const }
+              : {})}
             onClick={() => setActiveWorkspaceTab("builder")}
             className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
               activeWorkspaceTab === "builder"
@@ -490,9 +500,9 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
           </button>
           <button
             type="button"
-            aria-current={
-              activeWorkspaceTab === "versions" ? "page" : undefined
-            }
+            {...(activeWorkspaceTab === "versions"
+              ? { "aria-current": "page" as const }
+              : {})}
             onClick={() => setActiveWorkspaceTab("versions")}
             className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
               activeWorkspaceTab === "versions"
@@ -1042,8 +1052,8 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       </header>
 
       {activeWorkspaceTab === "builder" ? (
-        <div className="flex flex-1 overflow-hidden">
-          <div className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
             {activeRecord &&
               (contract.format === "json" ? (
                 <JsonSchemaBuilder

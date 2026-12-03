@@ -5,6 +5,8 @@ import { updateTenantSettings } from "../store/auth/ducks";
 import {
   selectActiveTenant,
   selectCanManageTenantSettings,
+  selectAuthError,
+  selectSettingsAreSaving,
   selectSupportsSsoAndBranding,
   selectSupportsTeams,
   selectWorkspaceMembers,
@@ -20,7 +22,7 @@ type BrandingFields = {
 };
 
 const getBrandingFields = (
-  branding: Record<string, string> | undefined,
+  branding: Record<string, string> | null,
 ): BrandingFields => ({
   logo_initials: branding?.logo_initials ?? "",
   primary_color: branding?.primary_color ?? "#4f46e5",
@@ -39,17 +41,15 @@ export const WorkspaceSettingsPage: React.FC = () => {
   const supportsTeams = useAppSelector(selectSupportsTeams);
   const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
   const authPolicyOptions = tenant?.auth_policy_options ?? [];
-  const isSaving = useAppSelector(
-    (state) => state.auth.settingsRequestId !== null,
-  );
-  const error = useAppSelector((state) => state.auth.error);
+  const isSaving = useAppSelector(selectSettingsAreSaving);
+  const error = useAppSelector(selectAuthError);
 
   const [name, setName] = useState(tenant?.name ?? "");
   const [authPolicy, setAuthPolicy] = useState<AuthPolicy>(
     tenant?.auth_policy ?? "standard",
   );
   const [branding, setBranding] = useState<BrandingFields>(
-    getBrandingFields(tenant?.branding),
+    getBrandingFields(tenant?.branding ?? null),
   );
   const [allowedDomains, setAllowedDomains] = useState(
     tenant?.allowed_email_domains.join(", ") ?? "",
@@ -58,7 +58,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
   useEffect(() => {
     setName(tenant?.name ?? "");
     setAuthPolicy(tenant?.auth_policy ?? "standard");
-    setBranding(getBrandingFields(tenant?.branding));
+    setBranding(getBrandingFields(tenant?.branding ?? null));
     setAllowedDomains(tenant?.allowed_email_domains.join(", ") ?? "");
   }, [
     tenant?.id,
