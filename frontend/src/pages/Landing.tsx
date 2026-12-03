@@ -1,21 +1,21 @@
-import React, { useState } from 'react';
-import LandingNavigation from '../components/landing/LandingNavigation';
-import LandingHero from '../components/landing/LandingHero';
-import LandingProblemSolution from '../components/landing/LandingProblemSolution';
-import LandingWorkflow from '../components/landing/LandingWorkflow';
-import LandingCapabilities from '../components/landing/LandingCapabilities';
-import LandingIndustries from '../components/landing/LandingIndustries';
-import LandingCallToAction from '../components/landing/LandingCallToAction';
-import LandingFooter from '../components/landing/LandingFooter';
-import LandingEarlyAccessModal from '../components/landing/LandingEarlyAccessModal';
+import React, { useState } from "react";
+import LandingNavigation from "../components/landing/LandingNavigation";
+import LandingHero from "../components/landing/LandingHero";
+import LandingProblemSolution from "../components/landing/LandingProblemSolution";
+import LandingWorkflow from "../components/landing/LandingWorkflow";
+import LandingCapabilities from "../components/landing/LandingCapabilities";
+import LandingIndustries from "../components/landing/LandingIndustries";
+import LandingCallToAction from "../components/landing/LandingCallToAction";
+import LandingFooter from "../components/landing/LandingFooter";
+import LandingEarlyAccessModal from "../components/landing/LandingEarlyAccessModal";
 
-export default function App() {
+const Landing = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalSubmitted, setModalSubmitted] = useState(false);
-  const [leadEmail, setLeadEmail] = useState('');
-  const [leadCompany, setLeadCompany] = useState('');
-  const [leadRole, setLeadRole] = useState('Data Engineering');
-  const [leadFormat, setLeadFormat] = useState('CSV & Excel');
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadCompany, setLeadCompany] = useState("");
+  const [leadRole, setLeadRole] = useState("Data Engineering");
+  const [leadFormat, setLeadFormat] = useState("CSV & Excel");
 
   const openEarlyAccess = (preselectedRole?: string) => {
     if (preselectedRole) setLeadRole(preselectedRole);
@@ -72,4 +72,6 @@ export default function App() {
       />
     </div>
   );
-}
+};
+
+export default Landing;

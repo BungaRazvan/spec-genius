@@ -44,10 +44,10 @@ export default function LandingCapabilities() {
               <Briefcase className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-slate-950 mb-2">
-              Dual Business &amp; Technical Notes
+              Clear Partner Guidance
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Keep SLA cutoff rules separate from parser encoding rules. Partners filter documentation by Business View, Technical View, or Both.
+              Explain what each field means to the business, then document its accepted format, normalization, and edge cases for implementation teams.
             </p>
           </div>
 

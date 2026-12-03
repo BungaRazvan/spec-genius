@@ -54,10 +54,10 @@ export default function LandingWorkflow() {
               </div>
             </div>
             <h3 className="text-lg font-bold text-slate-950 mb-2">
-              Refine Rules &amp; Dual Notes
+              Define Field Rules &amp; Partner Guidance
             </h3>
             <p className="text-sm text-slate-600 leading-relaxed mb-4">
-              Reorder columns via drag-and-drop, enforce regex or min/max bounds, configure tokenized client filename rules, and attach separate <span className="text-amber-700 font-medium">Business</span> and <span className="text-indigo-700 font-medium">Technical</span> notes.
+              Set the required fields and validation rules. Explain each field in plain language for business users, then add format and edge-case instructions for technical teams.
             </p>
             <div className="pt-3 border-t border-slate-100 font-mono text-[11px] text-slate-500">
               Safe immutable versions with breaking-change diffs

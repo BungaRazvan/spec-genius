@@ -1,35 +1,94 @@
-import React from 'react';
-import type { DemoField, DemoTab } from './demoTypes';
+import React, { useState } from 'react';
 import {
-  GripVertical,
-  Briefcase,
-  Code2,
-  ChevronRight,
-  FileCode2
-} from 'lucide-react';
+  closestCenter,
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { FileCode2, Plus } from 'lucide-react';
+import type { FieldType } from '../../types/contract';
+import { getExcelColumnLabel, type DemoField, type DemoTab } from './demoTypes';
+import VisualSpecFieldInspector from './VisualSpecFieldInspector';
+import VisualSpecFieldRow from './VisualSpecFieldRow';
 
 type VisualSpecBuilderProps = {
   fields: DemoField[];
   selectedField: DemoField;
   selectedFieldId: string;
   setSelectedFieldId: (id: string) => void;
-  toggleFieldRequired: (id: string, event: React.MouseEvent<HTMLButtonElement>) => void;
+  onUpdateField: (id: string, patch: Partial<DemoField>) => void;
+  onAddField: () => void;
+  onDeleteField: (id: string) => void;
+  onReorderFields: (orderedFieldIds: string[]) => void;
   setActiveDemoTab: (tab: DemoTab) => void;
   getTypeBadgeStyle: (type: string) => string;
 };
+
+const FIELD_TYPES: FieldType[] = [
+  'string',
+  'integer',
+  'decimal',
+  'date',
+  'datetime',
+  'boolean',
+  'enum',
+];
 
 export default function VisualSpecBuilder({
   fields,
   selectedField,
   selectedFieldId,
   setSelectedFieldId,
-  toggleFieldRequired,
+  onUpdateField,
+  onAddField,
+  onDeleteField,
+  onReorderFields,
   setActiveDemoTab,
   getTypeBadgeStyle,
 }: VisualSpecBuilderProps) {
+  const [fieldSearch, setFieldSearch] = useState('');
+  const [fieldTypeFilter, setFieldTypeFilter] = useState<FieldType | 'all'>(
+    'all',
+  );
+  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+  );
+  const visibleFields = fields.filter((field) => {
+    const matchesSearch = field.name
+      .toLowerCase()
+      .includes(fieldSearch.trim().toLowerCase());
+    const matchesType =
+      fieldTypeFilter === 'all' || field.type === fieldTypeFilter;
+    return matchesSearch && matchesType;
+  });
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const fieldIds = fields.map((field) => field.id);
+    const oldIndex = fieldIds.indexOf(String(active.id));
+    const newIndex = fieldIds.indexOf(String(over.id));
+    if (oldIndex === -1 || newIndex === -1) return;
+
+    const reorderedIds = [...fieldIds];
+    reorderedIds.splice(newIndex, 0, reorderedIds.splice(oldIndex, 1)[0]);
+    onReorderFields(reorderedIds);
+  };
+
+  const selectedPosition = fields.findIndex(
+    (field) => field.id === selectedField.id,
+  );
+
   return (
     <div className="bg-slate-50/70">
-      {/* Compact File Naming Rule Bar */}
       <div className="px-4 sm:px-6 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-semibold text-slate-700 flex items-center gap-1.5">
@@ -48,173 +107,149 @@ export default function VisualSpecBuilder({
         </div>
       </div>
 
-      {/* Main Split Workspace: Table Left + Live Dual-Note Inspector Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left 8 Cols: Interactive Spec Table */}
-        <div className="lg:col-span-8 bg-white lg:border-r border-slate-200 overflow-x-auto">
-          <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex items-center justify-between">
+      <div className="grid min-w-0 grid-cols-1 lg:grid-cols-12">
+        <div
+          className={`min-w-0 bg-white lg:border-r border-slate-200 overflow-x-auto ${
+            isInspectorOpen
+              ? 'lg:col-span-8 xl:col-span-9 2xl:col-span-10'
+              : 'lg:col-span-12'
+          }`}
+        >
+          <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-xs border border-indigo-200/70">
                 Sheet 1: Claims_Header
               </span>
               <span className="text-xs text-slate-400 hidden sm:inline">
-                Click any row or note pill to inspect dual notes
+                Edit rules in the table; select a field for notes and examples
               </span>
             </div>
-            <span className="text-[11px] font-mono text-slate-500">
-              {fields.length} columns defined
-            </span>
-          </div>
-
-          <table className="w-full text-left border-collapse min-w-[600px]">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="py-2.5 pl-4 pr-2 w-16">Pos</th>
-                <th className="py-2.5 px-3">Canonical Field</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3 text-center">Req</th>
-                <th className="py-2.5 px-3">Validation Rule</th>
-                <th className="py-2.5 pl-3 pr-4 text-right">Dual Notes</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {fields.map((field) => {
-                const isSelected = field.id === selectedFieldId;
-                return (
-                  <tr
-                    key={field.id}
-                    onClick={() => setSelectedFieldId(field.id)}
-                    className={`transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-indigo-50/60'
-                        : 'hover:bg-slate-50/90'
-                    }`}
-                  >
-                    <td className="py-3 pl-4 pr-2">
-                      <div className="flex items-center gap-1.5 text-slate-400">
-                        <GripVertical className="w-3.5 h-3.5 text-slate-300" />
-                        <span className="font-mono text-xs font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-                          {field.pos}/{field.col}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="font-mono text-xs sm:text-sm font-semibold text-slate-900">
-                        {field.name}
-                      </div>
-                      <div className="text-xs text-slate-500">
-                        {field.label}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium border ${getTypeBadgeStyle(
-                          field.type
-                        )}`}
-                      >
-                        {field.type}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      <button
-                        onClick={(e) => toggleFieldRequired(field.id, e)}
-                        title="Toggle Required"
-                        className={`w-8 h-4.5 rounded-full transition-colors inline-flex items-center p-0.5 cursor-pointer ${
-                          field.required ? 'bg-indigo-600' : 'bg-slate-200'
-                        }`}
-                      >
-                        <span
-                          className={`w-3.5 h-3.5 rounded-full bg-white shadow-2xs transform transition-transform ${
-                            field.required ? 'translate-x-3.5' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </td>
-                    <td className="py-3 px-3">
-                      <code className="text-xs font-mono text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded border border-slate-200/70">
-                        {field.rule}
-                      </code>
-                    </td>
-                    <td className="py-3 pl-3 pr-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                          <Briefcase className="w-2.5 h-2.5" />
-                          Biz
-                        </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                          <Code2 className="w-2.5 h-2.5" />
-                          Tech
-                        </span>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Right 4 Cols: Contextual Field & Dual Note Inspector */}
-        <div className="lg:col-span-4 p-5 bg-slate-50/90 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
-                  Field Inspector • Col {selectedField.col}
-                </span>
-                <h3 className="font-mono font-bold text-base text-slate-950">
-                  {selectedField.name}
-                </h3>
-              </div>
-              <span
-                className={`px-2 py-0.5 rounded text-xs font-mono font-semibold border ${getTypeBadgeStyle(
-                  selectedField.type
-                )}`}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="demo-field-search">
+                Filter fields
+              </label>
+              <input
+                id="demo-field-search"
+                type="search"
+                value={fieldSearch}
+                onChange={(event) => setFieldSearch(event.target.value)}
+                placeholder="Filter fields..."
+                className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+              />
+              <select
+                aria-label="Filter fields by type"
+                value={fieldTypeFilter}
+                onChange={(event) =>
+                  setFieldTypeFilter(
+                    event.target.value === 'all'
+                      ? 'all'
+                      : (event.target.value as FieldType),
+                  )
+                }
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
               >
-                {selectedField.type}
-              </span>
-            </div>
-
-            {/* Business Note Card */}
-            <div className="mb-3.5 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/90">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900 mb-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-amber-600" />
-                <span>Business &amp; Operations Note</span>
-              </div>
-              <p className="text-xs text-amber-950/90 leading-relaxed">
-                {selectedField.bizNote}
-              </p>
-            </div>
-
-            {/* Technical Note Card */}
-            <div className="mb-4 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/90">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-950 mb-1.5">
-                <Code2 className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Technical &amp; Parser Note</span>
-              </div>
-              <p className="text-xs text-indigo-950/90 leading-relaxed font-mono">
-                {selectedField.techNote}
-              </p>
+                <option value="all">All Types</option>
+                {FIELD_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                aria-controls="demo-field-inspector"
+                aria-expanded={isInspectorOpen}
+                onClick={() => setIsInspectorOpen((open) => !open)}
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                {isInspectorOpen ? 'Hide details' : 'Show details'}
+              </button>
+              <button
+                type="button"
+                onClick={onAddField}
+                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Field
+              </button>
             </div>
           </div>
 
-          {/* Format Bindings Summary */}
-          <div className="pt-3 border-t border-slate-200/80 flex items-center justify-between text-[11px] text-slate-500">
-            <span>
-              JSON Path:{' '}
-              <code className="font-mono text-slate-800 font-semibold">
-                $.claims[].{selectedField.name}
-              </code>
-            </span>
-            <button
-              onClick={() => setActiveDemoTab('validator')}
-              className="text-indigo-600 hover:text-indigo-700 font-semibold inline-flex items-center gap-1 cursor-pointer"
+          <div className="px-4 sm:px-6 py-2 border-b border-slate-100 text-[11px] text-slate-500">
+            {visibleFields.length} of {fields.length} fields shown
+          </div>
+
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={visibleFields.map((field) => field.id)}
+              strategy={verticalListSortingStrategy}
             >
-              <span>Test Validator</span>
-              <ChevronRight className="w-3 h-3" />
-            </button>
-          </div>
+              <table className="w-full text-left border-collapse min-w-[900px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="py-2.5 pl-3 pr-2">Position</th>
+                    <th className="py-2.5 px-3">Field</th>
+                    <th className="py-2.5 px-3">Type</th>
+                    <th
+                      className="py-2.5 px-3 text-center"
+                      title="The column must be present in the incoming file."
+                    >
+                      Required
+                    </th>
+                    <th
+                      className="py-2.5 px-3 text-center"
+                      title="When enabled, rows may contain a blank value in this column."
+                    >
+                      Nullable
+                    </th>
+                    <th className="py-2.5 px-3">Validation Rule</th>
+                    <th className="py-2.5 pl-2 pr-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {visibleFields.length > 0 ? (
+                    visibleFields.map((field, position) => (
+                      <VisualSpecFieldRow
+                        key={field.id}
+                        field={field}
+                        position={position}
+                        isSelected={field.id === selectedFieldId}
+                        canDelete={fields.length > 1}
+                        onSelect={() => setSelectedFieldId(field.id)}
+                        onUpdate={(patch) => onUpdateField(field.id, patch)}
+                        onDelete={() => onDeleteField(field.id)}
+                      />
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-4 py-8 text-center text-xs text-slate-500"
+                      >
+                        No fields match the current filters.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </SortableContext>
+          </DndContext>
         </div>
+
+        {isInspectorOpen && (
+          <VisualSpecFieldInspector
+            selectedField={selectedField}
+            selectedPosition={selectedPosition}
+            onUpdateField={(patch) => onUpdateField(selectedField.id, patch)}
+            setActiveDemoTab={setActiveDemoTab}
+            getTypeBadgeStyle={getTypeBadgeStyle}
+            onClose={() => setIsInspectorOpen(false)}
+          />
+        )}
       </div>
     </div>
   );

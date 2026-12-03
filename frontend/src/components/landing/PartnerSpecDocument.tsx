@@ -39,7 +39,7 @@ export default function PartnerSpecDocument({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                All Notes (Biz + Tech)
+                Both notes
               </button>
               <button
                 onClick={() => setDocAudience('business')}
@@ -99,7 +99,7 @@ export default function PartnerSpecDocument({
           </div>
 
           <div className="space-y-3">
-            {fields.slice(0, 4).map((f) => (
+            {fields.map((f, index) => (
               <div
                 key={f.id}
                 className="p-4 rounded-xl border border-slate-200/90 bg-slate-50/40"
@@ -107,7 +107,7 @@ export default function PartnerSpecDocument({
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs font-bold text-slate-400">
-                      #{f.pos}
+                      #{index + 1}
                     </span>
                     <code className="font-mono font-bold text-sm text-slate-950">
                       {f.name}
@@ -124,27 +124,42 @@ export default function PartnerSpecDocument({
                         Required
                       </span>
                     )}
+                    {f.nullable && (
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                        Nullable
+                      </span>
+                    )}
+                    {f.sensitivity !== 'none' && (
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        {f.sensitivity.toUpperCase()}
+                      </span>
+                    )}
                   </div>
                   <code className="text-xs font-mono text-slate-600">
                     {f.rule}
                   </code>
                 </div>
+                {f.sampleValue && (
+                  <p className="mb-2 text-xs text-slate-500">
+                    Example: <code className="font-mono">{f.sampleValue}</code>
+                  </p>
+                )}
 
                 <div className="space-y-1.5 text-xs">
                   {(docAudience === 'all' || docAudience === 'business') && (
                     <div className="flex items-start gap-2 text-slate-700">
                       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold text-[10px] shrink-0 mt-0.5">
-                        BIZ
+                        Business
                       </span>
-                      <span>{f.bizNote}</span>
+                      <span>{f.bizNote || 'No business guidance has been added.'}</span>
                     </div>
                   )}
                   {(docAudience === 'all' || docAudience === 'technical') && (
                     <div className="flex items-start gap-2 text-slate-700 font-mono">
                       <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-sans font-semibold text-[10px] shrink-0 mt-0.5">
-                        TECH
+                        Technical
                       </span>
-                      <span>{f.techNote}</span>
+                      <span>{f.techNote || 'No technical instructions have been added.'}</span>
                     </div>
                   )}
                 </div>
