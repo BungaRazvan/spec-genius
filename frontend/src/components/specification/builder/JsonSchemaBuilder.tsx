@@ -37,14 +37,15 @@ const sampleValue = (field: ContractField): unknown => {
   }
 };
 
-export const JsonSchemaBuilder: React.FC<JsonSchemaBuilderProps> = ({
-  record,
-  canEdit,
-  onUpdateRecord,
-  onUpdateField,
-  onDeleteField,
-  onAddField,
-}) => {
+const JsonSchemaBuilder = (props: JsonSchemaBuilderProps) => {
+  const {
+    record,
+    canEdit,
+    onUpdateRecord,
+    onUpdateField,
+    onDeleteField,
+    onAddField,
+  } = props;
   const options = useAppSelector(selectWorkspaceOptions);
   const config = record.format_settings;
   const rootType =
@@ -264,3 +265,5 @@ export const JsonSchemaBuilder: React.FC<JsonSchemaBuilderProps> = ({
     </div>
   );
 };
+
+export default JsonSchemaBuilder;

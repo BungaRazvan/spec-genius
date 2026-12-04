@@ -21,6 +21,7 @@ export const selectActiveContractForId =
 export const selectRouteContract =
   (contractId: string | null) => (state: RootState) => {
     const contracts = state.contracts.contracts;
+
     return (
       find(contracts, (contract) => contract.id === contractId) ??
       contracts[0] ??
@@ -30,7 +31,11 @@ export const selectRouteContract =
 
 export const selectActiveRecord = (state: RootState) => {
   const { activeContract, activeRecordId } = state.contracts;
-  if (!activeContract) return null;
+
+  if (!activeContract) {
+    return null;
+  }
+
   return (
     find(activeContract.records, (record) => record.id === activeRecordId) ??
     activeContract.records[0] ??
@@ -54,5 +59,3 @@ export const selectContractsError = (state: RootState) => state.contracts.error;
 
 export const selectActiveContractLoading = (state: RootState) =>
   state.contracts.activeContractLoading;
-
-export const selectSampleSlice = (state: RootState) => state.contracts.sample;
