@@ -32,6 +32,7 @@ export const ContractVersionHistory = (props: ContractVersionHistoryProps) => {
       idx >= 0 && idx + 1 < orderedVersions.length
         ? orderedVersions[idx + 1]
         : orderedVersions.find((v) => v.id !== contract.id);
+
     return previous?.id ?? "";
   }, [contract.id, orderedVersions]);
 

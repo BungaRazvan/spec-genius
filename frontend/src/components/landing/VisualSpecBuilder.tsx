@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   closestCenter,
   DndContext,
@@ -6,16 +6,16 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-} from '@dnd-kit/core';
+} from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { FileCode2, Plus } from 'lucide-react';
-import type { FieldType } from '../../types/contract';
-import { getExcelColumnLabel, type DemoField, type DemoTab } from './demoTypes';
-import VisualSpecFieldInspector from './VisualSpecFieldInspector';
-import VisualSpecFieldRow from './VisualSpecFieldRow';
+} from "@dnd-kit/sortable";
+import { FileCode2, Plus } from "lucide-react";
+import type { FieldType } from "../../types/contract";
+import { getExcelColumnLabel, type DemoField, type DemoTab } from "./demoTypes";
+import VisualSpecFieldInspector from "./VisualSpecFieldInspector";
+import VisualSpecFieldRow from "./VisualSpecFieldRow";
 
 type VisualSpecBuilderProps = {
   fields: DemoField[];
@@ -31,13 +31,13 @@ type VisualSpecBuilderProps = {
 };
 
 const FIELD_TYPES: FieldType[] = [
-  'string',
-  'integer',
-  'decimal',
-  'date',
-  'datetime',
-  'boolean',
-  'enum',
+  "string",
+  "integer",
+  "decimal",
+  "date",
+  "datetime",
+  "boolean",
+  "enum",
 ];
 
 export default function VisualSpecBuilder({
@@ -52,11 +52,11 @@ export default function VisualSpecBuilder({
   setActiveDemoTab,
   getTypeBadgeStyle,
 }: VisualSpecBuilderProps) {
-  const [fieldSearch, setFieldSearch] = useState('');
-  const [fieldTypeFilter, setFieldTypeFilter] = useState<FieldType | 'all'>(
-    'all',
+  const [fieldSearch, setFieldSearch] = useState("");
+  const [fieldTypeFilter, setFieldTypeFilter] = useState<FieldType | "all">(
+    "all",
   );
-  const [isInspectorOpen, setIsInspectorOpen] = useState(true);
+  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
@@ -65,7 +65,7 @@ export default function VisualSpecBuilder({
       .toLowerCase()
       .includes(fieldSearch.trim().toLowerCase());
     const matchesType =
-      fieldTypeFilter === 'all' || field.type === fieldTypeFilter;
+      fieldTypeFilter === "all" || field.type === fieldTypeFilter;
     return matchesSearch && matchesType;
   });
 
@@ -96,7 +96,7 @@ export default function VisualSpecBuilder({
             Filename Pattern:
           </span>
           <code className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono text-indigo-700 font-medium">
-            {'{client_code}_CLAIMS_{YYYYMMDD}_{batch_seq}.csv'}
+            {"{client_code}_CLAIMS_{YYYYMMDD}_{batch_seq}.csv"}
           </code>
         </div>
         <div className="flex items-center gap-2 text-slate-500">
@@ -111,8 +111,8 @@ export default function VisualSpecBuilder({
         <div
           className={`min-w-0 bg-white lg:border-r border-slate-200 overflow-x-auto ${
             isInspectorOpen
-              ? 'lg:col-span-8 xl:col-span-9 2xl:col-span-10'
-              : 'lg:col-span-12'
+              ? "lg:col-span-8 xl:col-span-9 2xl:col-span-10"
+              : "lg:col-span-12"
           }`}
         >
           <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
@@ -141,8 +141,8 @@ export default function VisualSpecBuilder({
                 value={fieldTypeFilter}
                 onChange={(event) =>
                   setFieldTypeFilter(
-                    event.target.value === 'all'
-                      ? 'all'
+                    event.target.value === "all"
+                      ? "all"
                       : (event.target.value as FieldType),
                   )
                 }
@@ -162,7 +162,7 @@ export default function VisualSpecBuilder({
                 onClick={() => setIsInspectorOpen((open) => !open)}
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
               >
-                {isInspectorOpen ? 'Hide details' : 'Show details'}
+                {isInspectorOpen ? "Hide details" : "Show details"}
               </button>
               <button
                 type="button"
