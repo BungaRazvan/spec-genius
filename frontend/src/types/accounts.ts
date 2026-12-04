@@ -4,8 +4,7 @@ export type TenantRole = "owner" | "admin" | "editor" | "viewer";
 export type TeamRole = "lead" | "member";
 
 export interface SelectOption {
-  value: string;
-  label: string;
+  [key: string]: string | number;
 }
 
 export interface WorkspaceOptions {

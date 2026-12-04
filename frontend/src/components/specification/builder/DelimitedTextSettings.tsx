@@ -7,11 +7,9 @@ interface DelimitedTextSettingsProps {
   onUpdateRecord: (patch: Partial<ContractRecord>) => void;
 }
 
-export const DelimitedTextSettings: React.FC<DelimitedTextSettingsProps> = ({
-  record,
-  canEdit,
-  onUpdateRecord,
-}) => {
+const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
+  const { record, canEdit, onUpdateRecord } = props;
+
   const config = record.format_settings;
   const delimiter =
     typeof config.delimiter === "string" ? config.delimiter : ",";
@@ -92,3 +90,5 @@ export const DelimitedTextSettings: React.FC<DelimitedTextSettingsProps> = ({
     </section>
   );
 };
+
+export default DelimitedTextSettings;

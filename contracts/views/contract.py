@@ -22,6 +22,10 @@ from contracts.serializers import (
 )
 
 from contracts.services.versioning import _build_contract_diff
+from contracts.services.file_generation.service import (
+    FileGenerationService,
+    GenerationRequest,
+)
 
 
 class ContractViewSet(viewsets.ModelViewSet):
@@ -378,3 +382,46 @@ class ContractViewSet(viewsets.ModelViewSet):
             )
 
         return Response(_build_contract_diff(base, target))
+
+    @action(detail=True, methods=["get"], url_path="sample")
+    def sample(self, request, *args, **kwargs):
+        contract = self.get_object()
+        tenant = getattr(request, "tenant", None)
+
+        if not tenant:
+            raise PermissionDenied("Active workspace is required")
+
+        if not request.user.has_perm(
+            "contract.view_contract"
+        ) or not request.user.has_perm("contract.generate_source"):
+            raise PermissionDenied(
+                "You do not have permission to generate samples for this contract."
+            )
+
+        fmt = request.query_params.get("format", "").lower()
+        row_count = int(request.query_params.get("rows", 0))
+
+        if not fmt or not row_count:
+            raise ValidationError("Missing param")
+
+        include_invalid = (
+            request.query_params.get("include_invalid", "false").lower() == "true"
+        )
+        seed_param = int(request.query_params.get("seed"))
+
+        try:
+            generated = FileGenerationService().generate(
+                GenerationRequest(
+                    contract=contract,
+                    format_name=fmt,
+                    row_count=row_count,
+                    include_invalid_row=include_invalid,
+                    seed=seed_param,
+                )
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        response = HttpResponse(generated.content, content_type=generated.content_type)
+        response["Content-Disposition"] = f'attachment; filename="{generated.filename}"'
+        return response

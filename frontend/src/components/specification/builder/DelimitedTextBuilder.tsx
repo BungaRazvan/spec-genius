@@ -11,10 +11,18 @@ interface DelimitedTextBuilderProps {
   onReorderFields: (orderedFieldIds: string[]) => void;
 }
 
-export const DelimitedTextBuilder: React.FC<DelimitedTextBuilderProps> = ({
+const DelimitedTextBuilder: React.FC<DelimitedTextBuilderProps> = ({
   record,
   canEdit,
   ...tableProps
 }) => {
-  return <SpecificationFieldTable record={record} canEdit={canEdit} {...tableProps} />;
+  return (
+    <SpecificationFieldTable
+      record={record}
+      canEdit={canEdit}
+      {...tableProps}
+    />
+  );
 };
+
+export default DelimitedTextBuilder;

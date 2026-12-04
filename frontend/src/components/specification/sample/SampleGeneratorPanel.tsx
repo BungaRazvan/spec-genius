@@ -20,6 +20,7 @@ import { selectSampleSelector } from "./selectors";
 
 import type { SampleFormat } from "./types";
 import { generateContractSample } from "./thunks";
+import { selectActiveContract } from "@/store/contracts/selectors";
 
 interface TestSampleGeneratorTabProps {
   contractId: string;
@@ -43,13 +44,15 @@ const DEFAULT_CSV_PREVIEW = [
   "CLM-904816,00481924,2026-11-14,1874.50,VOIDED,true,1234567893_5",
 ].join("\n");
 
-export const TestSampleGeneratorTab: React.FC<TestSampleGeneratorTabProps> = ({
-  contractId,
-  clientCode = "ACME",
-  versionLabel = "v1.3.0-draft",
-  filenamePattern = "{client_code}_CLAIMS_{YYYYMMDD}_{batch_seq}.{ext}",
-  enabledFormats = ["csv"],
-}) => {
+const TestSampleGeneratorTab = (props: TestSampleGeneratorTabProps) => {
+  const {
+    contractId,
+    clientCode = "CLIENT",
+    versionLabel = "v1.0",
+    filenamePattern = `${clientCode.toUpperCase()}_CLAIMS_{YYYYMMDD}_{SEQ}.{ext}`,
+    enabledFormats = ["csv", "xlsx", "json"],
+  } = props;
+
   const dispatch = useAppDispatch();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -64,6 +67,8 @@ export const TestSampleGeneratorTab: React.FC<TestSampleGeneratorTabProps> = ({
     generating,
     error,
   } = useAppSelector(selectSampleSelector);
+
+  const contract = useAppSelector(selectActiveContract);
 
   const [partnerFilename, setPartnerFilename] = useState("claims_nov28.csv");
   const [dragging, setDragging] = useState(false);
@@ -453,3 +458,5 @@ export const TestSampleGeneratorTab: React.FC<TestSampleGeneratorTabProps> = ({
     </div>
   );
 };
+
+export default TestSampleGeneratorTab;

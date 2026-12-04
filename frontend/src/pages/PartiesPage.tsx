@@ -31,6 +31,7 @@ export const PartiesPage: React.FC = () => {
 
   const handleAdd = async (party: CreatePartyPayload) => {
     setIsCreating(true);
+
     try {
       const result = await dispatch(createParty(party));
       if (createParty.fulfilled.match(result)) setShowAddParty(false);
