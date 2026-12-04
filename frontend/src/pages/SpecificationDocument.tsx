@@ -13,16 +13,16 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useAppDispatch, useAppSelector } from "../lib/hooks";
-import { FormField } from "../components/form/FormField";
-import { FormInput } from "../components/form/FormInput";
-import { FormSelect } from "../components/form/FormSelect";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import { FormField } from "@/components/form/FormField";
+import { FormInput } from "@/components/form/FormInput";
+import { FormSelect } from "@/components/form/FormSelect";
 import {
   selectCanCreateContract,
   selectCanEditContract,
   selectCanViewContract,
   selectWorkspaceOptions,
-} from "../store/auth/selectors";
+} from "@/store/auth/selectors";
 import {
   selectActiveContractForId,
   selectActiveContractLoading,
@@ -32,44 +32,51 @@ import {
   selectContractIsSaving,
   selectContracts,
   selectContractsError,
-} from "../store/contracts/selectors";
-import { SpecificationFieldTable } from "../components/specification/spec_builder/SpecificationFieldTable";
+} from "@/store/contracts/selectors";
+import { SpecificationFieldTable } from "@/components/specification/builder/SpecificationFieldTable";
 import {
   ContractStatusBadge,
   getContractStatusLabel,
-} from "../components/specification/ContractStatusBadge";
-import { DraftVersionDialog } from "../components/specification/DraftVersionDialog";
-import { SpecificationDocumentState } from "../components/specification/SpecificationDocumentState";
-import { ContractVersionHistory } from "../components/specification/versioning/ContractVersionHistory";
-import { DelimitedTextBuilder } from "../components/specification/spec_builder/DelimitedTextBuilder";
-import { DelimitedTextSettings } from "../components/specification/spec_builder/DelimitedTextSettings";
-import { JsonSchemaBuilder } from "../components/specification/spec_builder/JsonSchemaBuilder";
+} from "@/components/specification/ContractStatusBadge";
+import { DraftVersionDialog } from "@/components/specification/DraftVersionDialog";
+import { SpecificationDocumentState } from "@/components/specification/SpecificationDocumentState";
+import { ContractVersionHistory } from "@/components/specification/versioning/ContractVersionHistory";
+import { DelimitedTextBuilder } from "@/components/specification/builder/DelimitedTextBuilder";
+import { DelimitedTextSettings } from "@/components/specification/builder/DelimitedTextSettings";
+import { JsonSchemaBuilder } from "@/components/specification/builder/JsonSchemaBuilder";
 import {
   addFieldToRecord,
   addRecordToActiveContract,
-  cloneContract,
-  createDraftVersion,
-  fetchContractById,
   patchActiveContractMeta,
-  publishContractVersion,
   removeFieldFromRecord,
   removeRecordFromActiveContract,
   reorderFieldsInRecord,
-  saveContractTree,
   setActiveRecordId,
   updateRecordInActiveContract,
   updateFieldInActiveContract,
-} from "../store/contracts/ducks";
+} from "@/store/contracts/ducks";
 import type {
   ContractField,
   ContractFormat,
   ContractRecord,
   ContractSchedule,
-} from "../types/contract";
+} from "@/types/contract";
+import { TestSampleGeneratorTab } from "@/components/specification/sample/SampleGeneratorPanel";
+
+import {
+  cloneContract,
+  createDraftVersion,
+  fetchContractById,
+  publishContractVersion,
+  saveContractTree,
+} from "@/store/contracts/thunks";
 
 const suggestNextVersion = (version: string): string => {
   const match = /^(v?)(\d+)\.(\d+)\.(\d+)$/.exec(version);
-  if (!match) return "";
+  if (!match) {
+    return "";
+  }
+
   return `${match[1]}${match[2]}.${match[3]}.${Number(match[4]) + 1}`;
 };
 
@@ -92,7 +99,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const canViewContract = useAppSelector(selectCanViewContract);
   const options = useAppSelector(selectWorkspaceOptions);
   const isPublished = contract?.status === "active";
-  const canEdit = canEditContract && !isSaving && !isPublished;
+  const canEdit = canEditContract && !isSaving;
   const activeContractLoading = useAppSelector(selectActiveContractLoading);
   const error = useAppSelector(selectContractsError);
 
@@ -101,8 +108,8 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const [showVersionDialog, setShowVersionDialog] = useState(false);
   const [newVersionLabel, setNewVersionLabel] = useState("");
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<
-    "builder" | "versions"
-  >("builder");
+    "builder" | "versions" | "sample"
+  >("sample");
   const [showContractDetails, setShowContractDetails] = useState(false);
   const [showDeliverySettings, setShowDeliverySettings] = useState(false);
   const [showFileSettings, setShowFileSettings] = useState(false);
@@ -237,6 +244,14 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
     dispatch(addRecordToActiveContract(record));
     setRenamingRecordId(record.id);
     setSheetNameDraft(record.name);
+  };
+
+  const handleGenerateSample = async () => {
+    if (!canEdit || !activeRecord) {
+      return;
+    }
+
+    await dispatch(generateContractSample({ recordId: activeRecord.id }));
   };
 
   const startSheetRename = (record: ContractRecord) => {
@@ -500,6 +515,25 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
           </button>
           <button
             type="button"
+            {...(activeWorkspaceTab === "sample"
+              ? { "aria-current": "page" as const }
+              : {})}
+            onClick={() => setActiveWorkspaceTab("sample")}
+            className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
+              activeWorkspaceTab === "sample"
+                ? "border-indigo-600 text-indigo-600"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+            }`}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" />
+            2. Test & Sample Generator
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+              {activeRecord?.fields.length ?? 0}
+            </span>
+          </button>
+
+          <button
+            type="button"
             {...(activeWorkspaceTab === "versions"
               ? { "aria-current": "page" as const }
               : {})}
@@ -511,7 +545,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
             }`}
           >
             <History className="h-3.5 w-3.5" />
-            2. Versions &amp; History
+            3. Versions &amp; History
             <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
               {familyVersions.length}
             </span>
@@ -1051,7 +1085,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
         )}
       </header>
 
-      {activeWorkspaceTab === "builder" ? (
+      {activeWorkspaceTab === "builder" && (
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
             {activeRecord &&
@@ -1144,13 +1178,21 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
               ))}
           </div>
         </div>
-      ) : (
+      )}
+
+      {activeWorkspaceTab === "versions" ? (
         <ContractVersionHistory
           contract={contract}
           versions={familyVersions}
           isDirty={isDirty}
         />
-      )}
+      ) : activeWorkspaceTab === "sample" ? (
+        <TestSampleGeneratorTab
+          contract={contract}
+          canEdit={canEdit}
+          onGenerateSample={handleGenerateSample}
+        />
+      ) : null}
       {showVersionDialog && (
         <DraftVersionDialog
           version={newVersionLabel}

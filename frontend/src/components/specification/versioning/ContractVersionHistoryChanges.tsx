@@ -1,6 +1,5 @@
 import React from "react";
 import { getContractStatusLabel } from "../ContractStatusBadge";
-import { ContractStatus } from "@/src/types/contract";
 import { Check, Copy } from "lucide-react";
 import { formatReadableValue, formatValue, hasMeaningfulValue } from "../utils";
 import type {

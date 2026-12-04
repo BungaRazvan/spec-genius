@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Copy, ExternalLink, Plus, Search, Trash2 } from "lucide-react";
-import { useAppDispatch, useAppSelector } from "../lib/hooks";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectActiveTenant,
   selectCanCreateContract,
@@ -10,28 +10,30 @@ import {
   selectSupportsTeams,
   selectWorkspaceOptions,
   selectWorkspaceTeams,
-} from "../store/auth/selectors";
+} from "@/store/auth/selectors";
 import {
   selectActiveParties,
   selectContractFilters,
   selectContracts,
   selectContractsError,
   selectContractsLoading,
-} from "../store/contracts/selectors";
-import { WorkspaceSetup } from "../components/WorkspaceSetup";
+} from "@/store/contracts/selectors";
+import { WorkspaceSetup } from "@/components/WorkspaceSetup";
 import {
   cloneContract,
   createContract,
   deleteContract,
   fetchContracts,
-  setContractFilters,
-} from "../store/contracts/ducks";
+} from "@/store/contracts/thunks";
+
+import { setContractFilters } from "@/store/contracts/ducks";
+
 import type {
   ContractDirection,
   ContractDomain,
   ContractFormat,
   ContractStatus,
-} from "../types/contract";
+} from "@/types/contract";
 
 export const Dashboard: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -183,8 +185,8 @@ export const Dashboard: React.FC = () => {
 
       {!canCreateContract && (
         <p className="mt-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-          You have read-only access to this workspace. Ask an owner or admin
-          for editor access to create or change contracts.
+          You have read-only access to this workspace. Ask an owner or admin for
+          editor access to create or change contracts.
         </p>
       )}
 
@@ -206,7 +208,9 @@ export const Dashboard: React.FC = () => {
           <select
             aria-label="Filter by domain"
             value={domainFilter}
-            onChange={(e) => setDomainFilter(e.target.value as ContractDomain | "")}
+            onChange={(e) =>
+              setDomainFilter(e.target.value as ContractDomain | "")
+            }
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
           >
             <option value="">All domains</option>
@@ -218,7 +222,9 @@ export const Dashboard: React.FC = () => {
           </select>
           <select
             value={filters.party ?? ""}
-            onChange={(e) => applyFilters({ ...filters, party: e.target.value })}
+            onChange={(e) =>
+              applyFilters({ ...filters, party: e.target.value })
+            }
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
           >
             <option value="">All Clients &amp; Partners</option>
