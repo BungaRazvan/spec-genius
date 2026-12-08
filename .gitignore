@@ -1,5 +1,9 @@
-db.sqlite3
+*.sqlite3
 /venv
 .env
 /static
 **/__pycache__
+/staticfiles
+__pycache__
+.env.*
+celerybeat-schedule
