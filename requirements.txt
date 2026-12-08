@@ -20,3 +20,5 @@ rules==3.5
 django-allauth==65.19.7
 django-cors-headers==4.7.0
 requests==2.34.2
+rules==3.5
+Faker==40.69.0
