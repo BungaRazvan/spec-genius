@@ -1,15 +1,12 @@
 import React, { useEffect } from "react";
 import { Outlet } from "react-router-dom";
-import { useAppDispatch, useAppSelector } from "../lib/hooks";
-import {
-  fetchWorkspaceMembers,
-  fetchWorkspaceTeams,
-} from "../store/auth/ducks";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import { fetchWorkspaceMembers, fetchWorkspaceTeams } from "@/store/auth/ducks";
 import {
   selectActiveTenant,
   selectSupportsTeams,
-} from "../store/auth/selectors";
-import { fetchContracts, fetchParties } from "../store/contracts/ducks";
+} from "@/store/auth/selectors";
+import { fetchContracts, fetchParties } from "@/store/contracts/thunks";
 import { Sidebar } from "./Sidebar";
 
 export const Layout: React.FC = () => {

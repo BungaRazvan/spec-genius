@@ -262,9 +262,7 @@ const SortableFieldRow = (props: SortableFieldRowProps) => {
   );
 };
 
-export const SpecificationFieldTable = (
-  props: SpecificationFieldTableProps,
-) => {
+const SpecificationFieldTable = (props: SpecificationFieldTableProps) => {
   const {
     record,
     canEdit,
@@ -485,3 +483,5 @@ export const SpecificationFieldTable = (
     </>
   );
 };
+
+export default SpecificationFieldTable;

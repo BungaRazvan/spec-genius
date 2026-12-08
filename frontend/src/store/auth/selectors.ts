@@ -4,22 +4,28 @@ import type { RootState } from "../../store";
 const selectAuthState = (state: RootState) => state.auth;
 
 export const selectCurrentUser = (state: RootState) => state.auth.user;
-export const selectActiveTenant = (state: RootState) =>
-  state.auth.activeTenant;
+
+export const selectActiveTenant = (state: RootState) => state.auth.activeTenant;
+
 export const selectActiveRole = (state: RootState) => state.auth.activeRole;
+
 export const selectAuthStatus = (state: RootState) => state.auth.status;
+
 export const selectAuthError = (state: RootState) => state.auth.error;
+
 export const selectWorkspaceCreateRequestId = (state: RootState) =>
   state.auth.workspaceCreateRequestId;
+
 export const selectSettingsAreSaving = (state: RootState) =>
   state.auth.settingsRequestId !== null;
-export const selectHasPermission =
-  (permission: string) => (state: RootState) =>
-    state.auth.permissions.includes(permission);
+
+export const selectHasPermission = (permission: string) => (state: RootState) =>
+  state.auth.permissions.includes(permission);
+
 export const selectHasFeature = (feature: string) => (state: RootState) =>
   Boolean(state.auth.features[feature]);
-export const selectWorkspaceOptions = (state: RootState) =>
-  state.auth.options;
+
+export const selectWorkspaceOptions = (state: RootState) => state.auth.options;
 
 export const selectWorkspaces = createSelector(
   [selectAuthState],
@@ -38,17 +44,24 @@ export const selectWorkspaceMembers = createSelector(
 
 export const selectSupportsTeams = (state: RootState) =>
   Boolean(state.auth.features.teams);
+
 export const selectSupportsSsoAndBranding = (state: RootState) =>
   Boolean(state.auth.features.sso_branding);
+
 export const selectCanManageTenantSettings = (state: RootState) =>
   state.auth.permissions.includes("accounts.update_tenant_settings");
+
 export const selectCanEditInTenant = (state: RootState) =>
   state.auth.permissions.includes("accounts.edit_content");
+
 export const selectCanViewContract = (state: RootState) =>
   state.auth.permissions.includes("contracts.view_contract");
+
 export const selectCanCreateContract = (state: RootState) =>
   state.auth.permissions.includes("contracts.create_contract");
+
 export const selectCanEditContract = (state: RootState) =>
   state.auth.permissions.includes("contracts.edit_contract");
+
 export const selectCanDeleteContract = (state: RootState) =>
   state.auth.permissions.includes("contracts.delete_contract");

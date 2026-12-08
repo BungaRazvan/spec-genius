@@ -2,10 +2,7 @@ import React from "react";
 import { X } from "lucide-react";
 import { useAppSelector } from "../../../lib/hooks";
 import { selectWorkspaceOptions } from "../../../store/auth/selectors";
-import type {
-  ContractField,
-  ValidationRules,
-} from "../../../types/contract";
+import type { ContractField, ValidationRules } from "../../../types/contract";
 
 interface SpecificationFieldInspectorProps {
   field: ContractField;

@@ -1,6 +1,6 @@
 import React from "react";
 import type { ContractField, ContractRecord } from "../../../types/contract";
-import { SpecificationFieldTable } from "./SpecificationFieldTable";
+import SpecificationFieldTable from "./SpecificationFieldTable";
 
 interface DelimitedTextBuilderProps {
   record: ContractRecord;
@@ -11,10 +11,18 @@ interface DelimitedTextBuilderProps {
   onReorderFields: (orderedFieldIds: string[]) => void;
 }
 
-export const DelimitedTextBuilder: React.FC<DelimitedTextBuilderProps> = ({
+const DelimitedTextBuilder: React.FC<DelimitedTextBuilderProps> = ({
   record,
   canEdit,
   ...tableProps
 }) => {
-  return <SpecificationFieldTable record={record} canEdit={canEdit} {...tableProps} />;
+  return (
+    <SpecificationFieldTable
+      record={record}
+      canEdit={canEdit}
+      {...tableProps}
+    />
+  );
 };
+
+export default DelimitedTextBuilder;

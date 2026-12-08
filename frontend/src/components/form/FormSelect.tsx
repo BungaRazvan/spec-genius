@@ -1,32 +1,88 @@
 import React from "react";
-import type { SelectOption } from "../../types/accounts";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-type FormSelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
-  options: SelectOption[];
+type FormSelectProps<T extends Record<string, any>> = {
+  options: T[];
+  labelKey?: keyof T;
+  valueKey?: keyof T;
+  value?: string | number;
+  defaultValue?: string | number;
+  onChange?: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
   invalid?: boolean;
+  className?: string;
+  optionComponent?: React.ComponentType<{ option: T }>;
 };
 
-export const FormSelect = React.forwardRef<
-  HTMLSelectElement,
-  FormSelectProps
->(({ options, className = "", invalid = false, children, ...props }, ref) => (
-  <select
-    ref={ref}
-    {...props}
-    {...(invalid ? { "aria-invalid": true } : {})}
-    className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none ${
-      invalid
-        ? "border-red-300 focus:border-red-500"
-        : "border-slate-200 focus:border-indigo-500"
-    } disabled:bg-slate-50 ${className}`}
-  >
-    {children}
-    {options.map((option) => (
-      <option key={option.value} value={option.value}>
-        {option.label}
-      </option>
-    ))}
-  </select>
-));
+export function FormSelect<T extends Record<string, any>>({
+  options,
+  labelKey = "label",
+  valueKey = "value",
+  value,
+  defaultValue,
+  onChange,
+  placeholder = "Select...",
+  disabled = false,
+  invalid = false,
+  className = "",
+  optionComponent: OptionComponent,
+}: FormSelectProps<T>) {
+  return (
+    <Select
+      value={value !== undefined ? String(value) : undefined}
+      defaultValue={
+        defaultValue !== undefined ? String(defaultValue) : undefined
+      }
+      onValueChange={(newValue) => {
+        if (!onChange) return;
+        // Pass a native-like event object so `e.target.value` works seamlessly
+        onChange({ target: { value: newValue } });
+      }}
+      disabled={disabled}
+    >
+      <SelectTrigger
+        size="sm"
+        {...(invalid ? { "aria-invalid": true } : {})}
+        className={`!h-7 w-auto gap-1.5 rounded-md border px-2.5 py-0 text-xs font-medium shadow-none transition-colors focus:ring-1 focus:ring-indigo-500 ${
+          invalid
+            ? "border-red-300 focus:ring-red-500"
+            : "border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100"
+        } ${className}`}
+      >
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
 
-FormSelect.displayName = "FormSelect";
+      <SelectContent
+        position="popper"
+        sideOffset={4}
+        className="z-50 min-w-[160px] rounded-md border border-slate-200 bg-white p-1 text-slate-800 shadow-md"
+      >
+        {options.map((option) => {
+          const itemValue = String(option[valueKey]);
+          const itemLabel = String(option[labelKey] ?? "");
+
+          return (
+            <SelectItem
+              key={itemValue}
+              value={itemValue}
+              className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-7 text-xs outline-none focus:bg-slate-100 focus:text-slate-900"
+            >
+              {OptionComponent ? (
+                <OptionComponent option={option} />
+              ) : (
+                itemLabel
+              )}
+            </SelectItem>
+          );
+        })}
+      </SelectContent>
+    </Select>
+  );
+}
