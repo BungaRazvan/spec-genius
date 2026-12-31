@@ -1,16 +1,23 @@
 import React, { useRef, useState } from "react";
-import { CheckCircle2, Play, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
+
+import { formatSize } from "./fileTypes";
 
 interface FileDropzoneProps {
-  onFile: (file?: File | null) => void;
-  onTestBroken: () => void;
-  onTestValid: () => void;
+  extension: string;
+  disabled: boolean;
+  maxBytes?: number;
+  onFile: (file: File) => void;
 }
 
 export const FileDropzone = (props: FileDropzoneProps) => {
-  const { onFile, onTestBroken, onTestValid } = props;
+  const { extension, disabled, maxBytes, onFile } = props;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  const accept = (file?: File) => {
+    if (file && !disabled) onFile(file);
+  };
 
   return (
     <div
@@ -22,7 +29,7 @@ export const FileDropzone = (props: FileDropzoneProps) => {
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
-        onFile(e.dataTransfer.files?.[0]);
+        accept(e.dataTransfer.files?.[0]);
       }}
       onClick={() => fileInputRef.current?.click()}
       className={`mt-4 cursor-pointer rounded-xl border border-dashed px-4 py-8 text-center transition ${
@@ -34,40 +41,21 @@ export const FileDropzone = (props: FileDropzoneProps) => {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".csv,.xlsx,.json"
+        aria-label="File to test"
+        accept={`.${extension}`}
         className="hidden"
-        onChange={(e) => onFile(e.target.files?.[0])}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => {
+          accept(e.target.files?.[0]);
+          // So that picking the same file again tests it again.
+          e.target.value = "";
+        }}
       />
       <Upload className="mx-auto h-5 w-5 text-slate-400" />
       <p className="mt-2.5 text-xs font-medium text-slate-700">
-        Drop a .csv, .xlsx, or .json batch file here
+        Drop a .{extension} file here, or click to choose one
+        {maxBytes ? ` (up to ${formatSize(maxBytes)})` : ""}
       </p>
-
-      <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onTestBroken();
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-500"
-        >
-          <Play className="h-3 w-3 fill-current" />
-          <span>Test Broken File</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onTestValid();
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-        >
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-          <span>Test Valid Batch</span>
-        </button>
-      </div>
     </div>
   );
 };

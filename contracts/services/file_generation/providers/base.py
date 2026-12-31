@@ -1,16 +1,19 @@
 from abc import ABC, abstractmethod
-from contracts.services.file_generation.types import GeneratedFile, GenerationRequest
+from typing import Any, List
+
+from contracts.services.file_layout import FileLayout
+
+# rows[layout_index][row_index][column_index], in `active_columns` order.
+Rows = List[List[List[Any]]]
 
 
 class GenerationProvider(ABC):
-    """Interface that all format-specific sample file generators must implement."""
+    """Writes already generated values in one or more file formats."""
 
-    format_name: str
-
-    @abstractmethod
-    def supports(self, format_name: str) -> bool:
-        """Return True if this provider can generate the requested format."""
+    formats: tuple[str, ...]
+    # How the field rules should read the values this provider writes.
+    source: str
 
     @abstractmethod
-    def generate(self, request: GenerationRequest) -> GeneratedFile:
-        """Generate a sample file for the given request."""
+    def write(self, layout: FileLayout, rows: Rows) -> bytes:
+        """Serialise the rows as file content."""

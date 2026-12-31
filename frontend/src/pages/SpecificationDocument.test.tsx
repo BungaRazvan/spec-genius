@@ -69,7 +69,10 @@ const renderPage = (
     "contracts.view_contract",
     "contracts.create_contract",
     "contracts.edit_contract",
+    "contracts.generate_sample",
+    "contracts.validate_file",
   ],
+  features: Record<string, boolean> = {},
 ) => {
   const contract = makeContract(format);
   const store = configureStore({
@@ -78,6 +81,7 @@ const renderPage = (
       auth: {
         ...authReducer(undefined, init),
         permissions,
+        features,
         options: {
           formats: [
             { value: "csv", label: "CSV" },
@@ -149,6 +153,133 @@ describe("SpecificationDocument", () => {
     expect(
       screen.getByRole("heading", { name: "Instant Sample File Generator" }),
     ).toBeTruthy();
+  });
+
+  it.each([
+    ["contracts.generate_sample", "Instant Sample File Generator"],
+    ["contracts.validate_file", "Live File & Filename Validator"],
+  ])("shows only what %s allows", (permission, heading) => {
+    renderPage("csv", ["contracts.view_contract", permission]);
+    openTab(/Sample Generator/);
+    expect(
+      screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent),
+    ).toContain(heading);
+    expect(
+      screen.queryByRole("heading", {
+        name:
+          heading === "Instant Sample File Generator"
+            ? "Live File & Filename Validator"
+            : "Instant Sample File Generator",
+      }),
+    ).toBeNull();
+  });
+
+  it("hides the sample tab without either permission", () => {
+    renderPage("csv", ["contracts.view_contract"]);
+    expect(
+      screen.queryByRole("button", { name: /Sample Generator/ }),
+    ).toBeNull();
+  });
+
+  it("previews a sample and tests an uploaded file", async () => {
+    const report = {
+      filename: "claims.csv",
+      valid: false,
+      error_count: 1,
+      rows_checked: 1,
+      findings: [{ level: "error", row: 2, message: "'claim_id' is bad." }],
+    };
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+      url.includes("/sample/")
+        ? new Response("claim_id\nabc\n", {
+            headers: {
+              "content-disposition": 'attachment; filename="PAYER_1.csv"',
+              "x-sample-warnings": '["Check this."]',
+            },
+          })
+        : new Response(JSON.stringify(report), {
+            headers: { "content-type": "application/json" },
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+    openTab(/Sample Generator/);
+
+    openTab(/^Preview$/);
+    expect(await screen.findByText("PAYER_1.csv")).toBeTruthy();
+    expect(screen.getByText("Check this.")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("File to test"), {
+      target: { files: [new File(["x"], "claims.csv")] },
+    });
+    expect(await screen.findByText("'claim_id' is bad.")).toBeTruthy();
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    expect(url).toBe("/api/contracts/contract-1/validate-file/");
+    expect(init?.body).toBeInstanceOf(FormData);
+  });
+
+  it("asks the chosen AI provider with a POST", async () => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+      url.includes("/sample-options/")
+        ? new Response(
+            JSON.stringify({
+              ai_providers: [
+                { kind: "anthropic", label: "Claude", model: "m" },
+              ],
+            }),
+            { headers: { "content-type": "application/json" } },
+          )
+        : new Response("claim_id\nabc\n"),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage("csv", undefined, { ai_providers: true });
+    openTab(/Sample Generator/);
+
+    fireEvent.change(await screen.findByLabelText("Generate with:"), {
+      target: { value: "anthropic" },
+    });
+    openTab(/^Preview$/);
+
+    await screen.findByText(/abc/);
+    const [url, init] = fetchMock.mock.calls.at(-1)!;
+    expect(url).toContain("ai=anthropic");
+    expect(init?.method).toBe("POST");
+  });
+
+  it("follows a large file tested in the background, and cancels it", async () => {
+    const job = {
+      id: "job-1",
+      filename: "big.csv",
+      status: "queued",
+      rows_checked: 0,
+      report: null,
+      error: "",
+      created_at: new Date().toISOString(),
+    };
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        headers: { "content-type": "application/json" },
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.endsWith("/validate-file/")) return json({ job });
+        if (url.endsWith("/cancel/")) {
+          return json({ job: { ...job, status: "cancelled" } });
+        }
+        return json({ job: null });
+      }),
+    );
+    renderPage();
+    openTab(/Sample Generator/);
+
+    fireEvent.change(screen.getByLabelText("File to test"), {
+      target: { files: [new File(["x"], "big.csv")] },
+    });
+    expect(await screen.findByText("Waiting to be tested...")).toBeTruthy();
+
+    openTab(/^Cancel$/);
+    expect(await screen.findByText("Test cancelled.")).toBeTruthy();
   });
 
   it("renders the versions tab", () => {

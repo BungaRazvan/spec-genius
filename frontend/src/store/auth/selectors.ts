@@ -65,3 +65,12 @@ export const selectCanEditContract = (state: RootState) =>
 
 export const selectCanDeleteContract = (state: RootState) =>
   state.auth.permissions.includes("contracts.delete_contract");
+
+export const selectCanManageAiProviders = (state: RootState) =>
+  state.auth.permissions.includes("accounts.manage_ai_providers");
+
+export const selectCanGenerateSample = (state: RootState) =>
+  state.auth.permissions.includes("contracts.generate_sample");
+
+export const selectCanValidateFile = (state: RootState) =>
+  state.auth.permissions.includes("contracts.validate_file");

@@ -9,6 +9,7 @@ import {
 
 import { useAppSelector } from "@/lib/hooks";
 import {
+  selectCanManageAiProviders,
   selectCanManageTenantSettings,
   selectSupportsSsoAndBranding,
 } from "@/store/auth/selectors";
@@ -25,6 +26,7 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
   const { pathname } = useLocation();
   const canManageTenantSettings = useAppSelector(selectCanManageTenantSettings);
   const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
+  const canManageAi = useAppSelector(selectCanManageAiProviders);
   const contracts = useAppSelector(selectContracts);
   const parties = useAppSelector(selectParties);
 
@@ -76,7 +78,7 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
         />
       </NavLink>
 
-      {supportsSsoAndBranding && canManageTenantSettings && (
+      {(canManageAi || (supportsSsoAndBranding && canManageTenantSettings)) && (
         <NavLink {...linkProps("/settings", "Enterprise Settings")}>
           <SidebarLinkLabel
             icon={Settings}

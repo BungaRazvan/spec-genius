@@ -3,3 +3,5 @@ db.sqlite3
 .env
 /static
 **/__pycache__
+/private_uploads
+celerybeat-schedule*

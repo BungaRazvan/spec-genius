@@ -6,6 +6,7 @@ AVAILABLE_PERMISSIONS: list[tuple[str, str]] = [
     ("accounts.manage_custom_roles", "Accounts: Manage custom roles"),
     ("accounts.manage_sso_branding", "Accounts: Manage SSO & branding"),
     ("accounts.edit_content", "Accounts: Edit content"),
+    ("accounts.manage_ai_providers", "Accounts: Manage AI providers"),
     ("accounts.view_team", "Accounts: View team"),
     ("contracts.list_parties", "Contracts: List parties"),
     ("contracts.create_party", "Contracts: Create party"),
@@ -17,6 +18,8 @@ AVAILABLE_PERMISSIONS: list[tuple[str, str]] = [
     ("contracts.edit_contract", "Contracts: Edit contract"),
     ("contracts.delete_contract", "Contracts: Delete contract"),
     ("contracts.view_diff", "Contracts: View diff"),
+    ("contracts.generate_sample", "Contracts: Generate sample files"),
+    ("contracts.validate_file", "Contracts: Test files against a contract"),
 ]
 
 AVAILABLE_FEATURE_FLAGS: list[tuple[str, str]] = [
@@ -25,4 +28,7 @@ AVAILABLE_FEATURE_FLAGS: list[tuple[str, str]] = [
     ("sso_branding", "SSO & branding"),
     ("version_diffs", "Version diffs"),
     ("demo_sandbox", "Demo sandbox"),
+    ("sample_generation", "Sample file generation"),
+    ("file_validation", "File testing"),
+    ("ai_providers", "AI providers"),
 ]

@@ -1,5 +1,6 @@
 import React from "react";
 
+import { AiProvidersSection } from "@/components/settings/AiProvidersSection";
 import { AuthSection } from "@/components/settings/AuthSection";
 import { BrandingSection } from "@/components/settings/BrandingSection";
 import { MembersSection } from "@/components/settings/MembersSection";
@@ -9,6 +10,7 @@ import { useAppSelector } from "@/lib/hooks";
 import {
   selectActiveTenant,
   selectAuthError,
+  selectCanManageAiProviders,
   selectCanManageTenantSettings,
   selectSettingsAreSaving,
   selectSupportsSsoAndBranding,
@@ -18,6 +20,7 @@ import {
 export const WorkspaceSettingsPage: React.FC = () => {
   const tenant = useAppSelector(selectActiveTenant);
   const isAdmin = useAppSelector(selectCanManageTenantSettings);
+  const canManageAi = useAppSelector(selectCanManageAiProviders);
   const supportsTeams = useAppSelector(selectSupportsTeams);
   const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
   const isSaving = useAppSelector(selectSettingsAreSaving);
@@ -87,6 +90,8 @@ export const WorkspaceSettingsPage: React.FC = () => {
           </div>
         )}
       </form>
+
+      {canManageAi && <AiProvidersSection />}
 
       <div
         className={`grid grid-cols-1 gap-6 ${

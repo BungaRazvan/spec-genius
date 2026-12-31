@@ -1,6 +1,12 @@
 import React from "react";
 import { FileSpreadsheet, History, Layers } from "lucide-react";
 
+import { useAppSelector } from "@/lib/hooks";
+import {
+  selectCanGenerateSample,
+  selectCanValidateFile,
+} from "@/store/auth/selectors";
+
 export type WorkspaceTab = "builder" | "sample" | "versions";
 
 const TABS = [
@@ -17,26 +23,34 @@ interface WorkspaceTabsProps {
 export const WorkspaceTabs = ({
   activeTab,
   onSelectTab,
-}: WorkspaceTabsProps) => (
-  <nav
-    aria-label="Specification workspace tabs"
-    className="mt-2.5 flex items-center gap-6 overflow-x-auto"
-  >
-    {TABS.map(({ id, label, icon: Icon }) => (
-      <button
-        key={id}
-        type="button"
-        aria-current={activeTab === id ? "page" : undefined}
-        onClick={() => onSelectTab(id)}
-        className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
-          activeTab === id
-            ? "border-indigo-600 text-indigo-600"
-            : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
-        }`}
-      >
-        <Icon className="h-3.5 w-3.5" />
-        <span>{label}</span>
-      </button>
-    ))}
-  </nav>
-);
+}: WorkspaceTabsProps) => {
+  const canGenerate = useAppSelector(selectCanGenerateSample);
+  const canValidate = useAppSelector(selectCanValidateFile);
+  const tabs = TABS.filter(
+    (tab) => tab.id !== "sample" || canGenerate || canValidate,
+  );
+
+  return (
+    <nav
+      aria-label="Specification workspace tabs"
+      className="mt-2.5 flex items-center gap-6 overflow-x-auto"
+    >
+      {tabs.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-current={activeTab === id ? "page" : undefined}
+          onClick={() => onSelectTab(id)}
+          className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
+            activeTab === id
+              ? "border-indigo-600 text-indigo-600"
+              : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+          }`}
+        >
+          <Icon className="h-3.5 w-3.5" />
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+};

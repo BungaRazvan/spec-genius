@@ -22,6 +22,11 @@ class Tenant(models.Model):
     account_type = models.CharField(
         max_length=255, choices=AccountType.choices, default=AccountType.PERSONAL
     )
+    max_upload_mb = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Largest file this workspace can test. Blank uses the plan's limit.",
+    )
     auth_policy = models.CharField(
         max_length=255, choices=AuthPolicy.choices, default=AuthPolicy.STANDARD
     )
@@ -127,6 +132,9 @@ class TenantMembership(models.Model):
             "accounts.manage_teams": "teams",
             "accounts.manage_custom_roles": "custom_roles",
             "accounts.manage_sso_branding": "sso_branding",
+            "contracts.generate_sample": "sample_generation",
+            "contracts.validate_file": "file_validation",
+            "accounts.manage_ai_providers": "ai_providers",
         }
         permissions = {
             permission
@@ -146,6 +154,7 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "accounts.manage_custom_roles": {"owner", "admin"},
     "accounts.manage_sso_branding": {"owner", "admin"},
     "accounts.edit_content": {"owner", "admin", "editor"},
+    "accounts.manage_ai_providers": {"owner", "admin"},
     "contracts.list_parties": {"owner", "admin", "editor", "viewer"},
     "contracts.create_party": {"owner", "admin", "editor"},
     "contracts.list_contracts": {"owner", "admin", "editor", "viewer"},
@@ -153,4 +162,6 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "contracts.view_contract": {"owner", "admin", "editor", "viewer"},
     "contracts.edit_contract": {"owner", "admin", "editor"},
     "contracts.delete_contract": {"owner", "admin"},
+    "contracts.generate_sample": {"owner", "admin", "editor"},
+    "contracts.validate_file": {"owner", "admin", "editor", "viewer"},
 }

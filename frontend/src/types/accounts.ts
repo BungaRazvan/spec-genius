@@ -42,6 +42,8 @@ export interface Tenant {
   supports_teams: boolean;
   supports_sso_and_branding: boolean;
   features: Record<string, boolean>;
+  // Largest file this workspace can test.
+  max_upload_bytes?: number;
 }
 
 export interface TenantMembership {

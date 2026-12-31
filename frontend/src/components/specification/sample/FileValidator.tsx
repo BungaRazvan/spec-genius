@@ -1,68 +1,48 @@
 import React, { useState } from "react";
 import { FileCheck2 } from "lucide-react";
 
-import { useAppSelector } from "@/lib/hooks";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import type { Contract } from "@/types/contract";
 
 import { FileDropzone } from "./FileDropzone";
-import { checkFilenameRules, ValidationFinding } from "./filenameRules";
+import { FILE_EXTENSIONS } from "./fileTypes";
 import { selectSampleSelector } from "./selectors";
+import { validateContractFile } from "./thunks";
+import { useValidationJob } from "./useValidationJob";
 import { ValidationFindings } from "./ValidationFindings";
+import { ValidationJobStatus } from "./ValidationJobStatus";
 
 interface FileValidatorProps {
-  clientCode: string;
-  versionLabel: string;
-  filenamePattern: string;
+  contract: Contract;
+  recordId: string | null;
 }
 
 export const FileValidator = (props: FileValidatorProps) => {
-  const { clientCode, versionLabel, filenamePattern } = props;
-  const { format, rowCount } = useAppSelector(selectSampleSelector);
+  const { contract, recordId } = props;
+  const dispatch = useAppDispatch();
+  const { validating, validationError, report } =
+    useAppSelector(selectSampleSelector);
+  const [partnerFilename, setPartnerFilename] = useState("");
+  const job = useValidationJob(contract.id);
+  const maxBytes = useAppSelector(
+    (state) => state.auth.activeTenant?.max_upload_bytes,
+  );
+  const target = { contractId: contract.id, recordId };
 
-  const [partnerFilename, setPartnerFilename] = useState("claims_nov28.csv");
-  const [findings, setFindings] = useState<ValidationFinding[]>([]);
-
-  const handleFileInput = (file?: File | null) => {
-    if (!file) return;
+  const testFile = (file: File) => {
     setPartnerFilename(file.name);
-    setFindings([
-      ...checkFilenameRules(file.name, clientCode),
-      {
-        level: file.size > 0 ? "pass" : "error",
-        text:
-          file.size > 0
-            ? `Read "${file.name}" (${file.size.toLocaleString()} bytes).`
-            : `File "${file.name}" is empty (0 bytes).`,
-      },
-    ]);
+    dispatch(validateContractFile({ ...target, file }));
   };
 
-  const handleTestBrokenFile = () => {
-    const broken = "claims_nov28.csv";
-    setPartnerFilename(broken);
-    setFindings([
-      ...checkFilenameRules(broken, clientCode),
-      {
-        level: "error",
-        text: "Row 2 [Billed Amount]: negative/edge-case value failed validation rule.",
-      },
-    ]);
-  };
-
-  const handleTestValidBatch = () => {
-    const valid = `${clientCode}_CLAIMS_20261128_001.${format}`;
-    setPartnerFilename(valid);
-    setFindings([
-      ...checkFilenameRules(valid, clientCode),
-      {
-        level: "pass",
-        text: `All ${rowCount} batch rows passed contract checks against ${versionLabel}.`,
-      },
-    ]);
+  const checkName = (event: React.FormEvent) => {
+    event.preventDefault();
+    dispatch(
+      validateContractFile({ ...target, filename: partnerFilename.trim() }),
+    );
   };
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-xs">
-      {/* Card Header */}
       <div className="flex items-start gap-2.5">
         <FileCheck2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
         <div>
@@ -70,38 +50,61 @@ export const FileValidator = (props: FileValidatorProps) => {
             Live File &amp; Filename Validator
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Validates both the{" "}
-            <strong className="font-semibold text-slate-700">
-              batch filename pattern
-            </strong>{" "}
-            and every row against {versionLabel}.
+            Checks the file name and every row against version{" "}
+            {contract.version}. Uploaded files are deleted once tested.
           </p>
         </div>
       </div>
 
-      {/* Target Filename Input */}
-      <div className="mt-4">
-        <label className="block text-xs font-semibold text-slate-700">
+      <form onSubmit={checkName} className="mt-4">
+        <label
+          htmlFor="partner-filename"
+          className="block text-xs font-semibold text-slate-700"
+        >
           Incoming Partner File Name to Test
         </label>
-        <input
-          type="text"
-          value={partnerFilename}
-          onChange={(e) => setPartnerFilename(e.target.value)}
-          className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
-        />
+        <div className="mt-1.5 flex gap-2">
+          <input
+            id="partner-filename"
+            type="text"
+            value={partnerFilename}
+            onChange={(event) => setPartnerFilename(event.target.value)}
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={validating || !partnerFilename.trim()}
+            className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+          >
+            Check name
+          </button>
+        </div>
         <p className="mt-1.5 font-mono text-[11px] text-slate-400">
-          Expected: {filenamePattern}
+          {contract.filename_pattern
+            ? `Expected: ${contract.filename_pattern}`
+            : "No filename pattern is set."}
         </p>
-      </div>
+      </form>
 
       <FileDropzone
-        onFile={handleFileInput}
-        onTestBroken={handleTestBrokenFile}
-        onTestValid={handleTestValidBatch}
+        extension={FILE_EXTENSIONS[contract.format]}
+        disabled={validating}
+        maxBytes={maxBytes}
+        onFile={testFile}
       />
 
-      <ValidationFindings findings={findings} />
+      {validating && (
+        <p className="mt-3.5 text-xs text-slate-500">
+          Uploading and testing...
+        </p>
+      )}
+      {validationError && (
+        <p role="alert" className="mt-3.5 text-xs font-medium text-rose-700">
+          {validationError}
+        </p>
+      )}
+      {report && <ValidationFindings report={report} />}
+      {job && <ValidationJobStatus job={job} />}
     </div>
   );
 };

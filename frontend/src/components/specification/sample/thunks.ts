@@ -1,8 +1,76 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { getStoredTenantSlug } from "@/lib/api";
-import type { GenerateSampleArgs, GenerateSampleResult } from "./types";
 
-function triggerBrowserDownload(blob: Blob, filename: string): void {
+import { apiDownload, apiFetch } from "@/lib/api";
+import type { RootState } from "@/store";
+
+import { formatSize } from "./fileTypes";
+import type {
+  GenerateSampleArgs,
+  GenerateSampleResult,
+  SampleTarget,
+  ValidateFileArgs,
+  ValidationResponse,
+} from "./types";
+
+const PREVIEW_LIMIT = 20_000;
+// Preview and download use the same seed, so they contain the same values.
+const SEED = "42";
+
+type ThunkConfig = { state: RootState; rejectValue: string };
+
+const message = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
+const requestSample = async (
+  { contractId, recordId }: SampleTarget,
+  rowCount: number,
+  includeInvalidRow: boolean,
+  aiProvider: string,
+) => {
+  const params = new URLSearchParams({
+    rows: String(rowCount),
+    include_invalid: String(includeInvalidRow),
+    seed: SEED,
+  });
+
+  if (recordId) {
+    params.set("record", recordId);
+  }
+
+  if (aiProvider) {
+    params.set("ai", aiProvider);
+  }
+
+  // AI generation spends the workspace's credit, so the server wants a POST.
+  const download = await apiDownload(
+    `/api/contracts/${contractId}/sample/?${params}`,
+    aiProvider ? "POST" : "GET",
+  );
+
+  return { ...download, filename: download.filename ?? "sample" };
+};
+
+const requestValidation = async ({
+  contractId,
+  recordId,
+  file,
+  filename,
+}: ValidateFileArgs) => {
+  const body = new FormData();
+
+  if (file) body.append("file", file);
+  if (filename) body.append("filename", filename);
+  if (recordId) body.append("record", recordId);
+
+  const report = await apiFetch<ValidationResponse>(
+    `/api/contracts/${contractId}/validate-file/`,
+    { method: "POST", body },
+  );
+
+  return report as ValidationResponse;
+};
+
+const saveFile = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -11,64 +79,69 @@ function triggerBrowserDownload(blob: Blob, filename: string): void {
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
-}
+};
+
+const readText = async (blob: Blob, encoding: string) => {
+  const bytes = await blob.arrayBuffer();
+
+  try {
+    return new TextDecoder(encoding).decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes);
+  }
+};
 
 export const generateContractSample = createAsyncThunk<
   GenerateSampleResult,
   GenerateSampleArgs,
-  { rejectValue: string }
->("contracts/sample/generate", async (args, { rejectWithValue }) => {
+  ThunkConfig
+>("contracts/sample/generate", async (args, { getState, rejectWithValue }) => {
+  const { rowCount, includeInvalidRow, aiProvider } =
+    getState().contracts.sample;
+
   try {
-    const params = new URLSearchParams({
-      format: args.format,
-      rows: String(args.rowCount),
-      include_invalid: String(args.includeInvalidRow),
-    });
-
-    if (args.seed?.trim()) {
-      params.set("seed", args.seed.trim());
-    }
-
-    if (args.locale?.trim()) {
-      params.set("locale", args.locale.trim());
-    }
-
-    const headers = new Headers();
-    const tenantSlug = getStoredTenantSlug();
-
-    if (tenantSlug) {
-      headers.set("X-Tenant-Slug", tenantSlug);
-    }
-
-    const res = await fetch(
-      `/api/contracts/${args.contractId}/sample/?${params.toString()}`,
-      { method: "GET", credentials: "include", headers },
+    const { blob, filename, headers } = await requestSample(
+      args,
+      rowCount,
+      includeInvalidRow,
+      aiProvider,
     );
 
-    if (!res.ok) {
-      const text = await res.text();
-      return rejectWithValue(text || `Request failed (${res.status})`);
+    if (args.download) {
+      saveFile(blob, filename);
     }
 
-    const disposition = res.headers.get("content-disposition") || "";
-    const match = disposition.match(/filename="?([^";]+)"?/i);
-    const filename =
-      match?.[1] || `contract_${args.contractId}_sample.${args.format}`;
+    const previewText = args.isBinary
+      ? `Excel workbook (${blob.size.toLocaleString()} bytes). Download it to view.`
+      : (await readText(blob, args.encoding)).slice(0, PREVIEW_LIMIT);
 
-    const blob = await res.blob();
-    if (args.triggerDownload) {
-      triggerBrowserDownload(blob, filename);
-    }
+    return {
+      filename,
+      previewText,
+      warnings: JSON.parse(headers.get("x-sample-warnings") ?? "[]"),
+    };
+  } catch (error) {
+    return rejectWithValue(message(error, "Failed to generate sample file"));
+  }
+});
 
-    const previewText =
-      args.format === "csv" || args.format === "json"
-        ? await blob.text()
-        : `Binary ${args.format.toUpperCase()} (${blob.size} bytes) generated.`;
+export const validateContractFile = createAsyncThunk<
+  ValidationResponse,
+  ValidateFileArgs,
+  ThunkConfig
+>("contracts/sample/validate", async (args, { getState, rejectWithValue }) => {
+  const limit = getState().auth.activeTenant?.max_upload_bytes;
 
-    return { filename, previewText };
-  } catch (err) {
+  // Saves uploading a file the server will refuse.
+  if (args.file && limit && args.file.size > limit) {
     return rejectWithValue(
-      err instanceof Error ? err.message : "Failed to generate sample file",
+      `Your workspace can test files up to ${formatSize(limit)}.`,
     );
+  }
+
+  try {
+    return await requestValidation(args);
+  } catch (error) {
+    return rejectWithValue(message(error, "Failed to test the file"));
   }
 });

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from accounts.models import Tenant, TenantMembership
 from accounts.features import resolve_features
+from contracts.services.file_validation.limits import max_upload_bytes
 
 from .user import UserSerializer
 
@@ -11,6 +12,10 @@ class TenantSerializer(serializers.ModelSerializer):
     auth_policy_options = serializers.SerializerMethodField()
     supports_teams = serializers.BooleanField(read_only=True)
     supports_sso_and_branding = serializers.BooleanField(read_only=True)
+    max_upload_bytes = serializers.SerializerMethodField()
+
+    def get_max_upload_bytes(self, obj: Tenant) -> int:
+        return max_upload_bytes(obj)
 
     def get_features(self, obj: Tenant) -> dict[str, bool]:
         return resolve_features(obj)
@@ -37,6 +42,7 @@ class TenantSerializer(serializers.ModelSerializer):
             "supports_teams",
             "supports_sso_and_branding",
             "supports_custom_roles",
+            "max_upload_bytes",
         ]
         read_only_fields = ["id", "slug", "account_type"]
 

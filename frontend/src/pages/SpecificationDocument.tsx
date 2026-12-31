@@ -25,7 +25,6 @@ import {
   selectContractProblems,
   selectContractsError,
   selectFamilyVersions,
-  selectParties,
 } from "@/store/contracts/selectors";
 import { fetchContractById } from "@/store/contracts/thunks";
 import type { ContractRecord } from "@/types/contract";
@@ -41,7 +40,6 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const activeRecord = useAppSelector(selectActiveRecord);
   const familyVersions = useAppSelector(selectFamilyVersions);
   const problems = useAppSelector(selectContractProblems);
-  const parties = useAppSelector(selectParties);
   const isDirty = useAppSelector(selectContractIsDirty);
   const isSaving = useAppSelector(selectContractIsSaving);
   const canEditContract = useAppSelector(selectCanEditContract);
@@ -131,14 +129,7 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
 
       {activeTab === "sample" && (
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          <TestSampleGeneratorTab
-            contractId={contract.id}
-            clientCode={
-              parties.find((party) => party.id === contract.party)?.code
-            }
-            versionLabel={`v${contract.version.replace(/^v/, "")}`}
-            filenamePattern={contract.filename_pattern || undefined}
-          />
+          <TestSampleGeneratorTab contract={contract} isDirty={isDirty} />
         </div>
       )}
 
