@@ -4,14 +4,23 @@ import { Upload } from "lucide-react";
 import { formatSize } from "./fileTypes";
 
 interface FileDropzoneProps {
-  extension: string;
+  extensions: string[];
+  // What the hidden input is called, for screen readers.
+  label?: string;
   disabled: boolean;
   maxBytes?: number;
   onFile: (file: File) => void;
 }
 
 export const FileDropzone = (props: FileDropzoneProps) => {
-  const { extension, disabled, maxBytes, onFile } = props;
+  const {
+    extensions,
+    label = "File to test",
+    disabled,
+    maxBytes,
+    onFile,
+  } = props;
+  const names = extensions.map((extension) => `.${extension}`);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -41,8 +50,8 @@ export const FileDropzone = (props: FileDropzoneProps) => {
       <input
         ref={fileInputRef}
         type="file"
-        aria-label="File to test"
-        accept={`.${extension}`}
+        aria-label={label}
+        accept={names.join(",")}
         className="hidden"
         onClick={(e) => e.stopPropagation()}
         onChange={(e) => {
@@ -53,7 +62,7 @@ export const FileDropzone = (props: FileDropzoneProps) => {
       />
       <Upload className="mx-auto h-5 w-5 text-slate-400" />
       <p className="mt-2.5 text-xs font-medium text-slate-700">
-        Drop a .{extension} file here, or click to choose one
+        Drop a {names.join(", ")} file here, or click to choose one
         {maxBytes ? ` (up to ${formatSize(maxBytes)})` : ""}
       </p>
     </div>

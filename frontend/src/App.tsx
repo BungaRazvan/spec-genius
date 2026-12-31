@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./lib/hooks";
+import { useAnalytics } from "./lib/telemetry/useAnalytics";
 import { Layout } from "./components/Layout";
 import Landing from "./pages/Landing";
 import { Login } from "./pages/Login";
@@ -53,6 +54,7 @@ const EnterpriseSettingsRoute: React.FC = () => {
 
 export const App: React.FC = () => {
   const dispatch = useAppDispatch();
+  useAnalytics();
 
   useEffect(() => {
     dispatch(fetchMe(null));

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { ContractFilterBar } from "@/components/dashboard/ContractFilterBar";
 import { ContractGrid } from "@/components/dashboard/ContractGrid";
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
+import { ImportContractModal } from "@/components/dashboard/ImportContractModal";
 import { NewContractModal } from "@/components/dashboard/NewContractModal";
 import { WorkspaceSetup } from "@/components/WorkspaceSetup";
 import { useAppSelector } from "@/lib/hooks";
@@ -25,6 +26,7 @@ export const Dashboard: React.FC = () => {
   const error = useAppSelector(selectContractsError);
 
   const [showNewModal, setShowNewModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [domainFilter, setDomainFilter] = useState<ContractDomain | "">("");
 
   if (!activeTenant) {
@@ -48,6 +50,7 @@ export const Dashboard: React.FC = () => {
       <DashboardHeader
         canCreate={canCreateContract}
         onNewContract={() => setShowNewModal(true)}
+        onImportContract={() => setShowImportModal(true)}
       />
 
       {error && (
@@ -75,6 +78,10 @@ export const Dashboard: React.FC = () => {
 
       {showNewModal && (
         <NewContractModal onClose={() => setShowNewModal(false)} />
+      )}
+
+      {showImportModal && (
+        <ImportContractModal onClose={() => setShowImportModal(false)} />
       )}
     </div>
   );

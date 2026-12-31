@@ -15,6 +15,8 @@ from datetime import timedelta
 import environ
 import os
 
+from core.telemetry import init_sentry
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -30,6 +32,11 @@ SECRET_KEY = env("SECRET_KEY")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env("DEBUG", default=False)
 
+
+# Error reporting, off without a DSN. Celery workers load this file too.
+SENTRY_DSN = env("SENTRY_DSN", default="")
+if SENTRY_DSN:
+    init_sentry(SENTRY_DSN, env("SENTRY_ENVIRONMENT", default="production"))
 
 ALLOWED_HOSTS = ["spec-genius.local", "127.0.0.1", "localhost"]
 

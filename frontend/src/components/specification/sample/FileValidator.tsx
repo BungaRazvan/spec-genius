@@ -87,7 +87,7 @@ export const FileValidator = (props: FileValidatorProps) => {
       </form>
 
       <FileDropzone
-        extension={FILE_EXTENSIONS[contract.format]}
+        extensions={[FILE_EXTENSIONS[contract.format]]}
         disabled={validating}
         maxBytes={maxBytes}
         onFile={testFile}
