@@ -4,7 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from contracts.models import Party
+from contracts.models import Contract, Party
 from contracts.serializers import PartySerializer
 
 
@@ -33,7 +33,11 @@ class PartyViewSet(viewsets.ModelViewSet):
             Party.objects.filter(tenant=tenant)
             .annotate(
                 active_contract_count=Count(
-                    "contracts", filter=Q(contracts__is_defunct=False)
+                    "contracts",
+                    filter=Q(
+                        contracts__is_defunct=False,
+                        contracts__kind=Contract.Kind.STANDARD,
+                    ),
                 )
             )
             .order_by("name")

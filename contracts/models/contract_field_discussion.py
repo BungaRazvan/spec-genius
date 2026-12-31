@@ -4,26 +4,44 @@ from django.conf import settings
 from django.db import models
 
 
-class ContractFieldDiscussionComment(models.Model):
+class ContractComment(models.Model):
+    """A comment on a contract, one of its records or one of its fields.
+
+    It is anchored by version family and lineage rather than a row, so it
+    survives new versions and the removal of the field.
+    """
+
+    class Visibility(models.TextChoices):
+        INTERNAL = "internal", "Workspace only"
+        SHARED = "shared", "Shared with the client"
+
     class Meta:
         ordering = ["created_at"]
-        indexes = [models.Index(fields=["field", "created_at"])]
+        indexes = [models.Index(fields=["version_family", "field_lineage"])]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    field = models.ForeignKey(
-        "contracts.ContractField",
+    version_family = models.UUIDField()
+    record_lineage = models.UUIDField(null=True, blank=True)
+    field_lineage = models.UUIDField(null=True, blank=True)
+    review = models.ForeignKey(
+        "contracts.Review",
         on_delete=models.CASCADE,
-        related_name="discussion_comments",
+        null=True,
+        blank=True,
+        related_name="comments",
+    )
+    visibility = models.CharField(
+        max_length=20, choices=Visibility.choices, default=Visibility.INTERNAL
     )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="contract_field_discussion_comments",
+        related_name="contract_comments",
     )
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Discussion on {self.field}"
+        return f"Comment on {self.version_family}"

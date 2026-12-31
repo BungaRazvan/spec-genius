@@ -22,7 +22,10 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
     onUpdateRecord({ format_settings: { ...config, ...patch } });
 
   return (
-    <section className="rounded-lg border border-cyan-200 bg-cyan-50/50 p-4">
+    <section
+      data-collab-row={`settings:${record.id}`}
+      className="rounded-lg border border-cyan-200 bg-cyan-50/50 p-4"
+    >
       <h2 className="text-sm font-semibold text-cyan-950">
         Delimited text layout
       </h2>
@@ -36,6 +39,7 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
           </span>
           <input
             disabled={!canEdit}
+            data-collab={`${record.id}:format_settings:delimiter`}
             value={delimiter}
             maxLength={3}
             onChange={(event) =>
@@ -51,6 +55,7 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
           </span>
           <input
             disabled={!canEdit}
+            data-collab={`${record.id}:format_settings:quote`}
             value={quote}
             maxLength={1}
             onChange={(event) => updateConfig({ quote: event.target.value })}
@@ -63,6 +68,7 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
           </span>
           <input
             disabled={!canEdit}
+            data-collab={`${record.id}:format_settings:escape`}
             value={escape}
             maxLength={1}
             onChange={(event) => updateConfig({ escape: event.target.value })}

@@ -80,6 +80,7 @@ class ContractAdmin(admin.ModelAdmin):
         "updated_at",
     )
     list_filter = (
+        "kind",
         "status",
         "format",
         "delivery_method",

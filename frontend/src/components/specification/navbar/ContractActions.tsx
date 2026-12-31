@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Copy, GitBranch, GitCommitHorizontal, Save } from "lucide-react";
 
 import { ActionButton } from "@/components/ActionButton";
+import { isShared, useLive } from "@/components/collab/LiveContext";
+import { LiveStatus } from "@/components/collab/LiveStatus";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectCanCreateContract,
@@ -35,6 +37,7 @@ export const ContractActions = (props: ContractActionsProps) => {
   const isSaving = useAppSelector(selectContractIsSaving);
   const canCreateContract = useAppSelector(selectCanCreateContract);
   const canEditContract = useAppSelector(selectCanEditContract);
+  const shared = isShared(useLive().status);
 
   const hasProblems =
     problems.version || problems.sheetName || problems.formatConfig;
@@ -67,6 +70,8 @@ export const ContractActions = (props: ContractActionsProps) => {
 
   return (
     <div className="flex items-center gap-2">
+      <LiveStatus />
+
       {canCreateContract && (
         <>
           <ActionButton
@@ -115,7 +120,7 @@ export const ContractActions = (props: ContractActionsProps) => {
           </ActionButton>
         )}
 
-      {canEditContract && (
+      {canEditContract && !shared && (
         <ActionButton
           variant="primary"
           icon={Save}

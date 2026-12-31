@@ -20,6 +20,7 @@ AVAILABLE_PERMISSIONS: list[tuple[str, str]] = [
     ("contracts.view_diff", "Contracts: View diff"),
     ("contracts.generate_sample", "Contracts: Generate sample files"),
     ("contracts.validate_file", "Contracts: Test files against a contract"),
+    ("contracts.manage_reviews", "Contracts: Run client reviews"),
 ]
 
 AVAILABLE_FEATURE_FLAGS: list[tuple[str, str]] = [
@@ -31,4 +32,5 @@ AVAILABLE_FEATURE_FLAGS: list[tuple[str, str]] = [
     ("sample_generation", "Sample file generation"),
     ("file_validation", "File testing"),
     ("ai_providers", "AI providers"),
+    ("client_review", "Client review"),
 ]

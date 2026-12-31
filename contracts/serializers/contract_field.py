@@ -13,6 +13,7 @@ class ContractFieldSerializer(serializers.ModelSerializer):
         model = ContractField
         fields = [
             "id",
+            "lineage_id",
             "order",
             "name",
             "target_name",
@@ -26,3 +27,4 @@ class ContractFieldSerializer(serializers.ModelSerializer):
             "sample_config",
             "is_deprecated",
         ]
+        read_only_fields = ["lineage_id"]

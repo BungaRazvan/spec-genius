@@ -136,3 +136,82 @@ class ContractFieldDiscussionTests(TestCase):
         draft.refresh_from_db()
         self.assertEqual(self.contract.status, Contract.Status.DEPRECATED)
         self.assertEqual(draft.status, Contract.Status.ACTIVE)
+
+
+class ContractPermissionTests(TestCase):
+    def setUp(self):
+        self.factory = APIRequestFactory()
+
+    def make_contract(self, account_type, role):
+        self.user = User.objects.create_user(
+            username="member", email="member@example.com", password="password"
+        )
+        self.tenant = Tenant.objects.create(
+            name="Workspace", slug="workspace", account_type=account_type
+        )
+        TenantMembership.objects.create(tenant=self.tenant, user=self.user, role=role)
+        return Contract.objects.create(
+            tenant=self.tenant,
+            title="Claims",
+            slug="claims",
+            domain="general",
+            direction=Contract.Direction.INGEST,
+            version="1.0.0",
+            format=Contract.Format.CSV,
+            encoding="utf-8",
+            delivery_method=Contract.DeliveryMethod.MANUAL_UPLOAD,
+        )
+
+    def call(self, method, action, contract):
+        request = getattr(self.factory, method)("/")
+        request.tenant = self.tenant
+        force_authenticate(request, user=self.user)
+        view = ContractViewSet.as_view({method: action})
+        return view(request, pk=contract.pk)
+
+    def test_built_in_roles_can_compare_versions(self):
+        contract = self.make_contract(
+            Tenant.AccountType.ENTERPRISE, TenantMembership.Role.VIEWER
+        )
+
+        self.assertEqual(self.call("get", "diff", contract).status_code, 200)
+
+    def test_comparing_versions_needs_the_plan_feature(self):
+        contract = self.make_contract(
+            Tenant.AccountType.PERSONAL, TenantMembership.Role.OWNER
+        )
+
+        self.assertEqual(self.call("get", "diff", contract).status_code, 403)
+
+    def test_archiving_records_who_did_it(self):
+        contract = self.make_contract(
+            Tenant.AccountType.ENTERPRISE, TenantMembership.Role.ADMIN
+        )
+
+        self.assertEqual(self.call("delete", "destroy", contract).status_code, 204)
+        contract.refresh_from_db()
+        self.assertTrue(contract.is_defunct)
+        self.assertEqual(contract.updated_by, self.user)
+
+    def test_a_stale_save_is_refused(self):
+        contract = self.make_contract(
+            Tenant.AccountType.ENTERPRISE, TenantMembership.Role.EDITOR
+        )
+
+        def save(title, revision):
+            request = self.factory.patch(
+                "/", {"title": title, "revision": revision}, format="json"
+            )
+            request.tenant = self.tenant
+            force_authenticate(request, user=self.user)
+            view = ContractViewSet.as_view({"patch": "partial_update"})
+            return view(request, pk=contract.pk)
+
+        first = save("Mine", 0)
+        second = save("Theirs", 0)
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.data["revision"], 1)
+        self.assertEqual(second.status_code, 409)
+        contract.refresh_from_db()
+        self.assertEqual(contract.title, "Mine")

@@ -24,6 +24,7 @@ export const SpecificationFieldInspector: React.FC<
     <aside
       id="specification-field-inspector"
       aria-label="Selected field details"
+      data-collab-row={`inspector:${field.id}`}
       className="rounded-xl border border-slate-200 bg-slate-50/80 p-4"
     >
       <div className="mb-4 border-b border-slate-200 pb-3">

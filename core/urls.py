@@ -24,4 +24,6 @@ urlpatterns = [
     path("api/auth/", include("allauth.headless.urls")),
     path("api/accounts/", include("accounts.urls")),
     path("api/contracts/", include("contracts.urls")),
+    # clients, outside any workspace
+    path("api/portal/", include("contracts.portal_urls")),
 ]

@@ -2,6 +2,8 @@ import React from "react";
 
 import type { ContractField } from "@/types/contract";
 
+import { useIsClientEditing } from "./ClientEditingContext";
+
 interface NotesSectionProps {
   field: ContractField;
   canEdit: boolean;
@@ -10,6 +12,7 @@ interface NotesSectionProps {
 
 export const NotesSection = (props: NotesSectionProps) => {
   const { field, canEdit, onUpdateField } = props;
+  const isClient = useIsClientEditing();
 
   return (
     <section aria-labelledby="inspector-notes-heading">
@@ -29,6 +32,7 @@ export const NotesSection = (props: NotesSectionProps) => {
         <textarea
           rows={3}
           disabled={!canEdit}
+          data-collab={`${field.id}:business_note`}
           value={field.business_note}
           onChange={(event) =>
             onUpdateField({ business_note: event.target.value })
@@ -38,11 +42,13 @@ export const NotesSection = (props: NotesSectionProps) => {
           className="mt-1 block w-full resize-y rounded-lg border border-amber-200 bg-white px-2.5 py-2 text-xs font-normal leading-relaxed text-slate-700 placeholder:text-slate-400"
         />
       </label>
+      {!isClient && (
       <label className="mt-3 block text-xs font-semibold text-indigo-900">
         Technical instructions
         <textarea
           rows={3}
           disabled={!canEdit}
+          data-collab={`${field.id}:technical_note`}
           value={field.technical_note}
           onChange={(event) =>
             onUpdateField({ technical_note: event.target.value })
@@ -52,6 +58,7 @@ export const NotesSection = (props: NotesSectionProps) => {
           className="mt-1 block w-full resize-y rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-xs font-normal leading-relaxed text-slate-700 placeholder:text-slate-400"
         />
       </label>
+      )}
     </section>
   );
 };

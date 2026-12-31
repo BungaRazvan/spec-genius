@@ -40,6 +40,7 @@ export const ContractDetailsPanel = (props: ContractDetailsPanelProps) => {
             list="contract-encodings"
             aria-label="Text encoding"
             disabled={!canEdit}
+            data-collab="meta:encoding"
             value={contract.encoding}
             onChange={(event) =>
               dispatch(

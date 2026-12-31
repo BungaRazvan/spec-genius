@@ -9,6 +9,8 @@ class ContractRecord(models.Model):
     contract = models.ForeignKey(
         "contracts.Contract", on_delete=models.CASCADE, related_name="records"
     )
+    # Shared by the copies of this record in other versions and proposals.
+    lineage_id = models.UUIDField(default=uuid.uuid4, editable=False, db_index=True)
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     order = models.PositiveIntegerField(default=0)

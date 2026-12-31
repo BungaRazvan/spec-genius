@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
+import { LiveContext } from "@/components/collab/LiveContext";
+import { PresenceLayer } from "@/components/collab/PresenceLayer";
+import { ReviewTab } from "@/components/review/ReviewTab";
 import BuildSpecification from "@/components/specification/builder/BuildSpecification";
 import { DraftVersionDialog } from "@/components/specification/DraftVersionDialog";
 import MetadataHeader from "@/components/specification/header/MetadataHeader";
@@ -10,6 +13,8 @@ import TestSampleGeneratorTab from "@/components/specification/sample/SampleGene
 import { SpecificationDocumentState } from "@/components/specification/SpecificationDocumentState";
 import { useDraftVersion } from "@/components/specification/useDraftVersion";
 import { ContractVersionHistory } from "@/components/specification/versioning/ContractVersionHistory";
+import { apiFetchRequired } from "@/lib/api";
+import { useLiveContract } from "@/lib/collab/useLiveContract";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectCanEditContract,
@@ -50,7 +55,28 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("builder");
   const draft = useDraftVersion(contract);
 
-  const canEdit = canEditContract && !isSaving;
+  // Drafts are edited together; published versions keep the Save button.
+  const getTicket = useCallback(
+    async () =>
+      (
+        await apiFetchRequired<{ ticket: string }>(
+          `/api/contracts/${id}/collab-ticket/`,
+          { method: "POST" },
+        )
+      ).ticket,
+    [id],
+  );
+  const live = useLiveContract({
+    enabled: canEditContract && contract?.status === "draft",
+    contractId: contract?.id,
+    getTicket,
+  });
+
+  const canEdit =
+    canEditContract &&
+    !isSaving &&
+    live.status !== "connecting" &&
+    live.status !== "reconnecting";
 
   useEffect(() => {
     if (id) {
@@ -90,7 +116,10 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   };
 
   return (
+    <LiveContext.Provider value={live}>
     <div className="flex h-full flex-col">
+      <PresenceLayer />
+
       {error && (
         <div
           role="alert"
@@ -141,6 +170,12 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
         />
       )}
 
+      {activeTab === "review" && (
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+          <ReviewTab contract={contract} isDirty={isDirty} />
+        </div>
+      )}
+
       {draft.isOpen && (
         <DraftVersionDialog
           version={draft.version}
@@ -150,5 +185,6 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
         />
       )}
     </div>
+    </LiveContext.Provider>
   );
 };

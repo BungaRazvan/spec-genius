@@ -13,7 +13,10 @@ export const RecordNotesPanel = (props: RecordNotesPanelProps) => {
   const { format, record, canEdit, onUpdateRecord } = props;
 
   return (
-    <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3">
+    <div
+      data-collab-row={`notes:${record.id}`}
+      className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/40 p-3"
+    >
       <label className="block space-y-1">
         <span className="text-xs font-semibold text-indigo-950">
           {format === "excel" ? "Sheet description" : "Record description"}
@@ -21,6 +24,7 @@ export const RecordNotesPanel = (props: RecordNotesPanelProps) => {
         <textarea
           rows={3}
           disabled={!canEdit}
+          data-collab={`${record.id}:description`}
           value={record.description}
           onChange={(event) =>
             onUpdateRecord({ description: event.target.value })

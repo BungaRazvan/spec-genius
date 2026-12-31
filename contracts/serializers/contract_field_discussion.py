@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from contracts.models import ContractFieldDiscussionComment
+from contracts.models import ContractComment
 
 
 class ContractFieldDiscussionCommentSerializer(serializers.ModelSerializer):
@@ -8,7 +8,7 @@ class ContractFieldDiscussionCommentSerializer(serializers.ModelSerializer):
     author_name = serializers.SerializerMethodField()
 
     class Meta:
-        model = ContractFieldDiscussionComment
+        model = ContractComment
         fields = ["id", "body", "author_name", "created_at"]
         read_only_fields = ["id", "author_name", "created_at"]
 

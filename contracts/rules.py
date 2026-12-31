@@ -65,24 +65,6 @@ def can_delete_contract(user, contract):
     )
 
 
-@rules.predicate
-def can_view_diff(user, contract):
-    if not can_view_contract(user, contract):
-        return False
-
-    membership = _get_membership(user, contract.tenant)
-
-    if not membership:
-        return False
-
-    return membership.has_permission(
-        "contracts.view_diff",
-    )
-
-
-rules.add_perm("contracts.view_diff", can_view_diff)
-
-
 def _contract_feature(codename: str, feature: str):
     """Contract access, plus the workspace's feature flag, plus the role permission."""
 
@@ -102,12 +84,21 @@ def _contract_feature(codename: str, feature: str):
 
 
 rules.add_perm(
+    "contracts.view_diff",
+    _contract_feature("contracts.view_diff", "version_diffs"),
+)
+rules.add_perm(
     "contracts.generate_sample",
     _contract_feature("contracts.generate_sample", "sample_generation"),
 )
 rules.add_perm(
     "contracts.validate_file",
     _contract_feature("contracts.validate_file", "file_validation"),
+)
+
+rules.add_perm(
+    "contracts.manage_reviews",
+    _contract_feature("contracts.manage_reviews", "client_review"),
 )
 
 # Tenant-level permissions (pass request.tenant as obj)

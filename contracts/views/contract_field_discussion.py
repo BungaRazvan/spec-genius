@@ -3,7 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from contracts.models import ContractField, ContractFieldDiscussionComment
+from contracts.models import Contract, ContractComment, ContractField
 from contracts.serializers import ContractFieldDiscussionCommentSerializer
 
 
@@ -21,6 +21,7 @@ class ContractFieldDiscussionView(APIView):
                 id=field_id,
                 record__contract__tenant=tenant,
                 record__contract__is_defunct=False,
+                record__contract__kind=Contract.Kind.STANDARD,
             )
             .first()
         )
@@ -34,7 +35,11 @@ class ContractFieldDiscussionView(APIView):
 
     def get(self, request, field_id):
         field = self.get_field(request, field_id)
-        comments = field.discussion_comments.select_related("author").all()
+        comments = ContractComment.objects.filter(
+            version_family=field.record.contract.version_family,
+            field_lineage=field.lineage_id,
+            visibility=ContractComment.Visibility.INTERNAL,
+        ).select_related("author")
         serializer = ContractFieldDiscussionCommentSerializer(
             comments, many=True
         )
@@ -44,7 +49,12 @@ class ContractFieldDiscussionView(APIView):
         field = self.get_field(request, field_id)
         serializer = ContractFieldDiscussionCommentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        comment = serializer.save(field=field, author=request.user)
+        comment = serializer.save(
+            version_family=field.record.contract.version_family,
+            record_lineage=field.record.lineage_id,
+            field_lineage=field.lineage_id,
+            author=request.user,
+        )
         return Response(
             ContractFieldDiscussionCommentSerializer(comment).data,
             status=201,

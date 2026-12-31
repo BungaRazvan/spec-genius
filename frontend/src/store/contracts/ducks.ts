@@ -103,6 +103,26 @@ const contractsSlice = createSlice({
     setContractFilters(state, action: PayloadAction<ContractFilters>) {
       state.filters = action.payload;
     },
+    // Someone else's edit, already saved by the shared document.
+    remoteContractApplied(state, action: PayloadAction<Contract>) {
+      if (state.activeContract?.id !== action.payload.id) {
+        return;
+      }
+
+      state.activeContract = action.payload;
+
+      if (
+        !action.payload.records.some(
+          (record) => record.id === state.activeRecordId,
+        )
+      ) {
+        state.activeRecordId = action.payload.records[0]?.id ?? null;
+      }
+    },
+    // The shared document has taken the local edits.
+    localEditsShared(state) {
+      state.dirty = false;
+    },
     setActiveRecordId(state, action: PayloadAction<string>) {
       state.activeRecordId = action.payload;
     },
@@ -508,6 +528,9 @@ const contractsSlice = createSlice({
         ) {
           state.dirty = false;
           state.activeContract = action.payload;
+        } else if (state.activeContract?.id === action.payload.id) {
+          // Edited while saving: keep the edits, on top of the saved revision.
+          state.activeContract.revision = action.payload.revision;
         }
         state.contracts = state.contracts.map((c) =>
           c.id === action.payload.id ? action.payload : c,
@@ -631,6 +654,8 @@ const contractsSlice = createSlice({
 export const {
   setContractFilters,
   setActiveRecordId,
+  remoteContractApplied,
+  localEditsShared,
   patchActiveContractMeta,
   updateRecordInActiveContract,
   addRecordToActiveContract,

@@ -37,6 +37,8 @@ ALLOWED_HOSTS = ["spec-genius.local", "127.0.0.1", "localhost"]
 # Application definition
 
 INSTALLED_APPS = [
+    # first, so that runserver serves websockets too
+    "daphne",
     "accounts",
     "contracts",
     # django
@@ -47,6 +49,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # 3rd party
+    "channels",
     "corsheaders",
     "rest_framework",
     "rules.apps.AutodiscoverRulesConfig",
@@ -118,6 +121,23 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "core.wsgi.application"
+ASGI_APPLICATION = "core.asgi.application"
+
+# Carries live edits between processes. In memory only works with one process,
+# so production needs Redis.
+CHANNEL_REDIS_URL = env(
+    "CHANNEL_REDIS_URL", default="" if DEBUG else "redis://localhost:6379/1"
+)
+CHANNEL_LAYERS = {
+    "default": (
+        {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [CHANNEL_REDIS_URL]},
+        }
+        if CHANNEL_REDIS_URL
+        else {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+    )
+}
 
 
 # Database
@@ -188,6 +208,27 @@ HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": "/auth/verify-email/{key}",
     "account_reset_password_from_key": "/auth/reset-password/{key}",
 }
+
+# Client review invites. The console backend prints emails, codes included.
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    default=(
+        "django.core.mail.backends.console.EmailBackend"
+        if DEBUG
+        else "django.core.mail.backends.smtp.EmailBackend"
+    ),
+)
+EMAIL_HOST = env("EMAIL_HOST", default="localhost")
+EMAIL_PORT = env.int("EMAIL_PORT", default=25)
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="no-reply@spec-genius.local")
+# Where the invite links point: the address of the web app.
+PORTAL_BASE_URL = env(
+    "PORTAL_BASE_URL",
+    default=FRONTEND_ORIGINS[0] if FRONTEND_ORIGINS else "http://localhost:1234",
+).rstrip("/")
 
 # Background jobs (large file tests). Run a worker with:
 #   celery -A core worker -B -l info

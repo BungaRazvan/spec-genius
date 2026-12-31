@@ -4,6 +4,8 @@ import { useAppSelector } from "@/lib/hooks";
 import { selectWorkspaceOptions } from "@/store/auth/selectors";
 import type { ContractField } from "@/types/contract";
 
+import { useIsClientEditing } from "./ClientEditingContext";
+
 interface HandlingSectionProps {
   field: ContractField;
   canEdit: boolean;
@@ -13,6 +15,7 @@ interface HandlingSectionProps {
 export const HandlingSection = (props: HandlingSectionProps) => {
   const { field, canEdit, onUpdateField } = props;
   const options = useAppSelector(selectWorkspaceOptions);
+  const isClient = useIsClientEditing();
 
   return (
     <section aria-labelledby="inspector-handling-heading" className="mb-5">
@@ -22,6 +25,7 @@ export const HandlingSection = (props: HandlingSectionProps) => {
       >
         Data handling
       </h4>
+      {!isClient && (
       <label className="block text-xs font-semibold text-slate-700">
         Sensitivity
         <select
@@ -42,6 +46,7 @@ export const HandlingSection = (props: HandlingSectionProps) => {
           ))}
         </select>
       </label>
+      )}
       <label className="mt-3 block text-xs font-semibold text-slate-700">
         Example value
         <input
@@ -60,6 +65,7 @@ export const HandlingSection = (props: HandlingSectionProps) => {
               },
             })
           }
+          data-collab={`${field.id}:sample_config:inspector`}
           aria-label={`Example value for ${field.name}`}
           className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs font-normal"
         />

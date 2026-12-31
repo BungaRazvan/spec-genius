@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../lib/hooks";
 import { createWorkspace } from "../store/auth/ducks";
 import {
@@ -63,6 +64,12 @@ export const WorkspaceSetup: React.FC = () => {
           {isCreating ? "Creating..." : "Create workspace"}
         </button>
       </form>
+      <p className="mt-4 text-sm text-slate-600">
+        Invited to review a client contract?{" "}
+        <Link to="/portal" className="font-semibold text-indigo-700">
+          See what is shared with you
+        </Link>
+      </p>
     </section>
   );
 };
