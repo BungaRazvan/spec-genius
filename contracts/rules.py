@@ -1,6 +1,8 @@
 # contracts/rules.py
 import rules
 
+from accounts.features import has_feature
+from accounts.models.tenant import PERMISSION_DEFAULT_ROLES
 from accounts.rules import (
     can_edit_in_tenant,
     has_tenant,
@@ -79,6 +81,34 @@ def can_view_diff(user, contract):
 
 
 rules.add_perm("contracts.view_diff", can_view_diff)
+
+
+def _contract_feature(codename: str, feature: str):
+    """Contract access, plus the workspace's feature flag, plus the role permission."""
+
+    @rules.predicate(name=codename)
+    def _predicate(user, contract):
+        if not can_view_contract(user, contract):
+            return False
+
+        if not has_feature(contract.tenant, feature):
+            return False
+
+        return _get_membership(user, contract.tenant).has_permission(
+            codename, default_roles=PERMISSION_DEFAULT_ROLES[codename]
+        )
+
+    return _predicate
+
+
+rules.add_perm(
+    "contracts.generate_sample",
+    _contract_feature("contracts.generate_sample", "sample_generation"),
+)
+rules.add_perm(
+    "contracts.validate_file",
+    _contract_feature("contracts.validate_file", "file_validation"),
+)
 
 # Tenant-level permissions (pass request.tenant as obj)
 rules.add_perm("contracts.list_parties", has_tenant)

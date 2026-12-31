@@ -4,12 +4,13 @@
     "lib": ["dom", "dom.iterable", "esnext"],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"],
+      "@/*": ["./src/*"],
       "@/lib/*": ["./src/lib/*"],
       "ui/*": ["./components/ui/*"],
       "components/*": ["./src/components/*"],
       "lib/*": ["./src/lib/*"],
-      "pages/*": ["./src/pages/*"]
+      "pages/*": ["./src/pages/*"],
+      "cn": ["./src/lib/utils"]
     },
     "allowJs": true,
     "skipLibCheck": true,

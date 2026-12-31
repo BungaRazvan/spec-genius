@@ -5,7 +5,7 @@ import {
   getContractStatusClass,
   getContractStatusLabel,
 } from "../ContractStatusBadge";
-import { ContractStatus } from "@/src/types/contract";
+import { ContractStatus } from "@/types/contract";
 
 interface ContractVersionHistoryTimelineProps {
   contract: {

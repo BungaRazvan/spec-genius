@@ -1,24 +1,21 @@
 import React, { useState } from "react";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useAppDispatch, useAppSelector } from "../lib/hooks";
+import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectActiveTenant,
   selectCanEditInTenant,
-} from "../store/auth/selectors";
+} from "@/store/auth/selectors";
 import {
   selectContracts,
   selectContractsError,
   selectParties,
-} from "../store/contracts/selectors";
-import { WorkspaceSetup } from "../components/WorkspaceSetup";
-import { AddPartyModal } from "../components/parties/AddPartyModal";
-import type { CreatePartyPayload } from "../components/parties/AddPartyModal";
-import { PartyDirectoryTable } from "../components/parties/PartyDirectoryTable";
-import {
-  createParty,
-  updateParty,
-} from "../store/contracts/ducks";
+} from "@/store/contracts/selectors";
+import { WorkspaceSetup } from "@/components/WorkspaceSetup";
+import { AddPartyModal } from "@/components/parties/AddPartyModal";
+import type { CreatePartyPayload } from "@/components/parties/AddPartyModal";
+import { PartyDirectoryTable } from "@/components/parties/PartyDirectoryTable";
+import { createParty, updateParty } from "@/store/contracts/thunks";
 
 export const PartiesPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -34,6 +31,7 @@ export const PartiesPage: React.FC = () => {
 
   const handleAdd = async (party: CreatePartyPayload) => {
     setIsCreating(true);
+
     try {
       const result = await dispatch(createParty(party));
       if (createParty.fulfilled.match(result)) setShowAddParty(false);

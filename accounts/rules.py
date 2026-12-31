@@ -59,7 +59,22 @@ def is_team_member(user, team):
     return team.members.filter(membership__user=user).exists()
 
 
+@rules.predicate
+def has_ai_provider_access(user, tenant):
+    membership = _get_membership(user, tenant)
+    if not membership:
+        return False
+
+    return membership.has_permission(
+        "accounts.manage_ai_providers", default_roles=ADMIN_ROLES
+    )
+
+
 rules.add_perm("accounts.view_tenant", has_tenant)
+rules.add_perm(
+    "accounts.manage_ai_providers",
+    feature_enabled("ai_providers") & has_ai_provider_access,
+)
 rules.add_perm("accounts.update_tenant_settings", has_tenant & is_tenant_admin)
 rules.add_perm("accounts.manage_members", has_tenant & is_tenant_admin)
 rules.add_perm(

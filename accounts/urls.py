@@ -9,6 +9,8 @@ from .views import (
     TenantMemberListCreateView,
     UpgradeToEnterpriseView,
     CreateWorkspaceView,
+    AIProviderDetailView,
+    AIProviderListView,
 )
 
 router = DefaultRouter()
@@ -24,6 +26,16 @@ urlpatterns = [
         "tenant/upgrade-enterprise/",
         UpgradeToEnterpriseView.as_view(),
         name="tenant-upgrade-enterprise",
+    ),
+    path(
+        "tenant/ai-providers/",
+        AIProviderListView.as_view(),
+        name="tenant-ai-providers",
+    ),
+    path(
+        "tenant/ai-providers/<str:kind>/",
+        AIProviderDetailView.as_view(),
+        name="tenant-ai-provider",
     ),
     path(
         "tenant/members/",

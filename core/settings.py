@@ -127,6 +127,7 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
+        "OPTIONS": {"timeout": 20},
     }
 }
 
@@ -186,4 +187,43 @@ ACCOUNT_ADAPTER = "accounts.adapters.SpecGeniusAccountAdapter"
 HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": "/auth/verify-email/{key}",
     "account_reset_password_from_key": "/auth/reset-password/{key}",
+}
+
+# Background jobs (large file tests). Run a worker with:
+#   celery -A core worker -B -l info
+# Encrypts stored provider keys. Without it SECRET_KEY is used, so set it in
+# production: changing whichever is in use makes stored keys unreadable.
+FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY", default="")
+# The local model server. A server setting on purpose: workspaces must not be
+# able to make the backend call an address of their choosing.
+OLLAMA_BASE_URL = env(
+    "OLLAMA_BASE_URL", default="http://localhost:11434/v1" if DEBUG else ""
+)
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_SOFT_TIME_LIMIT = 2 * 60 * 60
+CELERY_TASK_TIME_LIMIT = CELERY_TASK_SOFT_TIME_LIMIT + 60
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# Fail quickly when Redis is down instead of hanging the request.
+CELERY_TASK_PUBLISH_RETRY_POLICY = {"max_retries": 1}
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 3}
+CELERY_BEAT_SCHEDULE = {
+    "clean-up-validation-jobs": {
+        "task": "contracts.tasks.clean_up_validation_jobs",
+        "schedule": timedelta(hours=1),
+    },
+}
+
+# Files waiting to be tested. Private: never served. Point this at S3 on AWS.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+    "validation_uploads": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": BASE_DIR / "private_uploads"},
+    },
 }

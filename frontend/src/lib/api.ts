@@ -53,21 +53,14 @@ interface RequestOptions extends Omit<RequestInit, "body"> {
   skipTenantHeader?: boolean;
 }
 
-const pendingGetRequests = new Map<string, Promise<unknown>>();
-
-export async function apiFetch<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T | null> {
+// Session token, workspace and CSRF headers for every request to the API.
+function buildHeaders(options: RequestOptions, method: string): Headers {
   const {
     body = null,
     tenantSlug,
     skipTenantHeader,
     headers: customHeaders,
-    ...rest
   } = options;
-
-  const method = (rest.method ?? "GET").toUpperCase();
   const headers = new Headers(customHeaders);
 
   const sessionToken = getSessionToken();
@@ -104,6 +97,27 @@ export async function apiFetch<T>(
       headers.set("X-CSRFToken", csrfToken);
     }
   }
+
+  return headers;
+}
+
+const pendingGetRequests = new Map<string, Promise<unknown>>();
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T | null> {
+  const {
+    body = null,
+    tenantSlug: _tenantSlug,
+    skipTenantHeader: _skipTenantHeader,
+    headers: _headers,
+    ...rest
+  } = options;
+
+  const method = (rest.method ?? "GET").toUpperCase();
+  const headers = buildHeaders(options, method);
+  const isFormData = "FormData" in globalThis && body instanceof FormData;
 
   const requestHeaders: [string, string][] = [];
   headers.forEach((value, name) => requestHeaders.push([name, value]));
@@ -181,4 +195,38 @@ export async function apiFetchRequired<T>(
     throw new Error("Expected a response body from the server.");
   }
   return payload;
+}
+
+export interface Download {
+  blob: Blob;
+  filename: string | null;
+  headers: Headers;
+}
+
+/** Fetch a file. `apiFetch` reads bodies as text or JSON, which breaks binaries. */
+export async function apiDownload(
+  path: string,
+  method: "GET" | "POST" = "GET",
+): Promise<Download> {
+  const response = await fetch(path, {
+    method,
+    credentials: "include",
+    headers: buildHeaders({}, method),
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    const message =
+      data?.detail ?? `Request failed with status ${response.status}`;
+
+    throw new ApiError(String(message), response.status, data);
+  }
+
+  const disposition = response.headers.get("content-disposition") ?? "";
+
+  return {
+    blob: await response.blob(),
+    filename: disposition.match(/filename="?([^";]+)"?/i)?.[1] ?? null,
+    headers: response.headers,
+  };
 }

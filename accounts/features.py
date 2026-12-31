@@ -8,6 +8,9 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "sso_branding": False,
         "version_diffs": False,
         "demo_sandbox": False,
+        "sample_generation": True,
+        "file_validation": True,
+        "ai_providers": False,
     },
     Tenant.AccountType.ENTERPRISE: {
         "teams": True,
@@ -15,6 +18,9 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "sso_branding": True,
         "version_diffs": True,
         "demo_sandbox": False,
+        "sample_generation": True,
+        "file_validation": True,
+        "ai_providers": True,
     },
     Tenant.AccountType.DEMO: {
         "teams": True,
@@ -22,6 +28,9 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "sso_branding": False,
         "version_diffs": True,
         "demo_sandbox": True,
+        "sample_generation": True,
+        "file_validation": True,
+        "ai_providers": True,
     },
 }
 

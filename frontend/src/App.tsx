@@ -11,6 +11,7 @@ import { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
 import { fetchMe } from "./store/auth/ducks";
 import {
   selectAuthStatus,
+  selectCanManageAiProviders,
   selectCanManageTenantSettings,
   selectSupportsSsoAndBranding,
 } from "./store/auth/selectors";
@@ -37,11 +38,10 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 
 const EnterpriseSettingsRoute: React.FC = () => {
   const canManageSettings = useAppSelector(selectCanManageTenantSettings);
-  const supportsSsoAndBranding = useAppSelector(
-    selectSupportsSsoAndBranding,
-  );
+  const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
+  const canManageAi = useAppSelector(selectCanManageAiProviders);
 
-  if (!supportsSsoAndBranding || !canManageSettings) {
+  if (!canManageAi && !(supportsSsoAndBranding && canManageSettings)) {
     return <Navigate to="/contracts" replace />;
   }
 
@@ -67,10 +67,7 @@ export const App: React.FC = () => {
         }
       >
         <Route path="/contracts" element={<Dashboard />} />
-        <Route
-          path="/contracts/:id"
-          element={<SpecificationDocument />}
-        />
+        <Route path="/contracts/:id" element={<SpecificationDocument />} />
         <Route path="/parties" element={<PartiesPage />} />
         <Route path="/settings" element={<EnterpriseSettingsRoute />} />
       </Route>

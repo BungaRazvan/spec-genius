@@ -4,8 +4,7 @@ export type TenantRole = "owner" | "admin" | "editor" | "viewer";
 export type TeamRole = "lead" | "member";
 
 export interface SelectOption {
-  value: string;
-  label: string;
+  [key: string]: string | number;
 }
 
 export interface WorkspaceOptions {
@@ -43,6 +42,8 @@ export interface Tenant {
   supports_teams: boolean;
   supports_sso_and_branding: boolean;
   features: Record<string, boolean>;
+  // Largest file this workspace can test.
+  max_upload_bytes?: number;
 }
 
 export interface TenantMembership {

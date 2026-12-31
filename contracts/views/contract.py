@@ -1,20 +1,27 @@
+import json
+import logging
 from typing import Optional
 
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from accounts.models import TeamMembership
+from accounts.features import has_feature
+from accounts.models import AIProvider, TeamMembership
+from contracts.services.ai.providers import AIError, is_available
+from contracts.services.ai.values import AIValueSource
 from contracts.models import (
     Contract,
     ContractField,
     ContractRecord,
     ContractSchedule,
+    ValidationJob,
 )
 from contracts.serializers import (
     ContractDetailSerializer,
@@ -22,6 +29,21 @@ from contracts.serializers import (
 )
 
 from contracts.services.versioning import _build_contract_diff
+from contracts.services.file_generation.service import FileGenerationService
+from contracts.services.file_layout import LayoutError, build_file_layout
+from contracts.serializers.validation_job import ValidationJobSerializer
+from contracts.services.file_validation import jobs
+from contracts.services.file_validation.limits import (
+    BACKGROUND_OVER_BYTES,
+    MB,
+    max_rows,
+    max_upload_bytes,
+)
+from contracts.services.file_validation.service import validate_file
+from contracts.tasks import run_validation
+
+MAX_SAMPLE_ROWS = 1000
+logger = logging.getLogger(__name__)
 
 
 class ContractViewSet(viewsets.ModelViewSet):
@@ -378,3 +400,210 @@ class ContractViewSet(viewsets.ModelViewSet):
             )
 
         return Response(_build_contract_diff(base, target))
+
+    def _file_contract(self, permission: str, message: str) -> Contract:
+        self._require_tenant()
+        # Other workspaces and teams are not in the queryset, so they get a 404.
+        contract = self.get_object()
+
+        if not self.request.user.has_perm(permission, contract):
+            raise PermissionDenied(message)
+
+        return contract
+
+    @action(detail=True, methods=["get", "post"], url_path="sample")
+    def sample(self, request, *args, **kwargs):
+        contract = self._file_contract(
+            "contracts.generate_sample",
+            "You do not have permission to generate samples for this contract.",
+        )
+        params = request.query_params
+
+        try:
+            row_count = int(params.get("rows", 10))
+            seed = int(params["seed"]) if params.get("seed") else None
+        except ValueError:
+            raise ValidationError({"detail": "rows and seed must be whole numbers."})
+
+        if not 1 <= row_count <= MAX_SAMPLE_ROWS:
+            raise ValidationError(
+                {"detail": f"rows must be between 1 and {MAX_SAMPLE_ROWS}."}
+            )
+
+        ai_source = None
+
+        if params.get("ai"):
+            # POST only: it spends the workspace's money, so it needs CSRF.
+            if request.method != "POST":
+                raise ValidationError({"detail": "AI generation needs a POST."})
+
+            ai_source = AIValueSource(
+                self._ai_config(contract.tenant, params["ai"]), seed
+            )
+
+        try:
+            generated = FileGenerationService().generate(
+                build_file_layout(contract, params.get("record")),
+                row_count=row_count,
+                include_invalid_row=params.get("include_invalid", "").lower() == "true",
+                seed=seed,
+                ai_source=ai_source,
+            )
+        except AIError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+        except LayoutError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        response = HttpResponse(generated.content, content_type=generated.content_type)
+        response["Content-Disposition"] = f'attachment; filename="{generated.filename}"'
+        response["X-Content-Type-Options"] = "nosniff"
+
+        if generated.warnings:
+            # json.dumps keeps the header ASCII.
+            response["X-Sample-Warnings"] = json.dumps(generated.warnings[:10])
+
+        return response
+
+    def _ai_config(self, tenant, kind):
+        if not has_feature(tenant, "ai_providers"):
+            raise PermissionDenied("Your plan does not include AI providers.")
+
+        config = AIProvider.objects.filter(tenant=tenant, kind=kind).first()
+
+        if not config or not is_available(kind):
+            raise ValidationError({"detail": "That AI provider is not set up."})
+
+        return config
+
+    @action(detail=True, methods=["get"], url_path="sample-options")
+    def sample_options(self, request, *args, **kwargs):
+        contract = self._file_contract(
+            "contracts.generate_sample",
+            "You do not have permission to generate samples for this contract.",
+        )
+        configs = []
+
+        if has_feature(contract.tenant, "ai_providers"):
+            configs = AIProvider.objects.filter(tenant=contract.tenant)
+
+        return Response(
+            {
+                "ai_providers": [
+                    {
+                        "kind": config.kind,
+                        "label": config.get_kind_display(),
+                        "model": config.model,
+                    }
+                    for config in configs
+                    if is_available(config.kind)
+                ]
+            }
+        )
+
+    @action(detail=True, methods=["post"], url_path="validate-file")
+    def validate_upload(self, request, *args, **kwargs):
+        contract = self._file_contract(
+            "contracts.validate_file",
+            "You do not have permission to test files for this contract.",
+        )
+        upload = request.FILES.get("file")
+        filename = upload.name if upload else str(request.data.get("filename") or "")
+
+        if not upload and not filename.strip():
+            raise ValidationError({"detail": "Send a file, or a filename to check."})
+
+        limit = max_upload_bytes(contract.tenant)
+
+        if upload and upload.size > limit:
+            raise ValidationError(
+                {"detail": f"Your workspace can test files up to {limit // MB} MB."}
+            )
+
+        try:
+            layout = build_file_layout(contract, request.data.get("record"))
+        except LayoutError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if upload and upload.size > BACKGROUND_OVER_BYTES:
+            return self._start_job(contract, upload, request.data.get("record"))
+
+        return Response(
+            validate_file(
+                layout,
+                filename,
+                upload.file if upload else None,
+                max_rows=max_rows(contract.tenant),
+            )
+        )
+
+    def _start_job(self, contract, upload, record_id):
+        try:
+            job = jobs.create_job(
+                contract, self.request.user, upload, str(record_id or "")
+            )
+        except jobs.TooManyJobs as exc:
+            return Response(
+                {"detail": str(exc)}, status=status.HTTP_429_TOO_MANY_REQUESTS
+            )
+
+        try:
+            run_validation.delay(str(job.id))
+        except Exception:  # the queue is unreachable
+            logger.exception("Could not queue validation job %s", job.id)
+            jobs.finish(job.id, ValidationJob.Status.FAILED, error="Queue unavailable.")
+            return Response(
+                {"detail": "Large files cannot be tested right now. Try again later."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        job.refresh_from_db()
+
+        return Response(
+            {"job": ValidationJobSerializer(job).data},
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+    def _jobs_for_contract(self):
+        contract = self._file_contract(
+            "contracts.validate_file",
+            "You do not have permission to test files for this contract.",
+        )
+
+        return ValidationJob.objects.filter(
+            tenant_id=contract.tenant_id, contract=contract
+        )
+
+    def _job(self, job_id):
+        job = self._jobs_for_contract().filter(pk=job_id).first()
+
+        if not job:
+            raise NotFound("No such test.")
+
+        return job
+
+    @action(detail=True, methods=["get"], url_path="validation-jobs")
+    def validation_jobs(self, request, *args, **kwargs):
+        """The caller's latest test, so the screen can pick it up again."""
+        job = self._jobs_for_contract().filter(created_by=request.user).first()
+
+        return Response({"job": ValidationJobSerializer(job).data if job else None})
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path=r"validation-jobs/(?P<job_id>[0-9a-f-]{36})",
+    )
+    def validation_job(self, request, job_id=None, *args, **kwargs):
+        return Response({"job": ValidationJobSerializer(self._job(job_id)).data})
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path=r"validation-jobs/(?P<job_id>[0-9a-f-]{36})/cancel",
+    )
+    def cancel_validation_job(self, request, job_id=None, *args, **kwargs):
+        job = self._job(job_id)
+        jobs.finish(job.id, ValidationJob.Status.CANCELLED)
+        job.refresh_from_db()
+
+        return Response({"job": ValidationJobSerializer(job).data})
