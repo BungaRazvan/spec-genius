@@ -48,7 +48,7 @@ def _padded(rows, has_header: bool, expected: int):
         yield number, values
 
 
-def _check_size(stream) -> None:
+def check_size(stream) -> None:
     size = stream.seek(0, 2)
     stream.seek(0)
     limit = min(MAX_UNCOMPRESSED_BYTES, max(MIN_UNCOMPRESSED_BYTES, size * 20))
@@ -65,7 +65,7 @@ def _check_size(stream) -> None:
 
 def validate_xlsx(stream, layout: FileLayout, report: Report) -> None:
     try:
-        _check_size(stream)
+        check_size(stream)
         workbook = load_workbook(stream, read_only=True, data_only=True)
     except UnreadableFile:
         raise

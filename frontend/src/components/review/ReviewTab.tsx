@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 
 import { apiFetch, apiFetchRequired } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
+import { track } from "@/lib/telemetry/analytics";
 import { extractError } from "@/lib/utils";
 import {
   selectCanEditContract,
@@ -90,6 +91,7 @@ export const ReviewTab = ({
         `${base}/review/invites/`,
         { method: "POST", body: { email, name } },
       );
+      track("review_invite_sent");
       setLink(response.link ?? "");
       setEmail("");
       setName("");
@@ -110,6 +112,7 @@ export const ReviewTab = ({
   const publishAnyway = () =>
     run(async () => {
       await post("publish/", { override_reason: reason });
+      track("contract_published");
       await dispatch(fetchContractById(contract.id));
     });
 
@@ -294,11 +297,12 @@ export const ReviewTab = ({
                   disabled={busy || isDirty}
                   className={PRIMARY}
                   onClick={() =>
-                    run(() =>
-                      post("review/approval/", {
+                    run(async () => {
+                      await post("review/approval/", {
                         content_hash: review.content_hash,
-                      }),
-                    )
+                      });
+                      track("review_approved");
+                    })
                   }
                 >
                   Approve for the team

@@ -3,6 +3,7 @@ import {
   Contract,
   ContractFilters,
   ContractListItem,
+  ImportPreview,
   Party,
 } from "@/types/contract";
 import { createAsyncThunk } from "@reduxjs/toolkit";
@@ -117,6 +118,28 @@ export const createContract = createAsyncThunk<
     return rejectWithValue(extractError(err));
   }
 });
+
+export const previewImport = createAsyncThunk<
+  ImportPreview,
+  { file: File; hasHeader: boolean },
+  { rejectValue: string }
+>(
+  "contracts/previewImport",
+  async ({ file, hasHeader }, { rejectWithValue }) => {
+    const body = new FormData();
+    body.set("file", file);
+    body.set("has_header", String(hasHeader));
+
+    try {
+      return await apiFetchRequired<ImportPreview>(
+        "/api/contracts/import-preview/",
+        { method: "POST", body },
+      );
+    } catch (err) {
+      return rejectWithValue(extractError(err));
+    }
+  },
+);
 
 export const saveContractTree = createAsyncThunk<
   Contract,

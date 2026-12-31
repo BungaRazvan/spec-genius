@@ -113,7 +113,7 @@ export const ClientFileTest = ({
       </div>
 
       <FileDropzone
-        extension={FILE_EXTENSIONS[contract.format]}
+        extensions={[FILE_EXTENSIONS[contract.format]]}
         disabled={busy}
         maxBytes={MAX_BYTES}
         onFile={test}

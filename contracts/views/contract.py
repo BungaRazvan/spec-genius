@@ -30,6 +30,7 @@ from contracts.serializers import (
 
 from contracts.services.versioning import _build_contract_diff, duplicate_contract
 from contracts.services.file_generation.service import FileGenerationService
+from contracts.services.file_import import ImportFileError, analyse_file
 from contracts.collab import sync
 from contracts.services.publishing import check_publish, is_signed_off
 from contracts.services.revisions import check_revision
@@ -248,6 +249,38 @@ class ContractViewSet(viewsets.ModelViewSet):
             version_family=version_family,
             created_by=request.user,
         )
+
+    @action(detail=False, methods=["post"], url_path="import-preview")
+    def import_preview(self, request):
+        """Read a sample file and suggest a contract. Nothing is saved."""
+        tenant = self._require_tenant()
+
+        if not request.user.has_perm("contracts.create_contract", tenant):
+            raise PermissionDenied("You do not have permission to create contracts.")
+
+        upload = request.FILES.get("file")
+
+        if not upload:
+            raise ValidationError({"detail": "Choose a file to import."})
+
+        # Read while the request waits, so large files are not accepted.
+        limit = min(max_upload_bytes(tenant), BACKGROUND_OVER_BYTES)
+
+        if upload.size > limit:
+            raise ValidationError(
+                {"detail": f"A sample file can be up to {limit // MB} MB."}
+            )
+
+        try:
+            result = analyse_file(
+                upload.name,
+                upload.file,
+                has_header=request.data.get("has_header") != "false",
+            )
+        except ImportFileError as exc:
+            raise ValidationError({"detail": str(exc)})
+
+        return Response(result)
 
     @action(detail=True, methods=["post"])
     @transaction.atomic

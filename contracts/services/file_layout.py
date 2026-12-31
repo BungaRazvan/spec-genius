@@ -106,11 +106,15 @@ def _column(contract_field, file_format: str) -> Column:
     )
 
 
-def _check_paths(columns: List[Column]) -> None:
+def _check_paths(columns: List[Column], file_format: str) -> None:
     paths = [column.path for column in columns]
 
-    if any(not all(path.split(".")) for path in paths):
-        raise LayoutError("Every field needs a name without empty path segments.")
+    # Only JSON reads dots as nesting; "Amt." is a fine column header.
+    if file_format == "json":
+        if any(not all(path.split(".")) for path in paths):
+            raise LayoutError("Every field needs a name without empty path segments.")
+    elif not all(paths):
+        raise LayoutError("Every field needs a name.")
 
     if len(set(paths)) != len(paths):
         raise LayoutError("Field names must be unique within a record.")
@@ -126,7 +130,7 @@ def _layout(record, file_format: str) -> Layout:
     if len(columns) > MAX_COLUMNS:
         raise LayoutError(f"A record can have at most {MAX_COLUMNS} fields.")
 
-    _check_paths(columns)
+    _check_paths(columns, file_format)
 
     delimiter = settings.get("delimiter") or ("\t" if file_format == "txt" else ",")
     quote = settings.get("quote") or '"'

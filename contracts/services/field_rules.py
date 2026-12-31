@@ -50,7 +50,7 @@ def to_strftime(declared: str) -> str:
     return _DATE_TOKEN_RE.sub(lambda match: _DATE_TOKENS[match[0]][0], declared)
 
 
-def _parses_as_date(text: str, declared: Optional[str]) -> bool:
+def parses_as_date(text: str, declared: Optional[str]) -> bool:
     try:
         if declared is None:
             if "T" not in text and " " not in text:
@@ -128,7 +128,7 @@ def _check_type(column: Column, value: Any, source: str) -> Optional[str]:
 
         declared = date_format(column)
 
-        if not isinstance(value, str) or not _parses_as_date(value, declared):
+        if not isinstance(value, str) or not parses_as_date(value, declared):
             return f"must be a date in the format {declared or 'ISO 8601'}"
 
         return None

@@ -162,3 +162,15 @@ export interface ContractFilters {
   party?: string;
   team?: string;
 }
+
+// What the server worked out from a sample file; nothing is saved yet.
+export interface ImportPreview {
+  format: ContractFormat;
+  encoding: string;
+  format_config: Record<string, unknown>;
+  records: (Omit<ContractRecord, "id" | "fields"> & {
+    fields: Omit<ContractField, "id">[];
+  })[];
+  rows_read: number;
+  warnings: string[];
+}
