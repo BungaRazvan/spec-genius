@@ -25,6 +25,7 @@ export const FilenamePatternPanel = ({
           type="text"
           disabled={!canEdit}
           placeholder="{party_code}_{YYYYMMDD}.{ext}"
+          data-collab="meta:filename_pattern"
           value={contract.filename_pattern}
           onChange={(event) =>
             dispatch(

@@ -6,6 +6,7 @@ from contracts.views import (
     ContractViewSet,
     PartyViewSet,
 )
+from contracts.views import collab, review
 
 router = DefaultRouter()
 router.register("parties", PartyViewSet, basename="party")
@@ -17,5 +18,17 @@ urlpatterns = [
         ContractFieldDiscussionView.as_view(),
         name="contract-field-discussion",
     ),
+    path("<uuid:pk>/review/", review.ReviewView.as_view()),
+    path("<uuid:pk>/review/invites/", review.ReviewInviteView.as_view()),
+    path(
+        "<uuid:pk>/review/participants/<uuid:participant_id>/",
+        review.ReviewParticipantView.as_view(),
+    ),
+    path("<uuid:pk>/review/decisions/", review.ReviewDecisionView.as_view()),
+    path("<uuid:pk>/review/approval/", review.ReviewApprovalView.as_view()),
+    path("<uuid:pk>/collab-ticket/", collab.CollabTicketView.as_view()),
+    path("<uuid:pk>/live-session/", collab.LiveSessionView.as_view()),
+    path("<uuid:pk>/live-session/revert/", collab.LiveRevertView.as_view()),
+    path("<uuid:pk>/comments/", review.ContractCommentView.as_view()),
     path("", include(router.urls)),
 ]

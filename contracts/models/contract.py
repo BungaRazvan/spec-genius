@@ -41,6 +41,12 @@ class Contract(models.Model):
         "utf-16",
     ]
 
+    class Kind(models.TextChoices):
+        STANDARD = "standard", "Contract"
+        # Frozen starting point and editable copy of a client's version.
+        BASE = "base", "Proposal base"
+        PROPOSAL = "proposal", "Client proposal"
+
     class Direction(models.TextChoices):
         INGEST = "ingest", "Ingest"
         EXPORT = "export", "Export"
@@ -73,6 +79,10 @@ class Contract(models.Model):
         null=True,
         blank=True,
         related_name="child_versions",
+    )
+
+    kind = models.CharField(
+        max_length=20, choices=Kind.choices, default=Kind.STANDARD, editable=False
     )
 
     tenant = models.ForeignKey(
@@ -140,6 +150,8 @@ class Contract(models.Model):
         related_name="updated_contracts",
     )
     updated_at = models.DateTimeField(auto_now=True)
+    # Goes up with every content save, so a stale copy cannot overwrite a newer one.
+    revision = models.PositiveIntegerField(default=0, editable=False)
 
     def clean(self):
         if self.encoding:

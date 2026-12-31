@@ -6,6 +6,9 @@ import Landing from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { PartiesPage } from "./pages/PartiesPage";
+import { PortalHome } from "./pages/PortalHome";
+import { PortalReview } from "./pages/PortalReview";
+import { ReviewEntry } from "./pages/ReviewEntry";
 import { SpecificationDocument } from "./pages/SpecificationDocument";
 import { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
 import { fetchMe } from "./store/auth/ducks";
@@ -59,6 +62,10 @@ export const App: React.FC = () => {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      {/* Clients, who may have no workspace or account. */}
+      <Route path="/review" element={<ReviewEntry />} />
+      <Route path="/portal" element={<PortalHome />} />
+      <Route path="/portal/:id" element={<PortalReview />} />
       <Route
         element={
           <ProtectedRoute>

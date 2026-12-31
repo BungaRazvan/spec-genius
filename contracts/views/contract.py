@@ -28,8 +28,12 @@ from contracts.serializers import (
     ContractListSerializer,
 )
 
-from contracts.services.versioning import _build_contract_diff
+from contracts.services.versioning import _build_contract_diff, duplicate_contract
 from contracts.services.file_generation.service import FileGenerationService
+from contracts.collab import sync
+from contracts.services.publishing import check_publish, is_signed_off
+from contracts.services.revisions import check_revision
+from contracts.services.snapshots import content_hash
 from contracts.services.file_layout import LayoutError, build_file_layout
 from contracts.serializers.validation_job import ValidationJobSerializer
 from contracts.services.file_validation import jobs
@@ -76,7 +80,9 @@ class ContractViewSet(viewsets.ModelViewSet):
         if not user.has_perm("contracts.list_contracts", tenant):
             raise PermissionDenied("You do not have access to this workspace.")
 
-        qs = Contract.objects.filter(tenant=tenant).select_related("party", "team")
+        qs = Contract.objects.filter(
+            tenant=tenant, kind=Contract.Kind.STANDARD
+        ).select_related("party", "team")
 
         # Team visibility: admins/owners see all; regular members see unassigned + their teams
         if tenant.supports_teams and not user.has_perm(
@@ -137,6 +143,15 @@ class ContractViewSet(viewsets.ModelViewSet):
             ),
         )
 
+    def get_object(self):
+        contract = super().get_object()
+
+        # Edits still only in the shared document belong to what is read here.
+        if sync.write_back(contract.pk):
+            contract = super().get_object()
+
+        return contract
+
     def retrieve(self, request, *args, **kwargs):
         contract = self.get_object()
 
@@ -160,6 +175,10 @@ class ContractViewSet(viewsets.ModelViewSet):
         if not self.request.user.has_perm("contracts.edit_contract", contract):
             raise PermissionDenied("You do not have permission to edit this contract.")
 
+        check_revision(contract, self.request.data.get("revision"))
+        was_active = contract.status == Contract.Status.ACTIVE
+        signed_hash = content_hash(contract) if is_signed_off(contract) else None
+
         if (
             serializer.validated_data.get("status", contract.status)
             == Contract.Status.ACTIVE
@@ -174,7 +193,22 @@ class ContractViewSet(viewsets.ModelViewSet):
                 updated_by=self.request.user,
             )
 
-        serializer.save(updated_by=self.request.user)
+        contract = serializer.save(updated_by=self.request.user)
+
+        # Raising here rolls the whole save back.
+        if signed_hash and content_hash(contract) != signed_hash:
+            raise ValidationError(
+                {"detail": "Both sides signed this version off. Start a new draft."}
+            )
+
+        if contract.status == Contract.Status.ACTIVE and not was_active:
+            check_publish(
+                contract,
+                self.request.user,
+                self.request.data.get("override_reason", ""),
+            )
+
+        sync.rows_changed(contract)
 
     def destroy(self, request, *args, **kwargs):
         """Soft-defunct contracts instead of hard-deleting them."""
@@ -185,8 +219,9 @@ class ContractViewSet(viewsets.ModelViewSet):
             raise PermissionDenied("Only workspace admins can archive contracts.")
 
         contract.is_defunct = True
-        contract.update_by = request.user
+        contract.updated_by = request.user
         contract.save(update_fields=["is_defunct", "updated_at", "updated_by"])
+        sync.rows_changed(contract)
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -206,71 +241,13 @@ class ContractViewSet(viewsets.ModelViewSet):
                 "You do not have permission to create a contract from this version."
             )
 
-        contract_data = dict(
-            tenant=source.tenant,
-            team=source.team,
-            party=source.party,
+        return duplicate_contract(
+            source,
             title=title,
-            description=source.description,
-            domain=source.domain,
-            direction=source.direction,
-            status=Contract.Status.DRAFT,
             version=version,
-            format=source.format,
-            encoding=source.encoding,
-            delivery_method=source.delivery_method,
-            filename_pattern=source.filename_pattern,
-            format_config=dict(source.format_config),
-            delivery_config=dict(source.delivery_config),
+            version_family=version_family,
             created_by=request.user,
         )
-        if version_family is not None:
-            contract_data["version_family"] = version_family
-
-        cloned = Contract.objects.create(**contract_data)
-
-        for schedule in source.schedules.all():
-            ContractSchedule.objects.create(
-                contract=cloned,
-                name=schedule.name,
-                cadence=schedule.cadence,
-                timezone=schedule.timezone,
-                cron_expression=schedule.cron_expression,
-                schedule_config=dict(schedule.schedule_config),
-                is_active=schedule.is_active,
-            )
-
-        for record in source.records.all():
-            cloned_record = ContractRecord.objects.create(
-                contract=cloned,
-                name=record.name,
-                description=record.description,
-                order=record.order,
-                format_settings=dict(record.format_settings),
-                rules=list(record.rules),
-            )
-            ContractField.objects.bulk_create(
-                [
-                    ContractField(
-                        record=cloned_record,
-                        order=field.order,
-                        name=field.name,
-                        target_name=field.target_name,
-                        field_type=field.field_type,
-                        required=field.required,
-                        nullable=field.nullable,
-                        sensitivity=field.sensitivity,
-                        business_note=field.business_note,
-                        technical_note=field.technical_note,
-                        validation_rules=dict(field.validation_rules),
-                        sample_config=dict(field.sample_config),
-                        is_deprecated=field.is_deprecated,
-                    )
-                    for field in record.fields.all()
-                ]
-            )
-
-        return cloned
 
     @action(detail=True, methods=["post"])
     @transaction.atomic
@@ -333,6 +310,7 @@ class ContractViewSet(viewsets.ModelViewSet):
                 "You do not have permission to publish this contract."
             )
 
+        check_publish(contract, request.user, request.data.get("override_reason", ""))
         Contract.objects.filter(
             tenant=contract.tenant,
             version_family=contract.version_family,
@@ -345,6 +323,7 @@ class ContractViewSet(viewsets.ModelViewSet):
 
         contract.status = Contract.Status.ACTIVE
         contract.save(update_fields=["status", "updated_at", "updated_by"])
+        sync.rows_changed(contract)
         serializer = ContractDetailSerializer(
             contract, context=self.get_serializer_context()
         )

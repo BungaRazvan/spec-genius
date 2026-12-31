@@ -11,6 +11,7 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "sample_generation": True,
         "file_validation": True,
         "ai_providers": False,
+        "client_review": True,
     },
     Tenant.AccountType.ENTERPRISE: {
         "teams": True,
@@ -21,6 +22,7 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "sample_generation": True,
         "file_validation": True,
         "ai_providers": True,
+        "client_review": True,
     },
     Tenant.AccountType.DEMO: {
         "teams": True,
@@ -31,6 +33,7 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "sample_generation": True,
         "file_validation": True,
         "ai_providers": True,
+        "client_review": True,
     },
 }
 

@@ -54,6 +54,8 @@ export interface SampleConfig {
 
 export interface ContractField {
   id: string;
+  // The same item across versions; missing until a new one is first saved.
+  lineage_id?: string;
   record?: string;
   order: number;
   name: string;
@@ -83,6 +85,7 @@ export interface RecordRule {
 
 export interface ContractRecord {
   id: string;
+  lineage_id?: string;
   contract?: string;
   name: string;
   description: string;
@@ -123,6 +126,7 @@ export interface Contract {
   delivery_config: Record<string, unknown>;
   filename_pattern: string;
   is_defunct: boolean;
+  revision?: number;
   schedules?: ContractSchedule[];
   records: ContractRecord[];
   created_at: string;

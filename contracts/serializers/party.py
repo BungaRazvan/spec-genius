@@ -1,9 +1,10 @@
 from rest_framework import serializers
-from contracts.models import Party
+from contracts.models import Contract, Party
 
 
 class PartySerializer(serializers.ModelSerializer):
-    contract_count = serializers.IntegerField(source="contracts.count", read_only=True)
+    contract_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Party
         fields = [
@@ -20,6 +21,9 @@ class PartySerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "contract_count", "created_at", "updated_at"]
         extra_kwargs = {"code": {"required": False, "allow_blank": True}}
+
+    def get_contract_count(self, party) -> int:
+        return party.contracts.filter(kind=Contract.Kind.STANDARD).count()
 
     def validate_code(self, value: str) -> str:
         tenant = self.context.get("tenant")

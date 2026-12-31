@@ -45,6 +45,7 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
   return (
     <tr
       ref={setNodeRef}
+      data-collab-row={field.id}
       style={style}
       onClick={onSelect}
       className={`border-b border-slate-100 transition-colors ${
@@ -77,6 +78,7 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
           <input
             type="text"
             disabled={!canEdit}
+            data-collab={`${field.id}:name`}
             value={field.name}
             onChange={(event) => onChange({ name: event.target.value })}
             className="w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-900 focus:border-slate-300 focus:bg-white focus:outline-none"
@@ -149,6 +151,7 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
               },
             })
           }
+          data-collab={`${field.id}:sample_config`}
           placeholder="Example value"
           aria-label={`Example value for ${field.name}`}
           className="w-full rounded border border-slate-200 px-2 py-1.5 text-xs text-slate-700 placeholder:text-slate-400"

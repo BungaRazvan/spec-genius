@@ -99,11 +99,13 @@ class ContractDetailSerializer(serializers.ModelSerializer):
             "schedules",
             "records",
             "is_defunct",
+            "revision",
             "created_at",
             "updated_at",
         ]
         read_only_fields = [
             "id",
+            "revision",
             "version_family",
             "party_detail",
             "created_at",
@@ -247,6 +249,7 @@ class ContractDetailSerializer(serializers.ModelSerializer):
 
         for attr, val in validated_data.items():
             setattr(instance, attr, val)
+        instance.revision += 1
         instance.save()
 
         if schedules_data is not None:

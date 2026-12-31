@@ -22,10 +22,14 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
   const options = useAppSelector(selectWorkspaceOptions);
 
   return (
-    <tr className="border-b border-slate-100 last:border-0">
+    <tr
+      data-collab-row={field.id}
+      className="border-b border-slate-100 last:border-0"
+    >
       <td className="px-3 py-2">
         <input
           disabled={!canEdit}
+          data-collab={`${field.id}:target_name`}
           value={fieldPath(field)}
           onChange={(event) =>
             onUpdateField({

@@ -24,6 +24,7 @@ export const ContractIdentityBar = ({
       <FormInput
         aria-label="Contract title"
         disabled={!canEdit}
+        data-collab="meta:title"
         value={contract.title}
         onChange={(event) =>
           dispatch(patchActiveContractMeta({ title: event.target.value }))

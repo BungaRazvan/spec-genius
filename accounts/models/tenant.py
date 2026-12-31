@@ -132,8 +132,10 @@ class TenantMembership(models.Model):
             "accounts.manage_teams": "teams",
             "accounts.manage_custom_roles": "custom_roles",
             "accounts.manage_sso_branding": "sso_branding",
+            "contracts.view_diff": "version_diffs",
             "contracts.generate_sample": "sample_generation",
             "contracts.validate_file": "file_validation",
+            "contracts.manage_reviews": "client_review",
             "accounts.manage_ai_providers": "ai_providers",
         }
         permissions = {
@@ -162,6 +164,8 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "contracts.view_contract": {"owner", "admin", "editor", "viewer"},
     "contracts.edit_contract": {"owner", "admin", "editor"},
     "contracts.delete_contract": {"owner", "admin"},
+    "contracts.view_diff": {"owner", "admin", "editor", "viewer"},
     "contracts.generate_sample": {"owner", "admin", "editor"},
     "contracts.validate_file": {"owner", "admin", "editor", "viewer"},
+    "contracts.manage_reviews": {"owner", "admin", "editor"},
 }

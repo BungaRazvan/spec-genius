@@ -27,6 +27,7 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
         <span className={LABEL_CLASS}>Name</span>
         <input
           disabled={!canEdit}
+          data-collab={`meta:schedules:${schedule.id}:name`}
           value={schedule.name}
           onChange={(event) => onChange({ name: event.target.value })}
           className={CONTROL_CLASS}
@@ -57,6 +58,7 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
         <span className={LABEL_CLASS}>Timezone</span>
         <input
           disabled={!canEdit}
+          data-collab={`meta:schedules:${schedule.id}:timezone`}
           value={schedule.timezone}
           onChange={(event) => onChange({ timezone: event.target.value })}
           placeholder="UTC"
@@ -70,6 +72,7 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
             <span className={LABEL_CLASS}>Cron expression</span>
             <input
               disabled={!canEdit}
+              data-collab={`meta:schedules:${schedule.id}:cron`}
               value={schedule.cron_expression ?? ""}
               onChange={(event) =>
                 onChange({ cron_expression: event.target.value })

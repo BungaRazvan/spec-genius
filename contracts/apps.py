@@ -7,5 +7,6 @@ class ContractsConfig(AppConfig):
 
     def ready(self):
         import contracts.rules
+        from contracts.collab import signals  # noqa: F401
 
         return super().ready()

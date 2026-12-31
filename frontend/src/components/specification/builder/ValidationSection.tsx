@@ -2,6 +2,8 @@ import React from "react";
 
 import type { ContractField, ValidationRules } from "@/types/contract";
 
+import { useIsLiveClient } from "./ClientEditingContext";
+
 interface ValidationSectionProps {
   field: ContractField;
   canEdit: boolean;
@@ -11,6 +13,7 @@ interface ValidationSectionProps {
 export const ValidationSection = (props: ValidationSectionProps) => {
   const { field, canEdit, onUpdateField } = props;
   const rules = field.validation_rules;
+  const patternsLocked = useIsLiveClient();
 
   const updateRules = (patch: Partial<ValidationRules>) => {
     onUpdateField({
@@ -58,6 +61,7 @@ export const ValidationSection = (props: ValidationSectionProps) => {
           <input
             type="text"
             disabled={!canEdit}
+            data-collab={`${field.id}:validation_rules:format`}
             value={rules.format ?? ""}
             onChange={(event) =>
               updateRules({ format: event.target.value || null })
@@ -79,6 +83,7 @@ export const ValidationSection = (props: ValidationSectionProps) => {
           <input
             type="text"
             disabled={!canEdit}
+            data-collab={`${field.id}:validation_rules:allowed`}
             value={rules.allowed_values?.join(", ") ?? ""}
             onChange={(event) =>
               updateRules({
@@ -98,7 +103,9 @@ export const ValidationSection = (props: ValidationSectionProps) => {
           Pattern
           <input
             type="text"
-            disabled={!canEdit}
+            disabled={!canEdit || patternsLocked}
+            title={patternsLocked ? "Only the team can change patterns" : ""}
+            data-collab={`${field.id}:validation_rules:pattern`}
             value={rules.pattern ?? ""}
             onChange={(event) => updatePattern(event.target.value)}
             placeholder="Optional regular expression"
@@ -115,6 +122,7 @@ export const ValidationSection = (props: ValidationSectionProps) => {
             <input
               type="number"
               disabled={!canEdit}
+              data-collab={`${field.id}:validation_rules:min`}
               value={rules.min ?? ""}
               onChange={(event) => updateNumericRule("min", event.target.value)}
               aria-label={`Minimum value for ${field.name}`}
@@ -126,6 +134,7 @@ export const ValidationSection = (props: ValidationSectionProps) => {
             <input
               type="number"
               disabled={!canEdit}
+              data-collab={`${field.id}:validation_rules:max`}
               value={rules.max ?? ""}
               onChange={(event) => updateNumericRule("max", event.target.value)}
               aria-label={`Maximum value for ${field.name}`}

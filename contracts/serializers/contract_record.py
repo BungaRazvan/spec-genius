@@ -15,6 +15,7 @@ class ContractRecordSerializer(serializers.ModelSerializer):
         model = ContractRecord
         fields = [
             "id",
+            "lineage_id",
             "name",
             "description",
             "order",
@@ -22,3 +23,4 @@ class ContractRecordSerializer(serializers.ModelSerializer):
             "rules",
             "fields",
         ]
+        read_only_fields = ["lineage_id"]
