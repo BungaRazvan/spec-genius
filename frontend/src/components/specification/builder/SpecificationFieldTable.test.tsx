@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ContractField, ContractRecord } from "../../../types/contract";
-import { SpecificationFieldTable } from "./SpecificationFieldTable";
+import SpecificationFieldTable from "./SpecificationFieldTable";
 
 vi.mock("../../../lib/hooks", () => ({
   useAppSelector: () => ({
@@ -85,11 +85,15 @@ describe("SpecificationFieldTable", () => {
       />,
     );
 
-    expect(screen.getByRole("columnheader", { name: "Required" })).toHaveAttribute(
+    expect(
+      screen.getByRole("columnheader", { name: "Required" }),
+    ).toHaveAttribute(
       "title",
       "The column must be present in the incoming file.",
     );
-    expect(screen.getByRole("columnheader", { name: "Nullable" })).toHaveAttribute(
+    expect(
+      screen.getByRole("columnheader", { name: "Nullable" }),
+    ).toHaveAttribute(
       "title",
       "When enabled, rows may contain a blank value in this column.",
     );

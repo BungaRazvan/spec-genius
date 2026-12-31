@@ -1,120 +1,70 @@
 import React from "react";
-import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 
-import DelimitedTextBuilder from "@/components/specification/builder/DelimitedTextBuilder";
+import type {
+  ContractFormat,
+  ContractRecord,
+  Contract,
+} from "@/types/contract";
 
-import JsonSchemaBuilder from "@/components/specification/builder/JsonSchemaBuilder";
+import DelimitedTextBuilder from "./DelimitedTextBuilder";
+import JsonSchemaBuilder from "./JsonSchemaBuilder";
+import SpecificationFieldTable from "./SpecificationFieldTable";
+import { useFieldActions } from "./useFieldActions";
 
-import SpecificationFieldTable from "@/components/specification/builder/SpecificationFieldTable";
+interface RecordBuilderProps {
+  format: ContractFormat;
+  record: ContractRecord;
+  canEdit: boolean;
+  onUpdateRecord: (patch: Partial<ContractRecord>) => void;
+}
 
-import {
-  addFieldToRecord,
-  removeFieldFromRecord,
-  reorderFieldsInRecord,
-  updateFieldInActiveContract,
-} from "@/store/contracts/ducks";
+const RecordBuilder = (props: RecordBuilderProps) => {
+  const { format, record, canEdit, onUpdateRecord } = props;
+  const { onReorderFields, ...fieldActions } = useFieldActions(record, canEdit);
+  const shared = { record, canEdit, ...fieldActions };
 
-const BuildSpecificationCanEdit = (props) => {
-  const { contract, activeRecord, updateActiveRecord, canEdit } = props;
-  const dispatch = useAppDispatch();
+  switch (format) {
+    case "json":
+      return <JsonSchemaBuilder {...shared} onUpdateRecord={onUpdateRecord} />;
+    case "csv":
+    case "txt":
+      return (
+        <DelimitedTextBuilder {...shared} onReorderFields={onReorderFields} />
+      );
+    default:
+      return (
+        <SpecificationFieldTable
+          {...shared}
+          onReorderFields={onReorderFields}
+        />
+      );
+  }
+};
 
-  const handleAddField = () => {
-    if (!canEdit || !activeRecord) return;
-    const newField = {
-      id: crypto.randomUUID(),
-      order: activeRecord.fields.length,
-      name: `field_${activeRecord.fields.length + 1}`,
-      target_name: "",
-      field_type: "string",
-      required: false,
-      nullable: true,
-      sensitivity: "none",
-      business_note: "",
-      technical_note: "",
-      validation_rules: {},
-      sample_config: {},
-      is_deprecated: false,
-    };
+interface BuildSpecificationProps {
+  contract: Contract;
+  activeRecord: ContractRecord | null;
+  canEdit: boolean;
+  onUpdateRecord: (patch: Partial<ContractRecord>) => void;
+}
 
-    dispatch(
-      addFieldToRecord({
-        recordId: activeRecord.id,
-        field: newField,
-        insertAt: null,
-      }),
-    );
-  };
-
-  const onDeleteField = (fieldId) =>
-    dispatch(
-      removeFieldFromRecord({
-        recordId: activeRecord.id,
-        fieldId,
-      }),
-    );
-
-  const onUpdateField = (fieldId, patch) => {
-    dispatch(
-      updateFieldInActiveContract({
-        recordId: activeRecord.id,
-        fieldId,
-        patch,
-      }),
-    );
-  };
-
-  const onReorderFields = (orderedFieldIds) =>
-    dispatch(
-      reorderFieldsInRecord({
-        recordId: activeRecord.id,
-        orderedFieldIds,
-      }),
-    );
+const BuildSpecification = (props: BuildSpecificationProps) => {
+  const { contract, activeRecord, canEdit, onUpdateRecord } = props;
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">
-        {contract.format === "json" && (
-          <JsonSchemaBuilder
+        {activeRecord && (
+          <RecordBuilder
+            format={contract.format}
             record={activeRecord}
             canEdit={canEdit}
-            onUpdateRecord={updateActiveRecord}
-            onUpdateField={onUpdateField}
-            onDeleteField={onDeleteField}
-            onAddField={handleAddField}
-          />
-        )}
-        {contract.format === "txt" ||
-          (contract.format === "csv" && (
-            <DelimitedTextBuilder
-              record={activeRecord}
-              canEdit={canEdit}
-              onUpdateField={onUpdateField}
-              onDeleteField={onDeleteField}
-              onAddField={handleAddField}
-              onReorderFields={onReorderFields}
-            />
-          ))}
-
-        {contract.format == "txt" && (
-          <SpecificationFieldTable
-            record={activeRecord}
-            canEdit={canEdit}
-            onUpdateField={onUpdateField}
-            onDeleteField={onDeleteField}
-            onAddField={handleAddField}
-            onReorderFields={onReorderFields}
+            onUpdateRecord={onUpdateRecord}
           />
         )}
       </div>
     </div>
   );
-};
-
-const BuildSpecification = (props) => {
-  const { canEdit } = props;
-
-  return canEdit ? <BuildSpecificationCanEdit {...props} /> : null;
 };
 
 export default BuildSpecification;

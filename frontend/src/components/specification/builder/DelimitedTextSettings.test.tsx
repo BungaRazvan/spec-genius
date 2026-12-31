@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { ContractRecord } from "../../../types/contract";
-import { DelimitedTextSettings } from "./DelimitedTextSettings";
+import DelimitedTextSettings from "./DelimitedTextSettings";
 
 const record: ContractRecord = {
   id: "record-1",

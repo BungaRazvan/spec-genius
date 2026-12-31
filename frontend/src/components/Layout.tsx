@@ -7,7 +7,7 @@ import {
   selectSupportsTeams,
 } from "@/store/auth/selectors";
 import { fetchContracts, fetchParties } from "@/store/contracts/thunks";
-import { Sidebar } from "./Sidebar";
+import { Sidebar } from "./sidebar/Sidebar";
 
 export const Layout: React.FC = () => {
   const dispatch = useAppDispatch();

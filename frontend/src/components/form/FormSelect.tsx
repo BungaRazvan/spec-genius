@@ -13,7 +13,8 @@ type FormSelectProps<T extends Record<string, any>> = {
   valueKey?: keyof T;
   value?: string | number;
   defaultValue?: string | number;
-  onChange?: (value: string) => void;
+  onChange?: (event: { target: { value: string } }) => void;
+  "aria-label"?: string;
   placeholder?: string;
   disabled?: boolean;
   invalid?: boolean;
@@ -33,6 +34,7 @@ export function FormSelect<T extends Record<string, any>>({
   invalid = false,
   className = "",
   optionComponent: OptionComponent,
+  "aria-label": ariaLabel,
 }: FormSelectProps<T>) {
   return (
     <Select
@@ -49,6 +51,7 @@ export function FormSelect<T extends Record<string, any>>({
     >
       <SelectTrigger
         size="sm"
+        aria-label={ariaLabel}
         {...(invalid ? { "aria-invalid": true } : {})}
         className={`!h-7 w-auto gap-1.5 rounded-md border px-2.5 py-0 text-xs font-medium shadow-none transition-colors focus:ring-1 focus:ring-indigo-500 ${
           invalid
