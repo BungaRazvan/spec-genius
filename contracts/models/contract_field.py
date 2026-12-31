@@ -51,5 +51,11 @@ class ContractField(models.Model):
     sample_config = models.JSONField(default=dict, blank=True)
     is_deprecated = models.BooleanField(default=False)
 
+    # The data model. A link is {"record": lineage_id, "field": lineage_id}, so it
+    # still points at the right field in a copy of the contract.
+    is_primary_key = models.BooleanField(default=False)
+    is_unique = models.BooleanField(default=False)
+    references = models.JSONField(default=dict, blank=True)
+
     def __str__(self):
         return f"{self.record.name}.{self.name}"

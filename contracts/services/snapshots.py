@@ -4,7 +4,11 @@ import hashlib
 import json
 
 from contracts.models import Contract
-from contracts.services.versioning import FIELD_ATTRIBUTES, RECORD_ATTRIBUTES
+from contracts.services.versioning import (
+    FIELD_ATTRIBUTES,
+    KEY_ATTRIBUTES,
+    RECORD_ATTRIBUTES,
+)
 
 CONTRACT_ATTRIBUTES = (
     "title",
@@ -36,7 +40,13 @@ def digest(value) -> str:
 
 
 def field_snapshot(field) -> dict:
-    return {name: getattr(field, name) for name in FIELD_ATTRIBUTES}
+    # Unset keys and links are left out, so hashes made before they existed still
+    # match.
+    return {
+        name: getattr(field, name)
+        for name in FIELD_ATTRIBUTES
+        if name not in KEY_ATTRIBUTES or getattr(field, name)
+    }
 
 
 def record_snapshot(record) -> dict:

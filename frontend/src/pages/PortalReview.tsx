@@ -7,6 +7,10 @@ import {
   ProposalBody,
 } from "@/components/portal/ClientEditor";
 import { ClientFileTest } from "@/components/portal/ClientFileTest";
+import {
+  PortalDataModel,
+  PortalWorkflow,
+} from "@/components/portal/PortalDiagrams";
 import { SpecView } from "@/components/portal/SpecView";
 import { ApprovalStatus } from "@/components/review/ApprovalStatus";
 import { ChangeCard } from "@/components/review/ChangeCard";
@@ -17,12 +21,18 @@ import {
 } from "@/components/review/CommentThread";
 import { portalFetch, portalSend } from "@/lib/portalApi";
 import { extractError } from "@/lib/utils";
-import type { PortalReview as Review, ReviewComment } from "@/types/review";
+import type {
+  PortalDiagrams,
+  PortalReview as Review,
+  ReviewComment,
+} from "@/types/review";
 
 const TABS = [
   { id: "spec", label: "Specification" },
   { id: "mine", label: "Suggest changes" },
   { id: "test", label: "Test a file" },
+  { id: "data_model", label: "Data model" },
+  { id: "workflow", label: "Workflow" },
 ] as const;
 
 const BUTTON =
@@ -40,12 +50,16 @@ export const PortalReview = () => {
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(false);
   const [joined, setJoined] = useState(false);
+  const [diagrams, setDiagrams] = useState<PortalDiagrams | null>(null);
 
   const load = useCallback(async () => {
-    const [data, list] = await Promise.all([
+    const [data, list, shared] = await Promise.all([
       portalFetch<Review>(`reviews/${id}/`),
       portalFetch<ReviewComment[]>(`reviews/${id}/comments/`),
+      // The review is still usable if the diagrams cannot be loaded.
+      portalFetch<PortalDiagrams>(`reviews/${id}/diagrams/`).catch(() => null),
     ]);
+    setDiagrams(shared);
     setReview(data);
     setLive(data.live);
     setComments(list);
@@ -171,7 +185,11 @@ export const PortalReview = () => {
           className="flex gap-4 border-b border-slate-200"
           hidden={joined}
         >
-          {TABS.filter((item) => open || item.id !== "mine").map((item) => (
+          {TABS.filter((item) =>
+            item.id === "data_model" || item.id === "workflow"
+              ? !!diagrams?.[item.id]
+              : open || item.id !== "mine",
+          ).map((item) => (
             <button
               key={item.id}
               type="button"
@@ -295,6 +313,13 @@ export const PortalReview = () => {
               </section>
             )}
           </div>
+        )}
+
+        {!joined && tab === "data_model" && diagrams?.data_model && (
+          <PortalDataModel records={diagrams.data_model.records} />
+        )}
+        {!joined && tab === "workflow" && diagrams?.workflow && (
+          <PortalWorkflow workflow={diagrams.workflow} />
         )}
 
         {!joined && tab === "test" && (

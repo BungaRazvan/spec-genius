@@ -1,11 +1,12 @@
 from django.db.models import Count, Q
 from rest_framework import status, viewsets
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from contracts.models import Contract, Party
-from contracts.serializers import PartySerializer
+from contracts.serializers import DeliveryProfileSerializer, PartySerializer
 
 
 class PartyViewSet(viewsets.ModelViewSet):
@@ -89,3 +90,59 @@ class PartyViewSet(viewsets.ModelViewSet):
         party.save(update_fields=["is_defunct", "updated_at"])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _profile_party(self, permission: str):
+        party = self.get_object()
+
+        if not self.request.user.has_perm(permission, party.tenant):
+            raise PermissionDenied("You do not have access to delivery methods.")
+
+        return party
+
+    def _profile_serializer(self, party, *args, **kwargs):
+        context = {**self.get_serializer_context(), "party": party}
+
+        return DeliveryProfileSerializer(*args, context=context, **kwargs)
+
+    @action(detail=True, methods=["get", "post"], url_path="delivery-profiles")
+    def delivery_profiles(self, request, *args, **kwargs):
+        if request.method == "GET":
+            party = self._profile_party("contracts.view_delivery_profiles")
+            profiles = party.delivery_profiles.all()
+
+            return Response(
+                self._profile_serializer(party, profiles, many=True).data
+            )
+
+        party = self._profile_party("contracts.edit_delivery_profiles")
+        serializer = self._profile_serializer(party, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(party=party)
+
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(
+        detail=True,
+        methods=["patch", "delete"],
+        url_path=r"delivery-profiles/(?P<profile_id>[0-9a-f-]{36})",
+    )
+    def delivery_profile(self, request, profile_id=None, *args, **kwargs):
+        party = self._profile_party("contracts.edit_delivery_profiles")
+        profile = party.delivery_profiles.filter(pk=profile_id).first()
+
+        if not profile:
+            raise NotFound("Delivery method not found.")
+
+        if request.method == "DELETE":
+            # Contracts keep their own copy, so nothing else changes.
+            profile.delete()
+
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        serializer = self._profile_serializer(
+            party, profile, data=request.data, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data)

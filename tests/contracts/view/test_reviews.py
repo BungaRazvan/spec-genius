@@ -501,3 +501,81 @@ class CommentTests(ReviewTestCase):
         self.assertEqual(seen, ["from client", "answer"])
         self.assertEqual(len(team), 3)
         self.assertTrue(team[0]["from_client"])
+
+
+class DiagramSharingTests(ReviewTestCase):
+    def setUp(self):
+        super().setUp()
+        step = {"id": "1", "type": "load", "label": "Load", "note": "", "x": 0, "y": 0}
+        self.contract.workflow = {"nodes": [step], "edges": []}
+        self.contract.save()
+
+    def share(self, client=None, **values):
+        return (client or self.team).patch(
+            f"{self.url}/review/sharing/", values, format="json"
+        )
+
+    def diagrams(self, client):
+        response = client.get(f"{self.portal}/diagrams/")
+        self.assertEqual(response.status_code, 200, response.data)
+
+        return response.data
+
+    def member(self, role):
+        user = User.objects.create_user(
+            username=role, email=f"{role}@example.com", password="pw-Owner-123"
+        )
+        TenantMembership.objects.create(tenant=self.tenant, user=user, role=role)
+        client = APIClient()
+        client.force_login(user)
+
+        return client
+
+    def test_nothing_is_shown_until_switched_on(self):
+        client = self.start()
+        self.assertEqual(self.diagrams(client), {"data_model": None, "workflow": None})
+
+        response = self.share(data_model=True)
+        self.assertEqual(response.status_code, 200, response.data)
+        shown = self.diagrams(client)
+        self.assertEqual(shown["data_model"]["records"][0]["name"], "Default")
+        self.assertIsNone(shown["workflow"])
+
+        self.share(data_model=False, workflow=True)
+        shown = self.diagrams(client)
+        self.assertIsNone(shown["data_model"])
+        self.assertEqual(shown["workflow"]["nodes"][0]["label"], "Load")
+        self.share(data_model=True)
+        text = json.dumps(self.diagrams(client), default=str)
+        self.assertFalse([secret for secret in SECRETS if secret in text])
+
+    def test_a_feature_switched_off_hides_it_at_once(self):
+        client = self.start()
+        self.share(data_model=True, workflow=True)
+
+        for flag, hidden in (
+            ("data_model", ["data_model"]),
+            ("workflow_designer", ["workflow"]),
+            ("diagram_sharing", ["data_model", "workflow"]),
+        ):
+            self.tenant.feature_flags = {flag: False}
+            self.tenant.save()
+            shown = self.diagrams(client)
+            self.assertEqual([key for key in shown if shown[key] is None], hidden)
+
+        self.assertEqual(self.share(workflow=False).status_code, 403)
+
+    def test_who_may_share(self):
+        client = self.start()
+
+        for role in ("editor", "viewer"):
+            response = self.share(self.member(role), workflow=True)
+            self.assertEqual(response.status_code, 403)
+
+        self.assertEqual(self.share(client, workflow=True).status_code, 403)
+        self.assertEqual(self.share(workflow="yes").status_code, 400)
+        response = self.share(self.member("admin"), workflow=True)
+        self.assertEqual(response.status_code, 200)
+
+    def test_needs_a_review(self):
+        self.assertEqual(self.share(workflow=True).status_code, 404)

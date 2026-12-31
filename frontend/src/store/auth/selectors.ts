@@ -74,3 +74,24 @@ export const selectCanGenerateSample = (state: RootState) =>
 
 export const selectCanValidateFile = (state: RootState) =>
   state.auth.permissions.includes("contracts.validate_file");
+
+export const selectCanViewDataModel = (state: RootState) =>
+  state.auth.permissions.includes("contracts.view_data_model");
+
+export const selectCanEditDataModel = (state: RootState) =>
+  state.auth.permissions.includes("contracts.edit_data_model");
+
+export const selectCanViewDeliveryProfiles = (state: RootState) =>
+  state.auth.permissions.includes("contracts.view_delivery_profiles");
+
+export const selectCanEditDeliveryProfiles = (state: RootState) =>
+  state.auth.permissions.includes("contracts.edit_delivery_profiles");
+
+export const selectCanViewDeliveryCalendar = (state: RootState) =>
+  state.auth.permissions.includes("contracts.view_delivery_calendar");
+
+export const selectCanViewWorkflow = (state: RootState) =>
+  state.auth.permissions.includes("contracts.view_workflow");
+
+export const selectCanEditWorkflow = (state: RootState) =>
+  state.auth.permissions.includes("contracts.edit_workflow");

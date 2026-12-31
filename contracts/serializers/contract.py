@@ -108,6 +108,8 @@ class ContractDetailSerializer(serializers.ModelSerializer):
             "revision",
             "version_family",
             "party_detail",
+            # Written by the delivery-profile endpoint.
+            "delivery_config",
             "created_at",
             "updated_at",
         ]
@@ -122,6 +124,17 @@ class ContractDetailSerializer(serializers.ModelSerializer):
             )
             if tenant.supports_teams:
                 self.fields["team"].queryset = Team.objects.filter(tenant=tenant)
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+
+        if not request or not request.user.has_perm(
+            "contracts.view_delivery_profiles", instance.tenant
+        ):
+            data["delivery_config"] = {}
+
+        return data
 
     def validate_team(self, team):
         tenant = self.context.get("tenant")

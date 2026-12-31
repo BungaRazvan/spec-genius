@@ -20,6 +20,7 @@ urlpatterns = [
     ),
     path("<uuid:pk>/review/", review.ReviewView.as_view()),
     path("<uuid:pk>/review/invites/", review.ReviewInviteView.as_view()),
+    path("<uuid:pk>/review/sharing/", review.ReviewSharingView.as_view()),
     path(
         "<uuid:pk>/review/participants/<uuid:participant_id>/",
         review.ReviewParticipantView.as_view(),

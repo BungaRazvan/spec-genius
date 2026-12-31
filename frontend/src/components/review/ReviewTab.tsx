@@ -169,6 +169,19 @@ export const ReviewTab = ({
         <>
           <Sharing review={review} />
 
+          <DiagramSharing
+            sharing={review.sharing}
+            busy={busy}
+            onChange={(name, shown) =>
+              run(() =>
+                apiFetch(`${base}/review/sharing/`, {
+                  method: "PATCH",
+                  body: { [name]: shown },
+                }),
+              )
+            }
+          />
+
           {open && canManage && canEdit && contract.status === "draft" && (
             <LiveSessionPanel
               contractId={contract.id}
@@ -387,3 +400,53 @@ const Sharing = ({ review }: { review: TeamReview }) => (
     )}
   </section>
 );
+
+const DIAGRAMS = [
+  ["data_model", "Show the data model"],
+  ["workflow", "Show the workflow"],
+] as const;
+
+const DiagramSharing = ({
+  sharing,
+  busy,
+  onChange,
+}: {
+  sharing: TeamReview["sharing"] | undefined;
+  busy: boolean;
+  onChange: (name: "data_model" | "workflow", shown: boolean) => void;
+}) => {
+  if (!sharing?.can_share) return null;
+
+  return (
+    <section
+      aria-labelledby="diagram-sharing-heading"
+      className="rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <h2
+        id="diagram-sharing-heading"
+        className="text-sm font-bold text-slate-900"
+      >
+        Diagrams for the client
+      </h2>
+      <div className="mt-2 flex flex-wrap gap-4 text-xs text-slate-700">
+        {DIAGRAMS.map(([name, label]) => (
+          <label key={name} className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={sharing[name].shown}
+              disabled={
+                busy || (!sharing[name].available && !sharing[name].shown)
+              }
+              onChange={(event) => onChange(name, event.target.checked)}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        Clients see them read-only, including workflow step names and notes.
+        Partner connection details are never shown.
+      </p>
+    </section>
+  );
+};

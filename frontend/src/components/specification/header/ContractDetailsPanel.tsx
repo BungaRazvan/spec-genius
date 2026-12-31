@@ -2,8 +2,12 @@ import React from "react";
 
 import DelimitedTextSettings from "@/components/specification/builder/DelimitedTextSettings";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import { selectWorkspaceOptions } from "@/store/auth/selectors";
+import {
+  selectCanViewDeliveryProfiles,
+  selectWorkspaceOptions,
+} from "@/store/auth/selectors";
 import { patchActiveContractMeta } from "@/store/contracts/ducks";
+import { DeliveryProfilePicker } from "./DeliveryProfilePicker";
 import type {
   Contract,
   ContractDeliveryMethod,
@@ -24,6 +28,7 @@ export const ContractDetailsPanel = (props: ContractDetailsPanelProps) => {
   const { contract, activeRecord, canEdit, onUpdateRecord } = props;
   const dispatch = useAppDispatch();
   const options = useAppSelector(selectWorkspaceOptions);
+  const showProfiles = useAppSelector(selectCanViewDeliveryProfiles);
 
   const isDelimited = contract.format === "csv" || contract.format === "txt";
   const hasLineEndings = isDelimited || contract.format === "json";
@@ -80,6 +85,10 @@ export const ContractDetailsPanel = (props: ContractDetailsPanelProps) => {
             ))}
           </select>
         </label>
+
+        {showProfiles && (
+          <DeliveryProfilePicker contract={contract} canEdit={canEdit} />
+        )}
       </div>
 
       {isDelimited && activeRecord && (

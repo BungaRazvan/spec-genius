@@ -1,4 +1,5 @@
 import type { WorkspaceOptions } from "./accounts";
+import type { ModelRecord, Workflow } from "./features";
 import type { ContractRecord, ContractSchedule } from "./contract";
 
 export interface ReviewChange {
@@ -52,6 +53,11 @@ export interface TeamReview {
   status: "open" | "published";
   content_hash: string;
   override_reason: string;
+  sharing: {
+    can_share: boolean;
+    data_model: { shown: boolean; available: boolean };
+    workflow: { shown: boolean; available: boolean };
+  };
   approvals: Approvals;
   participants: ReviewParticipant[];
   proposal: {
@@ -127,6 +133,12 @@ export interface PortalReview {
     draft_moved_on: boolean;
   } | null;
   decided: ReviewChange[];
+}
+
+/** Null for a diagram the team has not shared. */
+export interface PortalDiagrams {
+  data_model: { records: ModelRecord[] } | null;
+  workflow: Workflow | null;
 }
 
 export interface PortalHome {

@@ -6,7 +6,12 @@ from rest_framework.exceptions import ValidationError
 from contracts.models import CollabSession
 from contracts.services import proposals
 from contracts.services.snapshots import load
-from contracts.services.versioning import _build_contract_diff
+from contracts.services.versioning import (
+    DATA_MODEL_SCOPES,
+    DELIVERY_PROFILE_SCOPES,
+    WORKFLOW_SCOPES,
+    _build_contract_diff,
+)
 
 # Changes to the contract itself that the merge code does not already cover.
 EXTRA_SCOPES = {"title_renamed": "title", "delivery_method": "delivery_method"}
@@ -20,7 +25,17 @@ ORDER_SCOPES = ("record_order", "field_order")
 
 
 def _diff(before, after) -> list[dict]:
-    return _build_contract_diff(before, after, strict_lineage=True)["changes"]
+    # The data model and workflow are not edited in a live session, and have
+    # permissions of their own.
+    hidden = (*DATA_MODEL_SCOPES, *WORKFLOW_SCOPES, *DELIVERY_PROFILE_SCOPES)
+
+    return [
+        change
+        for change in _build_contract_diff(before, after, strict_lineage=True)[
+            "changes"
+        ]
+        if change["scope"] not in hidden
+    ]
 
 
 def _rows(*contracts) -> dict:
@@ -107,8 +122,8 @@ def changes(session: CollabSession) -> list[dict]:
                         "field_lineage",
                     )
                 },
-                "old_value": old_value,
-                "new_value": new_value,
+                "old_value": proposals._without_keys(old_value),
+                "new_value": proposals._without_keys(new_value),
                 "author": entry.user.name if entry and entry.user else None,
                 "from_client": bool(entry and entry.side == "client"),
                 "can_revert": change["scope"] != "schedules",

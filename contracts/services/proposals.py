@@ -21,6 +21,7 @@ from contracts.services.snapshots import (
     record_snapshot,
 )
 from contracts.services.versioning import (
+    KEY_ATTRIBUTES,
     RECORD_ATTRIBUTES,
     _build_contract_diff,
     duplicate_contract,
@@ -62,7 +63,7 @@ CLIENT_SCOPES = {
     "field_removed",
     "field_order",
 }
-HIDDEN_FIELD_ATTRIBUTES = ("technical_note", "sensitivity")
+HIDDEN_FIELD_ATTRIBUTES = ("technical_note", "sensitivity", *KEY_ATTRIBUTES)
 
 
 def current_proposal(review) -> Proposal | None:
@@ -180,18 +181,24 @@ def _values(base, theirs, ours, change: dict):
     return tuple(_value(item, change, common) for item in (base, theirs, ours))
 
 
-def _without_hidden(value):
+def _strip(value, names: tuple):
     if isinstance(value, dict):
         return {
-            key: _without_hidden(item)
-            for key, item in value.items()
-            if key not in HIDDEN_FIELD_ATTRIBUTES
+            key: _strip(item, names) for key, item in value.items() if key not in names
         }
 
     if isinstance(value, list):
-        return [_without_hidden(item) for item in value]
+        return [_strip(item, names) for item in value]
 
     return value
+
+
+def _without_hidden(value):
+    return _strip(value, HIDDEN_FIELD_ATTRIBUTES)
+
+
+def _without_keys(value):
+    return _strip(value, KEY_ATTRIBUTES)
 
 
 def list_changes(proposal) -> list[dict]:

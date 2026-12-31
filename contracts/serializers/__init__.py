@@ -4,3 +4,4 @@ from .contract_field_discussion import ContractFieldDiscussionCommentSerializer
 from .contract import ContractListSerializer, ContractDetailSerializer
 from .contract_record import ContractRecordSerializer
 from .party import PartySerializer
+from .delivery_profile import DeliveryProfileSerializer

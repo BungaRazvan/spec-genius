@@ -15,6 +15,8 @@ interface PartyDirectoryTableProps {
   canEdit: boolean;
   onOpenContract: (contractId: string) => void;
   onToggleDefunct: (party: Party) => void;
+  // Absent when the user may not see delivery methods.
+  onDeliveryMethods?: (party: Party) => void;
 }
 
 const getPartyTypeLabel = (party: Party): string => {
@@ -30,6 +32,7 @@ export const PartyDirectoryTable: React.FC<PartyDirectoryTableProps> = ({
   canEdit,
   onOpenContract,
   onToggleDefunct,
+  onDeliveryMethods,
 }) => (
   <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div className="overflow-x-auto">
@@ -150,7 +153,16 @@ export const PartyDirectoryTable: React.FC<PartyDirectoryTableProps> = ({
                       {party.is_defunct ? "Defunct" : "Active"}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-right">
+                  <td className="space-y-1 px-4 py-4 text-right">
+                    {onDeliveryMethods && (
+                      <button
+                        type="button"
+                        onClick={() => onDeliveryMethods(party)}
+                        className="block w-full whitespace-nowrap text-right text-xs font-medium text-indigo-700 hover:underline"
+                      >
+                        Delivery methods
+                      </button>
+                    )}
                     {canEdit && (
                       <button
                         type="button"

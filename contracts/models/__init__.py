@@ -1,5 +1,6 @@
 from .party import Party
 from .contract import Contract
+from .delivery_profile import DeliveryProfile
 from .contract_schedule import ContractSchedule
 from .contract_field import ContractField
 from .contract_field_discussion import ContractComment

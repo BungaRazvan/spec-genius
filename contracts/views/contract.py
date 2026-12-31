@@ -1,5 +1,7 @@
 import json
 import logging
+import uuid
+from datetime import date
 from typing import Optional
 
 from django.db import transaction
@@ -18,6 +20,7 @@ from contracts.services.ai.providers import AIError, is_available
 from contracts.services.ai.values import AIValueSource
 from contracts.models import (
     Contract,
+    DeliveryProfile,
     ContractField,
     ContractRecord,
     ContractSchedule,
@@ -28,12 +31,19 @@ from contracts.serializers import (
     ContractListSerializer,
 )
 
-from contracts.services.versioning import _build_contract_diff, duplicate_contract
+from contracts.services.versioning import (
+    DATA_MODEL_SCOPES,
+    DELIVERY_PROFILE_SCOPES,
+    WORKFLOW_SCOPES,
+    _build_contract_diff,
+    duplicate_contract,
+)
+from contracts.services import calendar, data_model, delivery, sql_import, workflow
 from contracts.services.file_generation.service import FileGenerationService
 from contracts.collab import sync
 from contracts.services.publishing import check_publish, is_signed_off
 from contracts.services.revisions import check_revision
-from contracts.services.snapshots import content_hash
+from contracts.services.snapshots import content_hash, load
 from contracts.services.file_layout import LayoutError, build_file_layout
 from contracts.serializers.validation_job import ValidationJobSerializer
 from contracts.services.file_validation import jobs
@@ -378,7 +388,250 @@ class ContractViewSet(viewsets.ModelViewSet):
                 }
             )
 
-        return Response(_build_contract_diff(base, target))
+        return Response(self._visible_diff(_build_contract_diff(base, target), target))
+
+    def _visible_diff(self, diff: dict, contract) -> dict:
+        """Leaves out what belongs to a feature the user may not see."""
+        hidden = set()
+
+        if not self.request.user.has_perm(
+            "contracts.view_delivery_profiles", contract.tenant
+        ):
+            hidden.update(DELIVERY_PROFILE_SCOPES)
+
+        for permission, scopes in (
+            ("contracts.view_data_model", DATA_MODEL_SCOPES),
+            ("contracts.view_workflow", WORKFLOW_SCOPES),
+        ):
+            if not self.request.user.has_perm(permission, contract):
+                hidden.update(scopes)
+
+        changes = [item for item in diff["changes"] if item["scope"] not in hidden]
+        counts = {
+            impact: sum(1 for item in changes if item["impact"] == impact)
+            for impact in ("breaking", "additive", "note")
+        }
+
+        return {
+            **diff,
+            "changes": changes,
+            "summary": {**counts, "total": len(changes)},
+        }
+
+    def _feature_contract(self, feature: str, *, edit: bool = False) -> Contract:
+        """The contract, if the user may use the data model or the workflow on it."""
+        action_name = "edit" if edit else "view"
+        label = feature.replace("_", " ")
+        contract = self._file_contract(
+            f"contracts.{action_name}_{feature}",
+            f"You do not have permission to {action_name} the {label}.",
+        )
+
+        if not edit:
+            return contract
+
+        if not self.request.user.has_perm("contracts.edit_contract", contract):
+            raise PermissionDenied("You do not have permission to edit this contract.")
+
+        if contract.status != Contract.Status.DRAFT or contract.is_defunct:
+            raise ValidationError({"detail": "Only a draft can be changed."})
+
+        return contract
+
+    def _lock_for_change(self, contract) -> None:
+        """Call inside the saving transaction, before changing anything."""
+        check_revision(contract, self.request.data.get("revision"))
+        contract.refresh_from_db()
+
+    def _changed(self, contract) -> None:
+        contract.revision += 1
+        contract.updated_by = self.request.user
+        contract.save(update_fields=["revision", "updated_by", "updated_at"])
+        sync.rows_changed(contract)
+
+    def _signed_change(self, contract, apply) -> None:
+        """Changes something client sign-off covers, unless both sides signed."""
+        self._lock_for_change(contract)
+        signed_hash = content_hash(contract) if is_signed_off(contract) else None
+        apply()
+
+        # Raising here rolls the change back.
+        if signed_hash and content_hash(contract) != signed_hash:
+            raise ValidationError(
+                {"detail": "Both sides signed this version off. Start a new draft."}
+            )
+
+        self._changed(contract)
+
+    def _model_change(self, contract, apply) -> Response:
+        self._signed_change(contract, apply)
+
+        return Response(data_model.read(load(contract.pk)))
+
+    @action(detail=False, methods=["get"], url_path="calendar")
+    def calendar(self, request, *args, **kwargs):
+        tenant = self._require_tenant()
+
+        if not request.user.has_perm("contracts.view_delivery_calendar", tenant):
+            raise PermissionDenied("You do not have access to the delivery calendar.")
+
+        params = request.query_params
+        tz = calendar.zone(params.get("tz") or "UTC")
+
+        if not tz:
+            raise ValidationError({"detail": "Unknown timezone."})
+
+        try:
+            first = (
+                date.fromisoformat(params["from"])
+                if params.get("from")
+                else timezone.now().astimezone(tz).date()
+            )
+            days = int(params.get("days") or 7)
+        except ValueError:
+            raise ValidationError({"detail": "Enter a date and a number of days."})
+
+        if not 1 <= days <= calendar.MAX_DAYS or not 2000 <= first.year <= 2100:
+            raise ValidationError(
+                {"detail": f"Show between 1 and {calendar.MAX_DAYS} days."}
+            )
+
+        return Response(
+            calendar.build(
+                self._scheduled_contracts(params.get("drafts") == "true"),
+                first,
+                days,
+                tz,
+                show_profiles=request.user.has_perm(
+                    "contracts.view_delivery_profiles", tenant
+                ),
+            )
+        )
+
+    def _scheduled_contracts(self, drafts: bool) -> list:
+        """The newest published version of each contract the user can see."""
+        statuses = [Contract.Status.ACTIVE]
+
+        if drafts:
+            statuses.append(Contract.Status.DRAFT)
+
+        queryset = (
+            self.get_queryset()
+            .filter(is_defunct=False, status__in=statuses)
+            .prefetch_related("schedules")
+            .order_by("-created_at")
+        )
+        newest = {}
+
+        for contract in queryset:
+            newest.setdefault((contract.version_family, contract.status), contract)
+
+        return list(newest.values())
+
+    @action(detail=True, methods=["get", "put"], url_path="delivery-profile")
+    @transaction.atomic
+    def delivery_profile(self, request, *args, **kwargs):
+        contract = self._file_contract(
+            "contracts.view_contract", "You cannot view this contract."
+        )
+
+        if not request.user.has_perm(
+            "contracts.view_delivery_profiles", contract.tenant
+        ):
+            raise PermissionDenied("You do not have access to delivery methods.")
+
+        if request.method == "PUT":
+            if not request.user.has_perm("contracts.edit_contract", contract):
+                raise PermissionDenied(
+                    "You do not have permission to edit this contract."
+                )
+
+            if contract.status != Contract.Status.DRAFT or contract.is_defunct:
+                raise ValidationError({"detail": "Only a draft can be changed."})
+
+            profile = self._party_profile(contract)
+            self._signed_change(contract, lambda: delivery.apply(contract, profile))
+
+        return Response(delivery.read(contract))
+
+    def _party_profile(self, contract):
+        """The chosen profile, which must be the contract partner's. None clears."""
+        value = self.request.data.get("profile_id")
+
+        if not value:
+            return None
+
+        try:
+            value = uuid.UUID(str(value))
+        except ValueError:
+            value = None
+
+        profile = value and DeliveryProfile.objects.filter(
+            pk=value, party_id=contract.party_id
+        ).first()
+
+        if not profile:
+            raise ValidationError(
+                {"detail": "Choose one of this partner's delivery methods."}
+            )
+
+        return profile
+
+    @action(detail=True, methods=["get", "put"], url_path="data-model")
+    @transaction.atomic
+    def data_model(self, request, *args, **kwargs):
+        if request.method == "GET":
+            contract = self._feature_contract("data_model")
+
+            return Response(data_model.read(load(contract.pk)))
+
+        contract = self._feature_contract("data_model", edit=True)
+
+        return self._model_change(
+            contract,
+            lambda: data_model.update(contract, request.data.get("fields")),
+        )
+
+    def _parsed_sql(self):
+        try:
+            return sql_import.parse(
+                self.request.data.get("sql"), self.request.data.get("dialect")
+            )
+        except sql_import.SqlImportError as exc:
+            raise ValidationError({"detail": str(exc)})
+
+    @action(detail=True, methods=["post"], url_path="data-model/parse-sql")
+    def parse_sql(self, request, *args, **kwargs):
+        contract = self._feature_contract("data_model", edit=True)
+
+        return Response(data_model.preview(contract, self._parsed_sql()))
+
+    @action(detail=True, methods=["post"], url_path="data-model/import")
+    @transaction.atomic
+    def import_sql(self, request, *args, **kwargs):
+        contract = self._feature_contract("data_model", edit=True)
+        schema = self._parsed_sql()
+
+        return self._model_change(
+            contract, lambda: data_model.import_schema(contract, schema)
+        )
+
+    @action(detail=True, methods=["get", "put"], url_path="workflow")
+    @transaction.atomic
+    def workflow(self, request, *args, **kwargs):
+        if request.method == "GET":
+            contract = self._feature_contract("workflow")
+        else:
+            contract = self._feature_contract("workflow", edit=True)
+            value = workflow.clean(request.data.get("workflow"))
+            self._lock_for_change(contract)
+            contract.workflow = value
+            contract.save(update_fields=["workflow"])
+            self._changed(contract)
+
+        return Response(
+            {"revision": contract.revision, "workflow": contract.workflow}
+        )
 
     def _file_contract(self, permission: str, message: str) -> Contract:
         self._require_tenant()

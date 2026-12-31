@@ -19,7 +19,7 @@ from contracts.models import (
 )
 from contracts.collab import broadcast, sync
 from contracts.serializers.portal import CommentSerializer
-from contracts.services import invites, proposals, publishing
+from contracts.services import invites, proposals, publishing, sharing
 from contracts.services.snapshots import content_hash
 
 
@@ -76,6 +76,7 @@ def review_data(contract, user) -> dict:
             "status": review.status,
             "content_hash": current,
             "override_reason": review.override_reason,
+            "sharing": sharing.state(review, contract, user),
             "approvals": publishing.approval_state(review, current),
             "participants": [
                 {
@@ -132,6 +133,42 @@ class ReviewView(TeamContractView):
         )
 
         return Response(status=204)
+
+
+class ReviewSharingView(TeamContractView):
+    def patch(self, request, pk):
+        contract = self.contract(pk)
+
+        if not request.user.has_perm("contracts.share_diagrams", contract.tenant):
+            raise PermissionDenied("You do not have permission to show diagrams.")
+
+        review = contract.reviews.exclude(status=Review.Status.CLOSED).first()
+
+        if not review:
+            raise NotFound("This contract has no review.")
+
+        changed = []
+
+        for name, (switch, permission, _) in sharing.DIAGRAMS.items():
+            if name not in request.data:
+                continue
+
+            value = request.data[name]
+
+            if not isinstance(value, bool):
+                raise ValidationError({name: "Send true or false."})
+
+            # Nobody may show what they cannot see; anyone allowed may hide it.
+            if value and not request.user.has_perm(permission, contract):
+                raise PermissionDenied("You cannot show a diagram you cannot see.")
+
+            setattr(review, switch, value)
+            changed.append(switch)
+
+        if changed:
+            review.save(update_fields=changed)
+
+        return Response(review_data(contract, request.user))
 
 
 class ReviewInviteView(TeamContractView):

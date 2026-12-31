@@ -51,6 +51,9 @@ class Review(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     published_at = models.DateTimeField(null=True, blank=True)
+    # Which diagrams the client may look at. Nothing unless someone turns it on.
+    show_data_model = models.BooleanField(default=False)
+    show_workflow = models.BooleanField(default=False)
     # Set when an admin published without both approvals.
     override_reason = models.TextField(blank=True)
     override_by = models.ForeignKey(

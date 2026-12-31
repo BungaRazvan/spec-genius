@@ -83,6 +83,39 @@ def _contract_feature(codename: str, feature: str):
     return _predicate
 
 
+def _tenant_feature(codename: str, feature: str):
+    """For what belongs to the workspace; pass the Tenant as obj."""
+
+    @rules.predicate(name=codename)
+    def _predicate(user, tenant):
+        if not tenant or not has_tenant(user, tenant):
+            return False
+
+        if not has_feature(tenant, feature):
+            return False
+
+        return _get_membership(user, tenant).has_permission(
+            codename, default_roles=PERMISSION_DEFAULT_ROLES[codename]
+        )
+
+    return _predicate
+
+
+for _codename in (
+    "contracts.view_delivery_profiles",
+    "contracts.edit_delivery_profiles",
+):
+    rules.add_perm(_codename, _tenant_feature(_codename, "delivery_profiles"))
+
+rules.add_perm(
+    "contracts.view_delivery_calendar",
+    _tenant_feature("contracts.view_delivery_calendar", "delivery_calendar"),
+)
+rules.add_perm(
+    "contracts.share_diagrams",
+    _tenant_feature("contracts.share_diagrams", "diagram_sharing"),
+)
+
 rules.add_perm(
     "contracts.view_diff",
     _contract_feature("contracts.view_diff", "version_diffs"),
@@ -100,6 +133,14 @@ rules.add_perm(
     "contracts.manage_reviews",
     _contract_feature("contracts.manage_reviews", "client_review"),
 )
+
+for _codename, _feature in (
+    ("contracts.view_data_model", "data_model"),
+    ("contracts.edit_data_model", "data_model"),
+    ("contracts.view_workflow", "workflow_designer"),
+    ("contracts.edit_workflow", "workflow_designer"),
+):
+    rules.add_perm(_codename, _contract_feature(_codename, _feature))
 
 # Tenant-level permissions (pass request.tenant as obj)
 rules.add_perm("contracts.list_parties", has_tenant)

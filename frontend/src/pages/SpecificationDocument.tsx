@@ -6,6 +6,7 @@ import { PresenceLayer } from "@/components/collab/PresenceLayer";
 import { ReviewTab } from "@/components/review/ReviewTab";
 import BuildSpecification from "@/components/specification/builder/BuildSpecification";
 import { DraftVersionDialog } from "@/components/specification/DraftVersionDialog";
+import { DataModelTab } from "@/components/specification/model/DataModelTab";
 import MetadataHeader from "@/components/specification/header/MetadataHeader";
 import SpecificationNavbar from "@/components/specification/navbar/SpecificationNavbar";
 import type { WorkspaceTab } from "@/components/specification/navbar/WorkspaceTabs";
@@ -13,12 +14,15 @@ import TestSampleGeneratorTab from "@/components/specification/sample/SampleGene
 import { SpecificationDocumentState } from "@/components/specification/SpecificationDocumentState";
 import { useDraftVersion } from "@/components/specification/useDraftVersion";
 import { ContractVersionHistory } from "@/components/specification/versioning/ContractVersionHistory";
+import { WorkflowTab } from "@/components/specification/workflow/WorkflowTab";
 import { apiFetchRequired } from "@/lib/api";
 import { useLiveContract } from "@/lib/collab/useLiveContract";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectCanEditContract,
   selectCanViewContract,
+  selectCanViewDataModel,
+  selectCanViewWorkflow,
 } from "@/store/auth/selectors";
 import { updateRecordInActiveContract } from "@/store/contracts/ducks";
 import {
@@ -49,6 +53,8 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const isSaving = useAppSelector(selectContractIsSaving);
   const canEditContract = useAppSelector(selectCanEditContract);
   const canViewContract = useAppSelector(selectCanViewContract);
+  const canViewModel = useAppSelector(selectCanViewDataModel);
+  const canViewWorkflow = useAppSelector(selectCanViewWorkflow);
   const isLoading = useAppSelector(selectActiveContractLoading);
   const error = useAppSelector(selectContractsError);
 
@@ -154,6 +160,14 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
           canEdit={canEdit}
           onUpdateRecord={updateActiveRecord}
         />
+      )}
+
+      {activeTab === "model" && canViewModel && (
+        <DataModelTab key={contract.id} contract={contract} isDirty={isDirty} />
+      )}
+
+      {activeTab === "workflow" && canViewWorkflow && (
+        <WorkflowTab key={contract.id} contract={contract} isDirty={isDirty} />
       )}
 
       {activeTab === "sample" && (

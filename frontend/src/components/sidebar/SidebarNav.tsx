@@ -2,6 +2,7 @@ import React from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Building2,
+  CalendarDays,
   FolderKanban,
   Settings,
   SlidersHorizontal,
@@ -11,6 +12,7 @@ import { useAppSelector } from "@/lib/hooks";
 import {
   selectCanManageAiProviders,
   selectCanManageTenantSettings,
+  selectCanViewDeliveryCalendar,
   selectSupportsSsoAndBranding,
 } from "@/store/auth/selectors";
 import {
@@ -27,6 +29,7 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
   const canManageTenantSettings = useAppSelector(selectCanManageTenantSettings);
   const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
   const canManageAi = useAppSelector(selectCanManageAiProviders);
+  const canViewCalendar = useAppSelector(selectCanViewDeliveryCalendar);
   const contracts = useAppSelector(selectContracts);
   const parties = useAppSelector(selectParties);
 
@@ -77,6 +80,16 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
           count={parties.length}
         />
       </NavLink>
+
+      {canViewCalendar && (
+        <NavLink {...linkProps("/calendar", "Delivery Calendar")}>
+          <SidebarLinkLabel
+            icon={CalendarDays}
+            label="Delivery Calendar"
+            collapsed={collapsed}
+          />
+        </NavLink>
+      )}
 
       {(canManageAi || (supportsSsoAndBranding && canManageTenantSettings)) && (
         <NavLink {...linkProps("/settings", "Enterprise Settings")}>

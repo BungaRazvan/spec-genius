@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectActiveTenant,
   selectCanEditInTenant,
+  selectCanViewDeliveryProfiles,
 } from "@/store/auth/selectors";
 import {
   selectContracts,
@@ -14,8 +15,10 @@ import {
 import { WorkspaceSetup } from "@/components/WorkspaceSetup";
 import { AddPartyModal } from "@/components/parties/AddPartyModal";
 import type { CreatePartyPayload } from "@/components/parties/AddPartyModal";
+import { DeliveryProfilesDialog } from "@/components/parties/DeliveryProfilesDialog";
 import { PartyDirectoryTable } from "@/components/parties/PartyDirectoryTable";
 import { createParty, updateParty } from "@/store/contracts/thunks";
+import type { Party } from "@/types/contract";
 
 export const PartiesPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -28,6 +31,8 @@ export const PartiesPage: React.FC = () => {
 
   const [isCreating, setIsCreating] = useState(false);
   const [showAddParty, setShowAddParty] = useState(false);
+  const canViewProfiles = useAppSelector(selectCanViewDeliveryProfiles);
+  const [profilesFor, setProfilesFor] = useState<Party | null>(null);
 
   const handleAdd = async (party: CreatePartyPayload) => {
     setIsCreating(true);
@@ -92,6 +97,7 @@ export const PartiesPage: React.FC = () => {
         parties={parties}
         contracts={contracts}
         canEdit={canEdit}
+        onDeliveryMethods={canViewProfiles ? setProfilesFor : undefined}
         onOpenContract={(contractId) => navigate(`/contracts/${contractId}`)}
         onToggleDefunct={(party) =>
           dispatch(
@@ -102,6 +108,13 @@ export const PartiesPage: React.FC = () => {
           )
         }
       />
+
+      {profilesFor && (
+        <DeliveryProfilesDialog
+          party={profilesFor}
+          onClose={() => setProfilesFor(null)}
+        />
+      )}
 
       {showAddParty && (
         <AddPartyModal

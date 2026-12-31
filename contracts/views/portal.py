@@ -30,7 +30,7 @@ from contracts.serializers.portal import (
     PortalContractSerializer,
     ProposalSerializer,
 )
-from contracts.services import invites, proposals, publishing
+from contracts.services import invites, proposals, publishing, sharing
 from contracts.services.invites import participations
 from contracts.services.file_layout import LayoutError, build_file_layout
 from contracts.services.file_validation.limits import (
@@ -208,6 +208,11 @@ def review_data(review) -> dict:
 class ReviewDetailView(PortalView):
     def get(self, request, review_id):
         return Response(review_data(self.review(review_id)))
+
+
+class DiagramView(PortalView):
+    def get(self, request, review_id):
+        return Response(sharing.for_client(self.review(review_id)))
 
 
 class CommentView(PortalView):

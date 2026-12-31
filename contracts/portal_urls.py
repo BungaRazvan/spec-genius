@@ -10,6 +10,7 @@ urlpatterns = [
     path("reviews/", portal.ReviewListView.as_view()),
     path("reviews/<uuid:review_id>/", portal.ReviewDetailView.as_view()),
     path("reviews/<uuid:review_id>/comments/", portal.CommentView.as_view()),
+    path("reviews/<uuid:review_id>/diagrams/", portal.DiagramView.as_view()),
     path("reviews/<uuid:review_id>/proposal/", portal.ProposalView.as_view()),
     path(
         "reviews/<uuid:review_id>/proposal/submit/",

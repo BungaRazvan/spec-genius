@@ -5,6 +5,7 @@ import { Layout } from "./components/Layout";
 import Landing from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
+import { CalendarPage } from "./pages/CalendarPage";
 import { PartiesPage } from "./pages/PartiesPage";
 import { PortalHome } from "./pages/PortalHome";
 import { PortalReview } from "./pages/PortalReview";
@@ -16,6 +17,7 @@ import {
   selectAuthStatus,
   selectCanManageAiProviders,
   selectCanManageTenantSettings,
+  selectCanViewDeliveryCalendar,
   selectSupportsSsoAndBranding,
 } from "./store/auth/selectors";
 
@@ -51,6 +53,13 @@ const EnterpriseSettingsRoute: React.FC = () => {
   return <WorkspaceSettingsPage />;
 };
 
+const CalendarRoute: React.FC = () =>
+  useAppSelector(selectCanViewDeliveryCalendar) ? (
+    <CalendarPage />
+  ) : (
+    <Navigate to="/contracts" replace />
+  );
+
 export const App: React.FC = () => {
   const dispatch = useAppDispatch();
 
@@ -76,6 +85,7 @@ export const App: React.FC = () => {
         <Route path="/contracts" element={<Dashboard />} />
         <Route path="/contracts/:id" element={<SpecificationDocument />} />
         <Route path="/parties" element={<PartiesPage />} />
+        <Route path="/calendar" element={<CalendarRoute />} />
         <Route path="/settings" element={<EnterpriseSettingsRoute />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

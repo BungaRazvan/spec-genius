@@ -19,7 +19,15 @@ FIELD_ATTRIBUTES = (
     "validation_rules",
     "sample_config",
     "is_deprecated",
+    "is_primary_key",
+    "is_unique",
+    "references",
 )
+KEY_ATTRIBUTES = ("is_primary_key", "is_unique", "references")
+# Diff entries that only people who may see that feature are shown.
+DATA_MODEL_SCOPES = ("primary_key", "unique", "reference")
+WORKFLOW_SCOPES = ("workflow",)
+DELIVERY_PROFILE_SCOPES = ("delivery_config",)
 RECORD_ATTRIBUTES = ("name", "description", "format_settings", "rules")
 
 
@@ -50,6 +58,7 @@ def duplicate_contract(
         filename_pattern=source.filename_pattern,
         format_config=dict(source.format_config),
         delivery_config=dict(source.delivery_config),
+        workflow=source.workflow,
         created_by=created_by,
         kind=kind,
         parent_version=parent_version,
@@ -251,12 +260,50 @@ def _build_contract_diff(
             changed_at=target.updated_at,
         )
 
+    if (base.delivery_config or {}) != (target.delivery_config or {}):
+        add_change(
+            impact="breaking",
+            category="delivery",
+            scope="delivery_config",
+            field_name="Partner delivery method",
+            summary="Changed the partner delivery method",
+            old_value=base.delivery_config or None,
+            new_value=target.delivery_config or None,
+            changed_by=target.updated_by,
+            changed_at=target.updated_at,
+        )
+
+    if (base.workflow or {}) != (target.workflow or {}):
+        add_change(
+            impact="note",
+            category="contract",
+            scope="workflow",
+            field_name="Processing workflow",
+            summary="Updated processing workflow",
+            changed_by=target.updated_by,
+            changed_at=target.updated_at,
+        )
+
     base_schedules = [
-        (s.name, s.cadence, s.timezone, s.cron_expression, s.is_active)
+        (
+            s.name,
+            s.cadence,
+            s.timezone,
+            s.cron_expression,
+            s.schedule_config,
+            s.is_active,
+        )
         for s in base.schedules.all()
     ]
     target_schedules = [
-        (s.name, s.cadence, s.timezone, s.cron_expression, s.is_active)
+        (
+            s.name,
+            s.cadence,
+            s.timezone,
+            s.cron_expression,
+            s.schedule_config,
+            s.is_active,
+        )
         for s in target.schedules.all()
     ]
     if base_schedules != target_schedules:
@@ -333,6 +380,20 @@ def _build_contract_diff(
         )
 
     # 3. Record settings & fields
+    def link_name(contract, link) -> str | None:
+        if not link:
+            return None
+
+        for record in contract.records.all():
+            if str(record.lineage_id) != link.get("record"):
+                continue
+
+            for field in record.fields.all():
+                if str(field.lineage_id) == link.get("field"):
+                    return f"{record.name}.{field.name}"
+
+        return "a removed field"
+
     for base_rec, target_rec in paired_records:
         rec_stamp = {
             "record_name": _display_record_name(
@@ -545,6 +606,37 @@ def _build_contract_diff(
                     f"{'Deprecated' if new_f.is_deprecated else 'Un-deprecated'} field '{name}'",
                     old_f.is_deprecated,
                     new_f.is_deprecated,
+                )
+
+            for scope, attr, label in (
+                ("primary_key", "is_primary_key", "primary key"),
+                ("unique", "is_unique", "unique"),
+            ):
+                old_flag, new_flag = getattr(old_f, attr), getattr(new_f, attr)
+
+                if old_flag != new_flag:
+                    changed(
+                        scope,
+                        "additive" if new_flag else "breaking",
+                        f"{'Marked' if new_flag else 'Unmarked'} '{name}' as {label}",
+                        old_flag,
+                        new_flag,
+                    )
+
+            if (old_f.references or {}) != (new_f.references or {}):
+                old_link = link_name(base, old_f.references)
+                new_link = link_name(target, new_f.references)
+
+                changed(
+                    "reference",
+                    "breaking" if old_link else "additive",
+                    (
+                        f"Linked '{name}' to {new_link}"
+                        if new_link
+                        else f"Removed the link from '{name}' to {old_link}"
+                    ),
+                    old_link,
+                    new_link,
                 )
 
             if old_f.business_note != new_f.business_note:

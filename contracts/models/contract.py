@@ -124,6 +124,8 @@ class Contract(models.Model):
     filename_pattern = models.CharField(max_length=255, blank=True)
     format_config = models.JSONField(default=dict, blank=True)
     delivery_config = models.JSONField(default=dict, blank=True)
+    # The processing steps as drawn: {"nodes": [...], "edges": [...]}.
+    workflow = models.JSONField(default=dict, blank=True)
 
     is_defunct = models.BooleanField(default=False)
     defuncted_by = models.ForeignKey(

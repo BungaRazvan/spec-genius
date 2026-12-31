@@ -136,6 +136,14 @@ class TenantMembership(models.Model):
             "contracts.generate_sample": "sample_generation",
             "contracts.validate_file": "file_validation",
             "contracts.manage_reviews": "client_review",
+            "contracts.view_data_model": "data_model",
+            "contracts.edit_data_model": "data_model",
+            "contracts.view_workflow": "workflow_designer",
+            "contracts.edit_workflow": "workflow_designer",
+            "contracts.view_delivery_profiles": "delivery_profiles",
+            "contracts.edit_delivery_profiles": "delivery_profiles",
+            "contracts.view_delivery_calendar": "delivery_calendar",
+            "contracts.share_diagrams": "diagram_sharing",
             "accounts.manage_ai_providers": "ai_providers",
         }
         permissions = {
@@ -168,4 +176,12 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "contracts.generate_sample": {"owner", "admin", "editor"},
     "contracts.validate_file": {"owner", "admin", "editor", "viewer"},
     "contracts.manage_reviews": {"owner", "admin", "editor"},
+    "contracts.view_data_model": {"owner", "admin", "editor", "viewer"},
+    "contracts.edit_data_model": {"owner", "admin", "editor"},
+    "contracts.view_workflow": {"owner", "admin", "editor", "viewer"},
+    "contracts.edit_workflow": {"owner", "admin", "editor"},
+    "contracts.view_delivery_profiles": {"owner", "admin", "editor", "viewer"},
+    "contracts.edit_delivery_profiles": {"owner", "admin", "editor"},
+    "contracts.view_delivery_calendar": {"owner", "admin", "editor", "viewer"},
+    "contracts.share_diagrams": {"owner", "admin"},
 }

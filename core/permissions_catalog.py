@@ -21,6 +21,14 @@ AVAILABLE_PERMISSIONS: list[tuple[str, str]] = [
     ("contracts.generate_sample", "Contracts: Generate sample files"),
     ("contracts.validate_file", "Contracts: Test files against a contract"),
     ("contracts.manage_reviews", "Contracts: Run client reviews"),
+    ("contracts.view_data_model", "Contracts: View data model"),
+    ("contracts.edit_data_model", "Contracts: Edit data model"),
+    ("contracts.view_workflow", "Contracts: View processing workflow"),
+    ("contracts.view_delivery_calendar", "Contracts: View delivery calendar"),
+    ("contracts.share_diagrams", "Contracts: Show diagrams to clients"),
+    ("contracts.edit_workflow", "Contracts: Edit processing workflow"),
+    ("contracts.view_delivery_profiles", "Contracts: View partner delivery methods"),
+    ("contracts.edit_delivery_profiles", "Contracts: Edit partner delivery methods"),
 ]
 
 AVAILABLE_FEATURE_FLAGS: list[tuple[str, str]] = [
@@ -33,4 +41,9 @@ AVAILABLE_FEATURE_FLAGS: list[tuple[str, str]] = [
     ("file_validation", "File testing"),
     ("ai_providers", "AI providers"),
     ("client_review", "Client review"),
+    ("data_model", "Data model diagram"),
+    ("workflow_designer", "Workflow designer"),
+    ("delivery_profiles", "Partner delivery methods"),
+    ("delivery_calendar", "Delivery calendar"),
+    ("diagram_sharing", "Diagrams in the client portal"),
 ]

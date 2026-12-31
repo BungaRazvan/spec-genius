@@ -12,6 +12,11 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "file_validation": True,
         "ai_providers": False,
         "client_review": True,
+        "data_model": True,
+        "workflow_designer": True,
+        "delivery_profiles": True,
+        "delivery_calendar": True,
+        "diagram_sharing": True,
     },
     Tenant.AccountType.ENTERPRISE: {
         "teams": True,
@@ -23,6 +28,11 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "file_validation": True,
         "ai_providers": True,
         "client_review": True,
+        "data_model": True,
+        "workflow_designer": True,
+        "delivery_profiles": True,
+        "delivery_calendar": True,
+        "diagram_sharing": True,
     },
     Tenant.AccountType.DEMO: {
         "teams": True,
@@ -34,6 +44,11 @@ PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
         "file_validation": True,
         "ai_providers": True,
         "client_review": True,
+        "data_model": True,
+        "workflow_designer": True,
+        "delivery_profiles": True,
+        "delivery_calendar": True,
+        "diagram_sharing": True,
     },
 }
 

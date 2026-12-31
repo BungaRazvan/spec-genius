@@ -10,6 +10,16 @@ const LABEL_CLASS =
 const CONTROL_CLASS =
   "w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-50";
 
+const WEEKDAYS = [
+  ["mon", "Mon"],
+  ["tue", "Tue"],
+  ["wed", "Wed"],
+  ["thu", "Thu"],
+  ["fri", "Fri"],
+  ["sat", "Sat"],
+  ["sun", "Sun"],
+];
+
 interface ScheduleRowProps {
   schedule: ContractSchedule;
   canEdit: boolean;
@@ -20,6 +30,15 @@ interface ScheduleRowProps {
 export const ScheduleRow = (props: ScheduleRowProps) => {
   const { schedule, canEdit, onChange, onRemove } = props;
   const options = useAppSelector(selectWorkspaceOptions);
+  const config = schedule.schedule_config ?? {};
+  const days = Array.isArray(config.days_of_week)
+    ? (config.days_of_week as string[])
+    : [];
+  const setConfig = (patch: Record<string, unknown>) =>
+    onChange({ schedule_config: { ...config, ...patch } });
+  const timed = ["hourly", "daily", "weekly", "monthly"].includes(
+    schedule.cadence,
+  );
 
   return (
     <div className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -103,6 +122,74 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
+
+      {timed && (
+        <div className="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-4">
+          <label className="space-y-1">
+            <span className={LABEL_CLASS}>
+              {schedule.cadence === "hourly" ? "Minute past (from)" : "Time"}
+            </span>
+            <input
+              type="time"
+              disabled={!canEdit}
+              value={typeof config.time === "string" ? config.time : ""}
+              onChange={(event) => setConfig({ time: event.target.value })}
+              className={CONTROL_CLASS}
+            />
+          </label>
+          {schedule.cadence === "monthly" && (
+            <label className="space-y-1">
+              <span className={LABEL_CLASS}>Day of month</span>
+              <input
+                type="number"
+                min={1}
+                max={31}
+                disabled={!canEdit}
+                value={
+                  typeof config.day_of_month === "number"
+                    ? config.day_of_month
+                    : ""
+                }
+                onChange={(event) => {
+                  const value = Math.trunc(Number(event.target.value));
+                  setConfig({
+                    day_of_month:
+                      value >= 1 && value <= 31 ? value : undefined,
+                  });
+                }}
+                className={CONTROL_CLASS}
+              />
+            </label>
+          )}
+          {(schedule.cadence === "weekly" || schedule.cadence === "daily") && (
+            <fieldset disabled={!canEdit} className="space-y-1">
+              <legend className={LABEL_CLASS}>
+                {schedule.cadence === "daily"
+                  ? "Only on (all days if none)"
+                  : "Days"}
+              </legend>
+              <div className="flex flex-wrap gap-2 py-1 text-xs text-slate-700">
+                {WEEKDAYS.map(([value, name]) => (
+                  <label key={value} className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={days.includes(value)}
+                      onChange={(event) =>
+                        setConfig({
+                          days_of_week: event.target.checked
+                            ? [...days, value]
+                            : days.filter((day) => day !== value),
+                        })
+                      }
+                    />
+                    {name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </div>
+      )}
     </div>
   );
 };
