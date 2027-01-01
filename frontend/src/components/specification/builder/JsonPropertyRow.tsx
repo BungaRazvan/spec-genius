@@ -1,9 +1,13 @@
-import React from "react";
+import React, { useState } from "react";
 import { Trash2 } from "lucide-react";
 
 import { useAppSelector } from "@/lib/hooks";
 import { selectWorkspaceOptions } from "@/store/auth/selectors";
 import { FieldCommentCount } from "@/components/review/FieldComments";
+import {
+  FieldNotesRow,
+  NotesToggle,
+} from "@/components/specification/notes/FieldNotes";
 import type { ContractField, FieldType } from "@/types/contract";
 
 import { fieldPath, pathDepth } from "./jsonSchema";
@@ -21,8 +25,10 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
   const { field, isArray, canEdit, onUpdateField, onToggleArray, onDelete } =
     props;
   const options = useAppSelector(selectWorkspaceOptions);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   return (
+    <>
     <tr
       data-collab-row={field.id}
       className="border-b border-line-faint last:border-0"
@@ -83,10 +89,12 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
           onChange={(event) => onToggleArray(event.target.checked)}
         />
       </td>
-      <td className="max-w-[260px] px-3 py-2 text-muted-foreground">
-        <span className="block truncate">
-          {field.business_note || field.technical_note || "No notes"}
-        </span>
+      <td className="px-3 py-2">
+        <NotesToggle
+          field={field}
+          open={notesOpen}
+          onToggle={() => setNotesOpen((open) => !open)}
+        />
       </td>
       <td className="px-3 py-2 text-right">
         <button
@@ -100,5 +108,15 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
         </button>
       </td>
     </tr>
+      {notesOpen && (
+        <FieldNotesRow
+          field={field}
+          columns={6}
+          canEdit={canEdit}
+          onUpdateField={onUpdateField}
+          onClose={() => setNotesOpen(false)}
+        />
+      )}
+    </>
   );
 };

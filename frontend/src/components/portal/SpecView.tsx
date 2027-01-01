@@ -4,6 +4,7 @@ import type { ContractField } from "@/types/contract";
 import type { PortalContract } from "@/types/review";
 
 import type { CommentAnchor } from "../review/CommentThread";
+import { NoteText } from "../specification/notes/NoteText";
 
 const rules = (field: ContractField) =>
   Object.entries(field.validation_rules)
@@ -99,7 +100,9 @@ export const SpecView = ({
                 </td>
                 <td className="px-4 py-2 break-all">{rules(field) || "—"}</td>
                 <td className="px-4 py-2">
-                  {field.business_note}
+                  {field.business_note && (
+                    <NoteText text={field.business_note} />
+                  )}
                   {field.sample_config.value != null &&
                     field.sample_config.value !== "" && (
                       <span className="block text-muted-foreground">

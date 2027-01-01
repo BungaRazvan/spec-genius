@@ -307,11 +307,16 @@ describe("SpecificationDocument", () => {
     expect(screen.getByLabelText("New version label")).toHaveValue("1.0.1");
   });
 
-  it("opens the field inspector and saves a note", () => {
+  it("opens a field's notes and saves one", async () => {
+    // Without live editing the draft is editable straight away.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("offline"))),
+    );
     const store = renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Inspect claim_id" }));
-    fireEvent.change(screen.getByLabelText("Business note for claim_id"), {
+    fireEvent.click(screen.getByRole("button", { name: "Notes for claim_id" }));
+    fireEvent.change(await screen.findByLabelText("Business note for claim_id"), {
       target: { value: "Payer reference." },
     });
 

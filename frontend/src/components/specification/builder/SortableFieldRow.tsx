@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, SlidersIcon, Trash2 } from "lucide-react";
@@ -6,6 +6,10 @@ import { GripVertical, SlidersIcon, Trash2 } from "lucide-react";
 import { useAppSelector } from "@/lib/hooks";
 import { selectWorkspaceOptions } from "@/store/auth/selectors";
 import { FieldCommentCount } from "@/components/review/FieldComments";
+import {
+  FieldNotesRow,
+  NotesToggle,
+} from "@/components/specification/notes/FieldNotes";
 import type { ContractField, FieldType } from "@/types/contract";
 
 import { FlagToggle } from "./FlagToggle";
@@ -42,8 +46,10 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
     transition,
   };
   const excelColumn = getExcelColumnLabel(position);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   return (
+    <>
     <tr
       ref={setNodeRef}
       data-collab-row={field.id}
@@ -84,7 +90,14 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
             onChange={(event) => onChange({ name: event.target.value })}
             className="w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs font-semibold text-foreground focus:border-line-strong focus:bg-card focus:outline-none"
           />
-          <FieldCommentCount field={field} />
+          <div className="flex flex-wrap items-center gap-1">
+            <NotesToggle
+              field={field}
+              open={notesOpen}
+              onToggle={() => setNotesOpen((open) => !open)}
+            />
+            <FieldCommentCount field={field} />
+          </div>
         </div>
       </td>
 
@@ -192,5 +205,15 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
         </div>
       </td>
     </tr>
+      {notesOpen && (
+        <FieldNotesRow
+          field={field}
+          columns={8}
+          canEdit={canEdit}
+          onUpdateField={onChange}
+          onClose={() => setNotesOpen(false)}
+        />
+      )}
+    </>
   );
 };

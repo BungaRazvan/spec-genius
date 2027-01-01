@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 import type { ContractField } from "@/types/contract";
 
 import { HandlingSection } from "./HandlingSection";
-import { NotesSection } from "./NotesSection";
 import { ValidationSection } from "./ValidationSection";
 
 interface SpecificationFieldInspectorProps {
@@ -51,14 +50,13 @@ export const SpecificationFieldInspector: React.FC<
           </button>
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-          Edits apply to this draft. Business notes explain the field; technical
-          notes describe how to format and process it.
+          Edits apply to this draft. Notes are under the field's name in the
+          table.
         </p>
       </div>
 
       <ValidationSection {...sectionProps} />
       <HandlingSection {...sectionProps} />
-      <NotesSection {...sectionProps} />
     </aside>
   );
 };
