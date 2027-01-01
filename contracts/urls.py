@@ -18,6 +18,8 @@ urlpatterns = [
         ContractFieldDiscussionView.as_view(),
         name="contract-field-discussion",
     ),
+    # Before the router, which would read "reviews" as a contract's id.
+    path("reviews/", review.ReviewListView.as_view()),
     path("<uuid:pk>/review/", review.ReviewView.as_view()),
     path("<uuid:pk>/review/invites/", review.ReviewInviteView.as_view()),
     path(
@@ -30,5 +32,9 @@ urlpatterns = [
     path("<uuid:pk>/live-session/", collab.LiveSessionView.as_view()),
     path("<uuid:pk>/live-session/revert/", collab.LiveRevertView.as_view()),
     path("<uuid:pk>/comments/", review.ContractCommentView.as_view()),
+    path(
+        "<uuid:pk>/comments/<uuid:comment_id>/",
+        review.ContractCommentDetailView.as_view(),
+    ),
     path("", include(router.urls)),
 ]

@@ -317,8 +317,8 @@ export const PortalReview = () => {
             anchor={anchor}
             onAnchorChange={setAnchor}
             canPost={open}
-            onPost={(body, about) =>
-              act("comments/", "POST", { body, ...about })
+            onPost={(body, about, _shared, { parent }) =>
+              act("comments/", "POST", { body, ...about, parent })
             }
           />
         </div>

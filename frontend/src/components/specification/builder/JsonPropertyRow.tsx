@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 
 import { useAppSelector } from "@/lib/hooks";
 import { selectWorkspaceOptions } from "@/store/auth/selectors";
+import { FieldCommentCount } from "@/components/review/FieldComments";
 import type { ContractField, FieldType } from "@/types/contract";
 
 import { fieldPath, pathDepth } from "./jsonSchema";
@@ -41,6 +42,7 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
           className="w-full rounded border border-transparent bg-slate-50 py-1 font-mono text-xs focus:border-violet-300 focus:bg-white focus:outline-none"
           placeholder="customer.address.city"
         />
+        <FieldCommentCount field={field} />
       </td>
       <td className="px-3 py-2">
         <select

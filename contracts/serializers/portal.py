@@ -176,6 +176,7 @@ class CommentSerializer(serializers.ModelSerializer):
     body = serializers.CharField(max_length=5000, trim_whitespace=True)
     author_name = serializers.SerializerMethodField()
     from_client = serializers.SerializerMethodField()
+    is_own = serializers.SerializerMethodField()
 
     class Meta:
         model = ContractComment
@@ -187,12 +188,18 @@ class CommentSerializer(serializers.ModelSerializer):
             "visibility",
             "author_name",
             "from_client",
+            "is_own",
             "created_at",
+            "resolved_at",
+            "parent",
         ]
-        read_only_fields = ["id", "created_at"]
+        read_only_fields = ["id", "created_at", "resolved_at", "parent"]
 
     def get_author_name(self, comment):
         return comment.author.name if comment.author else "Former member"
+
+    def get_is_own(self, comment):
+        return comment.author_id == self.context.get("user_id")
 
     def get_from_client(self, comment):
         clients = self.context.get("client_ids", set())

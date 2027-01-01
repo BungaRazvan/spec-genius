@@ -7,15 +7,37 @@ USER = settings.AUTH_USER_MODEL
 
 
 class PartyContact(models.Model):
-    """A person at a party who can be invited to review contracts."""
+    """Someone outside the workspace who can be invited to review contracts.
+
+    Kept under the contract's party, or under the workspace when it has none.
+    """
 
     class Meta:
         unique_together = ("party", "email")
         ordering = ["email"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "email"],
+                condition=models.Q(party=None),
+                name="uniq_workspace_contact_email",
+            )
+        ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     party = models.ForeignKey(
-        "contracts.Party", on_delete=models.CASCADE, related_name="contacts"
+        "contracts.Party",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="contacts",
+    )
+    # Only set when there is no party to say which workspace this is.
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="+",
     )
     email = models.EmailField()
     name = models.CharField(max_length=255, blank=True)
@@ -48,6 +70,10 @@ class Review(models.Model):
     )
     created_by = models.ForeignKey(
         USER, on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    # The teammate who answers for this review.
+    owner = models.ForeignKey(
+        USER, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     created_at = models.DateTimeField(auto_now_add=True)
     published_at = models.DateTimeField(null=True, blank=True)

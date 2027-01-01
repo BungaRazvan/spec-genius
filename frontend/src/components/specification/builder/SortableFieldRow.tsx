@@ -5,6 +5,7 @@ import { GripVertical, SlidersIcon, Trash2 } from "lucide-react";
 
 import { useAppSelector } from "@/lib/hooks";
 import { selectWorkspaceOptions } from "@/store/auth/selectors";
+import { FieldCommentCount } from "@/components/review/FieldComments";
 import type { ContractField, FieldType } from "@/types/contract";
 
 import { FlagToggle } from "./FlagToggle";
@@ -83,6 +84,7 @@ export const SortableFieldRow = (props: SortableFieldRowProps) => {
             onChange={(event) => onChange({ name: event.target.value })}
             className="w-full rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-900 focus:border-slate-300 focus:bg-white focus:outline-none"
           />
+          <FieldCommentCount field={field} />
         </div>
       </td>
 

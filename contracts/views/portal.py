@@ -31,7 +31,13 @@ from contracts.serializers.portal import (
     PortalContractSerializer,
     ProposalSerializer,
 )
-from contracts.services import invites, proposals, publishing
+from contracts.services import (
+    discussion,
+    invites,
+    notifications,
+    proposals,
+    publishing,
+)
 from contracts.services.invites import participations
 from contracts.services.file_layout import LayoutError, build_file_layout
 from contracts.services.file_validation.limits import (
@@ -221,7 +227,8 @@ class ReviewDetailView(PortalView):
 class CommentView(PortalView):
     def _context(self, review):
         return {
-            "client_ids": set(review.participants.values_list("user_id", flat=True))
+            "client_ids": set(review.participants.values_list("user_id", flat=True)),
+            "user_id": self.request.user.pk,
         }
 
     def get(self, request, review_id):
@@ -238,12 +245,26 @@ class CommentView(PortalView):
         review = self.review(review_id, open_only=True)
         serializer = CommentSerializer(data=request.data, context=self._context(review))
         serializer.is_valid(raise_exception=True)
+        extra = {"visibility": ContractComment.Visibility.SHARED}
+
+        if request.data.get("parent"):
+            # Only what this client can already see.
+            extra = discussion.inherited(
+                discussion.thread_of(
+                    review.comments.filter(
+                        visibility=ContractComment.Visibility.SHARED
+                    ),
+                    request.data["parent"],
+                )
+            )
+
         serializer.save(
             review=review,
             version_family=review.contract.version_family,
-            visibility=ContractComment.Visibility.SHARED,
             author=request.user,
+            **extra,
         )
+        notifications.client_commented(review)
 
         return Response(serializer.data, status=201)
 
@@ -295,6 +316,7 @@ class ProposalSubmitView(PortalView):
             raise ValidationError({"detail": "There are no changes to send."})
 
         proposals.submit(proposal)
+        notifications.client_sent_changes(review)
 
         return Response(review_data(review))
 
@@ -334,6 +356,7 @@ class ApprovalView(PortalView):
             request.user,
             str(request.data.get("content_hash")),
         )
+        notifications.client_approved(review)
 
         return Response(review_data(review))
 
