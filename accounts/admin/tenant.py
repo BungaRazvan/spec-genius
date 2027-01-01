@@ -4,7 +4,7 @@ from accounts.models import Tenant, TenantMembership
 from .role import RoleInline
 
 
-from accounts.features import resolve_features
+from accounts.features import PLAN_DEFAULT_FEATURES, resolve_features
 from django import forms
 from core.permissions_catalog import AVAILABLE_FEATURE_FLAGS, AVAILABLE_PERMISSIONS
 
@@ -41,8 +41,19 @@ class TenantAdminForm(forms.ModelForm):
         selected = set(self.cleaned_data.get("enabled_flags", []))
         overrides = dict(instance.feature_flags or {})
 
+        plan = PLAN_DEFAULT_FEATURES.get(instance.account_type, {})
+        # What the form showed, so that changing the plan alone pins nothing.
+        shown = set(self.initial.get("enabled_flags", []))
+
         for key, _ in AVAILABLE_FEATURE_FLAGS:
-            overrides[key] = key in selected
+            chosen = key in selected
+            # Store only what staff changed away from the plan, so that the
+            # rest still follows it when a subscription starts or ends.
+            if key in overrides or (instance.pk and chosen != (key in shown)):
+                if chosen == plan.get(key, False):
+                    overrides.pop(key, None)
+                else:
+                    overrides[key] = chosen
 
         instance.feature_flags = overrides
 

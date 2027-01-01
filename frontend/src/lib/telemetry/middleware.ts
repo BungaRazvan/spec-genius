@@ -9,6 +9,7 @@ import {
   createWorkspace,
   loginWithEmail,
   signupWithEmail,
+  VERIFY_EMAIL,
 } from "@/store/auth/ducks";
 import {
   createDraftVersion,
@@ -30,7 +31,14 @@ export const createAnalyticsMiddleware = () => {
     });
   const format = (state: RootState) => state.contracts.activeContract?.format;
 
-  on(isAnyOf(signupWithEmail.fulfilled), () => track("signed_up"));
+  // A new account waits for its email to be confirmed, so signup "fails".
+  on(
+    (action) =>
+      signupWithEmail.fulfilled.match(action) ||
+      (signupWithEmail.rejected.match(action) &&
+        action.payload === VERIFY_EMAIL),
+    () => track("signed_up"),
+  );
   on(isAnyOf(loginWithEmail.fulfilled), () => track("logged_in"));
   on(isAnyOf(createWorkspace.fulfilled), () => track("workspace_created"));
   on(isAnyOf(publishContractVersion.fulfilled), () =>

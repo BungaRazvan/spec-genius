@@ -36,7 +36,7 @@ export default function HeroIntro({
           onClick={() => onEarlyAccess()}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 font-semibold text-sm sm:text-base border border-slate-300 shadow-2xs transition-all cursor-pointer"
         >
-          <span>Get Early Access</span>
+          <span>Create Free Account</span>
           <ArrowRight className="w-4 h-4 text-slate-500" />
         </button>
       </div>

@@ -67,7 +67,22 @@ const initialState: AuthWorkspaceState = {
   error: null,
 };
 
-const extractError = (err: unknown): string => {
+/** The payload of a sign-in or signup that waits for the address to be confirmed. */
+export const VERIFY_EMAIL = "VERIFY_EMAIL";
+
+const awaitsEmail = (err: unknown): boolean => {
+  if (!(err instanceof ApiError) || err.status !== 401) return false;
+  const flows = (
+    err.data as {
+      data?: { flows?: { id: string; is_pending?: boolean }[] };
+    } | null
+  )?.data?.flows;
+  return Boolean(
+    flows?.some((flow) => flow.id === "verify_email" && flow.is_pending),
+  );
+};
+
+export const extractError = (err: unknown): string => {
   if (!(err instanceof ApiError)) {
     return err instanceof Error
       ? err.message
@@ -174,7 +189,9 @@ export const loginWithEmail = createAsyncThunk<
     return await dispatch(fetchMe(null)).unwrap();
   } catch (err) {
     setSessionToken(null);
-    return rejectWithValue(extractError(err));
+    return rejectWithValue(
+      awaitsEmail(err) ? VERIFY_EMAIL : extractError(err),
+    );
   }
 });
 export const signupWithEmail = createAsyncThunk<
@@ -191,8 +208,7 @@ export const signupWithEmail = createAsyncThunk<
         method: "POST",
         body: {
           email: payload.email,
-          password1: payload.password,
-          password2: payload.password,
+          password: payload.password,
           name: payload.name,
         },
         skipTenantHeader: true,
@@ -206,7 +222,9 @@ export const signupWithEmail = createAsyncThunk<
     return await dispatch(fetchMe(null)).unwrap();
   } catch (err) {
     setSessionToken(null);
-    return rejectWithValue(extractError(err));
+    return rejectWithValue(
+      awaitsEmail(err) ? VERIFY_EMAIL : extractError(err),
+    );
   }
 });
 
@@ -364,7 +382,10 @@ const authSlice = createSlice({
       })
       .addCase(loginWithEmail.rejected, (state, action) => {
         state.status = "unauthenticated";
-        state.error = action.payload ?? "Login failed";
+        state.error =
+          action.payload === VERIFY_EMAIL
+            ? null
+            : (action.payload ?? "Login failed");
       })
       .addCase(signupWithEmail.pending, (state) => {
         state.status = "loading";
@@ -372,7 +393,10 @@ const authSlice = createSlice({
       })
       .addCase(signupWithEmail.rejected, (state, action) => {
         state.status = "unauthenticated";
-        state.error = action.payload ?? "Signup failed";
+        state.error =
+          action.payload === VERIFY_EMAIL
+            ? null
+            : (action.payload ?? "Signup failed");
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.status = "unauthenticated";

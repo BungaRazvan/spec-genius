@@ -22,7 +22,7 @@ export default function LandingCallToAction({ onEarlyAccess }: LandingCallToActi
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold mb-6">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Early Access Now Open</span>
+          <span>Free To Start</span>
         </div>
         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-5">
           Ready to make broken partner files a thing of the past?
@@ -35,7 +35,7 @@ export default function LandingCallToAction({ onEarlyAccess }: LandingCallToActi
             onClick={() => onEarlyAccess()}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-base shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
           >
-            <span>Request Early Access</span>
+            <span>Create Free Account</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <a

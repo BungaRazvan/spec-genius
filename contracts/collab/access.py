@@ -93,7 +93,8 @@ def create_ticket(contract: Contract, user, side: str) -> str:
 @transaction.atomic
 def redeem_ticket(token: str) -> CollabTicket | None:
     ticket = (
-        CollabTicket.objects.select_for_update()
+        # Only the ticket: Postgres cannot lock the optional side of a join.
+        CollabTicket.objects.select_for_update(of=("self",))
         .select_related("user", "contract__tenant", "contract__team")
         .filter(token_hash=_hash(str(token)), expires_at__gt=timezone.now())
         .first()

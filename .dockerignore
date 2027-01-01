@@ -1,0 +1,13 @@
+.git
+venv
+**/node_modules
+**/__pycache__
+**/.parcel-cache
+frontend/dist
+**/.env
+**/.env.local
+db.sqlite3
+private_uploads
+static
+staticfiles
+celerybeat-schedule*

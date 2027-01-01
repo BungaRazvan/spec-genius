@@ -1,7 +1,12 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
-import { loginWithEmail, signupWithEmail } from "@/store/auth/ducks";
+import {
+  loginWithEmail,
+  signupWithEmail,
+  VERIFY_EMAIL,
+} from "@/store/auth/ducks";
 import { selectAuthError, selectAuthStatus } from "@/store/auth/selectors";
 
 import { AuthMode, ModeSwitch } from "./ModeSwitch";
@@ -20,15 +25,39 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [sentTo, setSentTo] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (mode === "login") {
-      await dispatch(loginWithEmail({ email, password }));
-    } else {
-      await dispatch(signupWithEmail({ email, password, name }));
-    }
+    const result = await dispatch(
+      mode === "login"
+        ? loginWithEmail({ email, password })
+        : signupWithEmail({ email, password, name }),
+    );
+    if (result.payload === VERIFY_EMAIL) setSentTo(email);
   };
+
+  if (sentTo) {
+    return (
+      <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm">
+        <h1 className="text-xl font-bold text-slate-950">Check your email</h1>
+        <p className="mt-2 text-sm text-slate-600">
+          We sent a link to <strong>{sentTo}</strong>. Open it to confirm the
+          address, then sign in.
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setSentTo("");
+            onModeChange("login");
+          }}
+          className="mt-4 text-sm font-semibold text-indigo-600"
+        >
+          Back to sign in
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-7 shadow-[0_24px_80px_-24px_rgba(30,41,59,0.22)]">
@@ -68,6 +97,17 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
           value={password}
           onChange={setPassword}
         />
+
+        {mode === "login" && (
+          <div className="text-right">
+            <Link
+              to="/auth/forgot-password"
+              className="text-xs font-medium text-indigo-600"
+            >
+              Forgot or never set a password?
+            </Link>
+          </div>
+        )}
 
         <button
           type="submit"

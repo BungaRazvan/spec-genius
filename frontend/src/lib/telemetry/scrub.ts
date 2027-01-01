@@ -2,7 +2,11 @@
 // token in the fragment (/review#token). Nothing after ? or # is ever sent.
 const URL_TAIL = /((?:https?|wss?):\/\/[^\s?#"'<>]*|^\/[^\s?#]*)[?#][^\s"'<>]*/g;
 
-export const scrubUrls = (text: string) => text.replace(URL_TAIL, "$1");
+// The keys in emailed account links are part of the path.
+const ACCOUNT_KEY = /(\/auth\/(?:verify-email|reset-password)\/)[^\s/?#"'<>]+/g;
+
+export const scrubUrls = (text: string) =>
+  text.replace(URL_TAIL, "$1").replace(ACCOUNT_KEY, "$1:key");
 
 /** Applies `transform` to every string in an event. */
 export const mapStrings = <T>(

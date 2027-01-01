@@ -15,6 +15,7 @@ from accounts.serializers import (
     TenantSerializer,
     WorkspaceCreateSerializer,
 )
+from billing.services import seat_count, seat_limit
 
 User = get_user_model()
 
@@ -40,28 +41,6 @@ class CreateWorkspaceView(APIView):
             TenantMembershipSerializer(membership).data,
             status=status.HTTP_201_CREATED,
         )
-
-
-class UpgradeToEnterpriseView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        tenant = request.tenant
-
-        if not tenant or not request.user.has_perm(
-            "accounts.update_tenant_settings", tenant
-        ):
-            raise PermissionDenied(
-                "Only workspace owners/admins can upgrade a workspace."
-            )
-
-        tenant.account_type = Tenant.AccountType.ENTERPRISE
-        if request.data.get("name"):
-            tenant.name = request.data["name"]
-
-        tenant.save()
-
-        return Response(TenantSerializer(tenant).data)
 
 
 class ActiveTenantSettingsView(APIView):
@@ -128,6 +107,17 @@ class TenantMemberListCreateView(APIView):
 
         if not user:
             raise ValidationError({"email": "No user found with that email address."})
+
+        limit = seat_limit(tenant)
+
+        if (
+            limit is not None
+            and not tenant.memberships.filter(user=user).exists()
+            and seat_count(tenant) >= limit
+        ):
+            raise ValidationError(
+                {"detail": "The free plan is full. Upgrade to add members."}
+            )
 
         membership, created = TenantMembership.objects.get_or_create(
             tenant=tenant,

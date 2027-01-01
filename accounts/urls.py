@@ -7,7 +7,6 @@ from .views import (
     TeamViewSet,
     TenantMemberDetailView,
     TenantMemberListCreateView,
-    UpgradeToEnterpriseView,
     CreateWorkspaceView,
     AIProviderDetailView,
     AIProviderListView,
@@ -21,11 +20,6 @@ urlpatterns = [
     path("workspaces/", CreateWorkspaceView.as_view(), name="workspace-create"),
     path(
         "tenant/settings/", ActiveTenantSettingsView.as_view(), name="tenant-settings"
-    ),
-    path(
-        "tenant/upgrade-enterprise/",
-        UpgradeToEnterpriseView.as_view(),
-        name="tenant-upgrade-enterprise",
     ),
     path(
         "tenant/ai-providers/",

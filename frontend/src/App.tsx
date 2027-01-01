@@ -6,6 +6,12 @@ import { Layout } from "./components/Layout";
 import Landing from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
+import { BillingPage } from "./pages/BillingPage";
+import {
+  ForgotPassword,
+  ResetPassword,
+  VerifyEmail,
+} from "./pages/AccountLinks";
 import { PartiesPage } from "./pages/PartiesPage";
 import { PortalHome } from "./pages/PortalHome";
 import { PortalReview } from "./pages/PortalReview";
@@ -64,6 +70,9 @@ export const App: React.FC = () => {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/auth/verify-email/:key" element={<VerifyEmail />} />
+      <Route path="/auth/forgot-password" element={<ForgotPassword />} />
+      <Route path="/auth/reset-password/:key" element={<ResetPassword />} />
       {/* Clients, who may have no workspace or account. */}
       <Route path="/review" element={<ReviewEntry />} />
       <Route path="/portal" element={<PortalHome />} />
@@ -78,6 +87,7 @@ export const App: React.FC = () => {
         <Route path="/contracts" element={<Dashboard />} />
         <Route path="/contracts/:id" element={<SpecificationDocument />} />
         <Route path="/parties" element={<PartiesPage />} />
+        <Route path="/billing" element={<BillingPage />} />
         <Route path="/settings" element={<EnterpriseSettingsRoute />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

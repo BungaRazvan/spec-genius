@@ -157,6 +157,7 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "accounts.manage_sso_branding": {"owner", "admin"},
     "accounts.edit_content": {"owner", "admin", "editor"},
     "accounts.manage_ai_providers": {"owner", "admin"},
+    "accounts.manage_billing": {"owner", "admin"},
     "contracts.list_parties": {"owner", "admin", "editor", "viewer"},
     "contracts.create_party": {"owner", "admin", "editor"},
     "contracts.list_contracts": {"owner", "admin", "editor", "viewer"},

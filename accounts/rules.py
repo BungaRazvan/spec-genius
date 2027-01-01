@@ -70,6 +70,17 @@ def has_ai_provider_access(user, tenant):
     )
 
 
+@rules.predicate
+def has_billing_access(user, tenant):
+    membership = _get_membership(user, tenant)
+    if not membership:
+        return False
+
+    return membership.has_permission(
+        "accounts.manage_billing", default_roles=ADMIN_ROLES
+    )
+
+
 rules.add_perm("accounts.view_tenant", has_tenant)
 rules.add_perm(
     "accounts.manage_ai_providers",
@@ -89,5 +100,6 @@ rules.add_perm(
     "accounts.manage_sso_branding",
     has_tenant & feature_enabled("sso_branding") & is_tenant_admin,
 )
+rules.add_perm("accounts.manage_billing", has_tenant & has_billing_access)
 rules.add_perm("accounts.edit_content", has_tenant & can_edit_in_tenant)
 rules.add_perm("accounts.view_team", is_team_member)

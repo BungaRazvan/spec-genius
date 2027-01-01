@@ -44,7 +44,8 @@ class TenantSerializer(serializers.ModelSerializer):
             "supports_custom_roles",
             "max_upload_bytes",
         ]
-        read_only_fields = ["id", "slug", "account_type"]
+        # The plan and its features are changed by staff, never by the workspace.
+        read_only_fields = ["id", "slug", "account_type", "feature_flags"]
 
 
 class TenantMembershipSerializer(serializers.ModelSerializer):
