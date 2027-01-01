@@ -7,5 +7,6 @@ class AccountsConfig(AppConfig):
 
     def ready(self):
         import accounts.rules
+        import accounts.signals
 
         return super().ready()

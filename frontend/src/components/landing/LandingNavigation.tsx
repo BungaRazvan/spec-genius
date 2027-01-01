@@ -61,7 +61,7 @@ export default function LandingNavigation({
             onClick={() => onEarlyAccess()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
           >
-            <span>Start Free</span>
+            <span>Start free trial</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -118,7 +118,7 @@ export default function LandingNavigation({
               }}
               className="w-full py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold"
             >
-              Start Free
+              Start free trial
             </button>
           </div>
         </div>

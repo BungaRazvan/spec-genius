@@ -7,6 +7,7 @@ import Landing from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { Dashboard } from "./pages/Dashboard";
 import { BillingPage } from "./pages/BillingPage";
+import { Welcome } from "./pages/Welcome";
 import {
   ForgotPassword,
   ResetPassword,
@@ -73,6 +74,14 @@ export const App: React.FC = () => {
       <Route path="/auth/verify-email/:key" element={<VerifyEmail />} />
       <Route path="/auth/forgot-password" element={<ForgotPassword />} />
       <Route path="/auth/reset-password/:key" element={<ResetPassword />} />
+      <Route
+        path="/welcome"
+        element={
+          <ProtectedRoute>
+            <Welcome />
+          </ProtectedRoute>
+        }
+      />
       {/* Clients, who may have no workspace or account. */}
       <Route path="/review" element={<ReviewEntry />} />
       <Route path="/portal" element={<PortalHome />} />

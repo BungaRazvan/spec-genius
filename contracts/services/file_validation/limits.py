@@ -2,6 +2,7 @@
 
 from typing import Optional
 
+from accounts import plan
 from accounts.models import Tenant
 
 MB = 1024 * 1024
@@ -13,9 +14,22 @@ DEFAULT_MAX_ROWS = 10_000
 MAX_ACTIVE_JOBS = 2
 
 
+def _paid_alone(tenant) -> bool:
+    """On a trial, or paying for the Personal plan."""
+    current = plan.state(tenant)
+
+    return current == plan.TRIALING or (
+        current == plan.SUBSCRIBED
+        and tenant.account_type == Tenant.AccountType.PERSONAL
+    )
+
+
 def max_upload_bytes(tenant) -> int:
     if tenant.max_upload_mb:
         return tenant.max_upload_mb * MB
+
+    if _paid_alone(tenant):
+        return plan.SOLO_MAX_MB * MB
 
     if tenant.account_type == Tenant.AccountType.ENTERPRISE:
         return ENTERPRISE_MAX_MB * MB
@@ -25,7 +39,7 @@ def max_upload_bytes(tenant) -> int:
 
 def max_rows(tenant) -> Optional[int]:
     """None means no row limit."""
-    if tenant.account_type == Tenant.AccountType.ENTERPRISE:
+    if _paid_alone(tenant) or tenant.account_type == Tenant.AccountType.ENTERPRISE:
         return None
 
     return DEFAULT_MAX_ROWS

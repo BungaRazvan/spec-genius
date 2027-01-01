@@ -263,9 +263,12 @@ HEADLESS_FRONTEND_URLS = {
 # Billing is off until the key and price are set.
 STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
 STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
-# A recurring, per-unit price: one unit is one member.
-STRIPE_PRICE_ID = env("STRIPE_PRICE_ID", default="")
-FREE_SEAT_LIMIT = env.int("FREE_SEAT_LIMIT", default=1)
+# Recurring, per-unit prices, made by `manage.py setup_stripe`. One unit of the
+# Team price is one member.
+STRIPE_PERSONAL_PRICE_ID = env("STRIPE_PERSONAL_PRICE_ID", default="")
+STRIPE_TEAM_PRICE_ID = env("STRIPE_TEAM_PRICE_ID", default="")
+# The customer portal's settings. Blank uses the Stripe account's default.
+STRIPE_PORTAL_CONFIG_ID = env("STRIPE_PORTAL_CONFIG_ID", default="")
 
 # Background jobs (large file tests). Run a worker with:
 #   celery -A core worker -B -l info

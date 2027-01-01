@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from accounts import plan
 from accounts.features import has_feature
 from accounts.models import TenantMembership
 from contracts.models import CollabSession, CollabTicket, Contract, Review
@@ -65,6 +66,7 @@ def client_can_edit(user, contract: Contract) -> bool:
         and is_editable(contract)
         and user.is_active
         and has_feature(contract.tenant, "client_review")
+        and plan.is_writable(contract.tenant)
         and participations(user).filter(review=session.review).exists()
     )
 

@@ -77,3 +77,6 @@ export const selectCanGenerateSample = (state: RootState) =>
 
 export const selectCanValidateFile = (state: RootState) =>
   state.auth.permissions.includes("contracts.validate_file");
+
+export const selectPlanLocked = (state: RootState) =>
+  state.auth.activeTenant?.plan_state === "locked";

@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 from accounts.models import Tenant, TenantMembership, User
-from billing import services
+from accounts import plan
 from billing.models import BillingAccount
 
 SECRET = "whsec_test"
@@ -20,7 +20,7 @@ def make_user(email):
     )
 
 
-def subscription(status="active", quantity=1, sub_id="sub_1"):
+def subscription(status="active", quantity=1, sub_id="sub_1", price="price_team"):
     return {
         "id": sub_id,
         "customer": "cus_1",
@@ -28,7 +28,12 @@ def subscription(status="active", quantity=1, sub_id="sub_1"):
         "cancel_at_period_end": False,
         "items": {
             "data": [
-                {"id": "si_1", "quantity": quantity, "current_period_end": 1900000000}
+                {
+                    "id": "si_1",
+                    "quantity": quantity,
+                    "current_period_end": 1900000000,
+                    "price": {"id": price},
+                }
             ]
         },
     }
@@ -36,9 +41,9 @@ def subscription(status="active", quantity=1, sub_id="sub_1"):
 
 @override_settings(
     STRIPE_SECRET_KEY="sk_test",
-    STRIPE_PRICE_ID="price_1",
+    STRIPE_PERSONAL_PRICE_ID="price_solo",
+    STRIPE_TEAM_PRICE_ID="price_team",
     STRIPE_WEBHOOK_SECRET=SECRET,
-    FREE_SEAT_LIMIT=1,
     CELERY_TASK_ALWAYS_EAGER=True,
 )
 class BillingTests(TestCase):
@@ -143,10 +148,50 @@ class BillingTests(TestCase):
         ), mock.patch(
             "stripe.checkout.Session.create", return_value={"url": "https://pay"}
         ) as create:
-            response = self.client.post("/api/billing/checkout/")
+            response = self.client.post(
+                "/api/billing/checkout/", {"plan": "team"}, format="json"
+            )
 
         self.assertEqual(response.json(), {"url": "https://pay"})
         self.assertEqual(create.call_args.kwargs["line_items"][0]["quantity"], 1)
+
+    def test_the_price_decides_the_plan(self):
+        self.account()
+
+        with mock.patch(
+            "stripe.Subscription.retrieve",
+            return_value=subscription(price="price_solo"),
+        ):
+            self.send_event("customer.subscription.created", {"id": "sub_1"})
+
+        self.assertEqual(self.plan(), Tenant.AccountType.PERSONAL)
+        self.assertEqual(plan.state(Tenant.objects.get()), plan.SUBSCRIBED)
+
+    def test_personal_is_refused_for_more_than_one_person(self):
+        TenantMembership.objects.create(
+            tenant=self.tenant, user=make_user("two@example.com")
+        )
+
+        response = self.client.post(
+            "/api/billing/checkout/", {"plan": "personal"}, format="json"
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("one person", response.json()["detail"])
+
+    def test_changing_plan_swaps_the_price(self):
+        self.account(subscription_id="sub_1", status="active")
+
+        with mock.patch(
+            "stripe.Subscription.retrieve",
+            return_value=subscription(price="price_solo"),
+        ), mock.patch("stripe.Subscription.modify") as modify:
+            response = self.client.post(
+                "/api/billing/change-plan/", {"plan": "team"}, format="json"
+            )
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(modify.call_args.kwargs["items"][0]["price"], "price_team")
 
     def test_editors_cannot_manage_billing(self):
         TenantMembership.objects.filter(user=self.owner).update(
@@ -157,7 +202,7 @@ class BillingTests(TestCase):
 
     def test_no_seat_limit_while_billing_is_off(self):
         with override_settings(STRIPE_SECRET_KEY=""):
-            self.assertIsNone(services.seat_limit(self.tenant))
+            self.assertIsNone(plan.seat_limit(self.tenant))
 
 
 class AdminFlagTests(TestCase):

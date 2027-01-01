@@ -84,7 +84,7 @@ export const AuthSection = (props: AuthSectionProps) => {
 
         {!supportsSsoAndBranding && (
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
-            SSO and custom branding are available on Enterprise workspaces.
+            SSO and custom branding are available on the Team plan.
           </p>
         )}
       </div>

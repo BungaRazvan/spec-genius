@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import {
   selectActiveTenant,
   selectCanEditInTenant,
+  selectPlanLocked,
 } from "@/store/auth/selectors";
 import {
   selectContracts,
@@ -24,6 +25,8 @@ export const PartiesPage: React.FC = () => {
   const contracts = useAppSelector(selectContracts);
   const activeTenant = useAppSelector(selectActiveTenant);
   const canEdit = useAppSelector(selectCanEditInTenant);
+  // The layout's banner explains a lapsed plan; a role would not help.
+  const planLocked = useAppSelector(selectPlanLocked);
   const error = useAppSelector(selectContractsError);
 
   const [isCreating, setIsCreating] = useState(false);
@@ -81,7 +84,7 @@ export const PartiesPage: React.FC = () => {
         </div>
       )}
 
-      {!canEdit && (
+      {!canEdit && !planLocked && (
         <p className="mt-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
           You have read-only access to this workspace. Ask an owner or admin for
           editor access to create or change parties.

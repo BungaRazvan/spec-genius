@@ -92,10 +92,10 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
       )}
 
       {(canManageAi || (supportsSsoAndBranding && canManageTenantSettings)) && (
-        <NavLink {...linkProps("/settings", "Enterprise Settings")}>
+        <NavLink {...linkProps("/settings", "Workspace Settings")}>
           <SidebarLinkLabel
             icon={Settings}
-            label="Enterprise Settings"
+            label="Workspace Settings"
             collapsed={collapsed}
           />
         </NavLink>

@@ -1,5 +1,7 @@
 from .user import UserSerializer
 from .tenant import (
+    TenantInviteSerializer,
+    TenantSetupSerializer,
     TenantMemberAddSerializer,
     TenantMemberRoleUpdateSerializer,
     TenantMembershipSerializer,

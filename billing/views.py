@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts import plan
 from billing import services
 from billing.models import BillingAccount
 
@@ -27,12 +28,12 @@ class BillingBase(APIView):
 
         return tenant
 
-    def redirect_to(self, build):
+    def with_stripe(self, work):
         if not services.is_enabled():
             raise ValidationError({"detail": "Billing is not set up."})
 
         try:
-            return Response({"url": build()})
+            return Response(work())
         except services.BillingError as exc:
             raise ValidationError({"detail": str(exc)})
         except stripe.StripeError:
@@ -52,8 +53,11 @@ class BillingView(BillingBase):
             {
                 "enabled": services.is_enabled(),
                 "plan": tenant.account_type,
+                "state": plan.state(tenant),
+                "trial_ends_at": tenant.trial_ends_at,
+                "intended_plan": tenant.intended_plan,
                 "seats_used": services.seat_count(tenant),
-                "seat_limit": services.seat_limit(tenant),
+                "seat_limit": plan.seat_limit(tenant),
                 "status": account.status if account else "",
                 "has_billing_account": account is not None,
                 "current_period_end": account.current_period_end if account else None,
@@ -64,18 +68,38 @@ class BillingView(BillingBase):
         )
 
 
+class PlansView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({"trial_days": plan.TRIAL_DAYS, "plans": services.plans()})
+
+
 class CheckoutView(BillingBase):
     def post(self, request):
         tenant = self.tenant(request)
-        return self.redirect_to(
-            lambda: services.checkout_url(tenant, request.user.email)
+        choice = str(request.data.get("plan") or "")
+        return self.with_stripe(
+            lambda: {"url": services.checkout_url(tenant, request.user.email, choice)}
         )
+
+
+class ChangePlanView(BillingBase):
+    def post(self, request):
+        tenant = self.tenant(request)
+        choice = str(request.data.get("plan") or "")
+
+        def change():
+            services.change_plan(tenant, choice)
+            return {"plan": choice}
+
+        return self.with_stripe(change)
 
 
 class PortalView(BillingBase):
     def post(self, request):
         tenant = self.tenant(request)
-        return self.redirect_to(lambda: services.portal_url(tenant))
+        return self.with_stripe(lambda: {"url": services.portal_url(tenant)})
 
 
 @csrf_exempt

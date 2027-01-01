@@ -41,12 +41,16 @@ Parameters:
     Default: email-smtp.eu-west-2.amazonaws.com
   EmailFrom:
     Type: String
-  StripePriceId:
+  StripePersonalPriceId:
     Type: String
     Default: ""
-  FreeSeatLimit:
-    Type: Number
-    Default: 1
+    Description: The three Stripe values come from manage.py setup_stripe.
+  StripeTeamPriceId:
+    Type: String
+    Default: ""
+  StripePortalConfigId:
+    Type: String
+    Default: ""
   SentryDsn:
     Type: String
     Default: ""
@@ -329,8 +333,9 @@ Resources:
           EMAIL_PORT=587
           EMAIL_USE_TLS=true
           DEFAULT_FROM_EMAIL=${EmailFrom}
-          STRIPE_PRICE_ID=${StripePriceId}
-          FREE_SEAT_LIMIT=${FreeSeatLimit}
+          STRIPE_PERSONAL_PRICE_ID=${StripePersonalPriceId}
+          STRIPE_TEAM_PRICE_ID=${StripeTeamPriceId}
+          STRIPE_PORTAL_CONFIG_ID=${StripePortalConfigId}
           SENTRY_DSN=${SentryDsn}
         - Host: !If [HasDomain, !Ref DomainName, !GetAtt Distribution.DomainName]
 

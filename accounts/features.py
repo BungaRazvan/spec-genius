@@ -1,4 +1,5 @@
 # accounts/features.py
+from accounts import plan
 from accounts.models import Tenant
 
 PLAN_DEFAULT_FEATURES: dict[str, dict[str, bool]] = {
@@ -42,7 +43,14 @@ def resolve_features(tenant: Tenant | None) -> dict[str, bool]:
     if tenant is None:
         return {}
 
-    base = dict(PLAN_DEFAULT_FEATURES.get(tenant.account_type, {}))
+    base = dict(PLAN_DEFAULT_FEATURES.get(plan.tier(tenant), {}))
+
+    # The paid Personal plan includes version comparison.
+    if (
+        tenant.account_type == Tenant.AccountType.PERSONAL
+        and plan.state(tenant) in (plan.SUBSCRIBED, plan.LOCKED)
+    ):
+        base["version_diffs"] = True
     overrides = tenant.feature_flags or {}
 
     for key, value in overrides.items():

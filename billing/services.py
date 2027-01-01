@@ -1,16 +1,24 @@
-"""Per-seat subscriptions. Stripe holds the truth; we keep a copy."""
+"""Personal and Team subscriptions. Stripe holds the truth; we keep a copy."""
 
 import logging
 from datetime import datetime, timezone
 
 import stripe
 from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 
+from accounts import plan
 from accounts.models import Tenant
 from billing.models import LIVE_STATUSES, BillingAccount
 
 logger = logging.getLogger(__name__)
+
+
+PERSONAL = "personal"
+TEAM = "team"
+CHOICES = (PERSONAL, TEAM)
+PRICE_CACHE_SECONDS = 60 * 60
 
 
 class BillingError(Exception):
@@ -18,7 +26,52 @@ class BillingError(Exception):
 
 
 def is_enabled() -> bool:
-    return bool(settings.STRIPE_SECRET_KEY and settings.STRIPE_PRICE_ID)
+    return plan.billing_enabled()
+
+
+def price_id(choice: str) -> str:
+    if choice not in CHOICES:
+        raise BillingError("Choose the Personal or the Team plan.")
+
+    return (
+        settings.STRIPE_TEAM_PRICE_ID
+        if choice == TEAM
+        else settings.STRIPE_PERSONAL_PRICE_ID
+    )
+
+
+def plans() -> list[dict]:
+    """What each plan costs, as Stripe has it, so no price is written twice."""
+    result = []
+
+    for choice in CHOICES:
+        key = f"stripe-price:{price_id(choice)}"
+        price = cache.get(key) if is_enabled() else None
+
+        if price is None and is_enabled():
+            try:
+                found = stripe.Price.retrieve(price_id(choice), api_key=_key())
+                price = {
+                    "amount": found["unit_amount"],
+                    "currency": found["currency"],
+                    "interval": found["recurring"]["interval"],
+                }
+                cache.set(key, price, PRICE_CACHE_SECONDS)
+            except stripe.StripeError:
+                logger.exception("Could not read the %s price", choice)
+
+        result.append(
+            {"id": choice, **(price or {"amount": None, "currency": None, "interval": None})}
+        )
+
+    return result
+
+
+def _require_alone(tenant) -> None:
+    if seat_count(tenant) > 1:
+        raise BillingError(
+            "The Personal plan is for one person. Remove the other members first."
+        )
 
 
 def _key() -> str:
@@ -35,15 +88,6 @@ def _get(obj, key, default=None):
 
 def seat_count(tenant) -> int:
     return tenant.memberships.count()
-
-
-def seat_limit(tenant) -> int | None:
-    """How many members the workspace may have. None means no limit."""
-    # With billing switched off there would be no way to lift a limit.
-    if not is_enabled() or tenant.account_type != Tenant.AccountType.PERSONAL:
-        return None
-
-    return settings.FREE_SEAT_LIMIT
 
 
 def _account_for(tenant, email: str) -> BillingAccount:
@@ -67,9 +111,14 @@ def _account_for(tenant, email: str) -> BillingAccount:
     return account
 
 
-def checkout_url(tenant, email: str) -> str:
+def checkout_url(tenant, email: str, choice: str) -> str:
     if tenant.account_type == Tenant.AccountType.DEMO:
         raise BillingError("Demo workspaces cannot subscribe.")
+
+    price = price_id(choice)
+
+    if choice == PERSONAL:
+        _require_alone(tenant)
 
     account = _account_for(tenant, email)
 
@@ -87,9 +136,7 @@ def checkout_url(tenant, email: str) -> str:
         mode="subscription",
         customer=account.customer_id,
         client_reference_id=str(tenant.id),
-        line_items=[
-            {"price": settings.STRIPE_PRICE_ID, "quantity": seat_count(tenant)}
-        ],
+        line_items=[{"price": price, "quantity": max(seat_count(tenant), 1)}],
         success_url=f"{settings.PORTAL_BASE_URL}/billing?checkout=success",
         cancel_url=f"{settings.PORTAL_BASE_URL}/billing",
     )
@@ -103,13 +150,69 @@ def portal_url(tenant) -> str:
     if not account:
         raise BillingError("This workspace has no billing account yet.")
 
+    options = {}
+
+    if settings.STRIPE_PORTAL_CONFIG_ID:
+        options["configuration"] = settings.STRIPE_PORTAL_CONFIG_ID
+
     session = stripe.billing_portal.Session.create(
         api_key=_key(),
         customer=account.customer_id,
         return_url=f"{settings.PORTAL_BASE_URL}/billing",
+        **options,
     )
 
     return session["url"]
+
+
+def change_plan(tenant, choice: str) -> None:
+    """Moves a running subscription to the other plan, charging the difference."""
+    price = price_id(choice)
+    account = BillingAccount.objects.filter(tenant=tenant).first()
+
+    if not account or not account.is_live:
+        raise BillingError("This workspace has no subscription to change.")
+
+    if choice == PERSONAL:
+        _require_alone(tenant)
+
+    subscription = stripe.Subscription.retrieve(
+        account.subscription_id, api_key=_key()
+    )
+    item = subscription["items"]["data"][0]
+
+    if item["price"]["id"] != price:
+        stripe.Subscription.modify(
+            account.subscription_id,
+            api_key=_key(),
+            items=[
+                {
+                    "id": item["id"],
+                    "price": price,
+                    "quantity": max(seat_count(tenant), 1),
+                }
+            ],
+            proration_behavior="create_prorations",
+        )
+
+    refresh_subscription(account.subscription_id)
+
+
+def _account_type(item, account) -> str:
+    if not account.is_live:
+        return Tenant.AccountType.PERSONAL
+
+    price = item["price"]["id"]
+
+    if price == settings.STRIPE_TEAM_PRICE_ID:
+        return Tenant.AccountType.ENTERPRISE
+
+    if price == settings.STRIPE_PERSONAL_PRICE_ID:
+        return Tenant.AccountType.PERSONAL
+
+    logger.error("Subscription %s has an unknown price %s", account.subscription_id, price)
+
+    return account.tenant.account_type
 
 
 @transaction.atomic
@@ -159,11 +262,7 @@ def refresh_subscription(subscription_id: str) -> None:
     tenant = account.tenant
 
     if tenant.account_type != Tenant.AccountType.DEMO:
-        tenant.account_type = (
-            Tenant.AccountType.ENTERPRISE
-            if account.is_live
-            else Tenant.AccountType.PERSONAL
-        )
+        tenant.account_type = _account_type(item, account)
         tenant.save(update_fields=["account_type"])
 
 
@@ -176,6 +275,10 @@ def sync_seats(tenant_id) -> None:
     )
 
     if not is_enabled() or not account or not account.is_live:
+        return
+
+    # Personal is one person at a fixed price.
+    if account.tenant.account_type != Tenant.AccountType.ENTERPRISE:
         return
 
     seats = max(seat_count(account.tenant), 1)

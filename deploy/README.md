@@ -42,6 +42,16 @@ The database pauses after five minutes without a connection. The next request
 then waits about 15 seconds, or 30 or more after a day asleep. An editor left open
 in a browser tab keeps it awake, and the daily clean-up wakes it once.
 
+## Try payments on your machine
+
+Put a Stripe **test** secret key in `.env` as `STRIPE_SECRET_KEY`, then:
+
+    venv/bin/python manage.py setup_stripe        # copy what it prints into .env
+    stripe listen --forward-to localhost:7000/api/billing/webhook/
+
+`stripe listen` (the Stripe CLI) prints a signing secret; put it in
+`STRIPE_WEBHOOK_SECRET` and restart Django. Pay with card `4242 4242 4242 4242`.
+
 ## Try the images locally
 
     docker compose up --build      # http://localhost:8080
@@ -55,9 +65,10 @@ Confirmation emails print in `docker compose logs app`.
 2. **Email.** Verify your domain in SES (London), ask for production access (a new account
    can only send to verified addresses), and create SMTP credentials. Without
    working email nobody can confirm an account.
-3. **Stripe.** Create a product with a recurring price billed *per unit* (one unit
-   is one member). Turn on the customer portal, and in it do **not** let customers
-   change the quantity.
+3. **Stripe.** With your live secret key in `.env`, run
+   `venv/bin/python manage.py setup_stripe --live` (`--personal` and `--team` set
+   the monthly prices in pence). Keep the three values it prints for the stack's
+   parameters, then put your test key back.
 4. **Secrets.** Create the one secret that holds them all. This generates the
    random values and keeps them out of your shell history:
 

@@ -78,6 +78,7 @@ class TenantAdmin(admin.ModelAdmin):
         "name",
         "slug",
         "account_type",
+        "trial_ends_at",
         "auth_policy",
         "member_count",
         "created_at",

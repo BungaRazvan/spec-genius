@@ -35,7 +35,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
     <div className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-8 sm:px-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Enterprise Workspace Settings
+          Workspace Settings
         </h1>
         <p className="mt-1 text-sm text-slate-500">
           Configure partner portal branding, authentication, and workspace
