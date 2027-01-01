@@ -44,6 +44,12 @@ export interface Tenant {
   features: Record<string, boolean>;
   // Largest file this workspace can test.
   max_upload_bytes?: number;
+  // "unrestricted", "subscribed", "trialing" or "locked" (read-only).
+  plan_state?: "unrestricted" | "subscribed" | "trialing" | "locked";
+  trial_ends_at?: string | null;
+  intended_plan?: "solo" | "team" | "";
+  // The owner has not been through the welcome step.
+  needs_setup?: boolean;
 }
 
 export interface TenantMembership {

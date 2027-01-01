@@ -8,6 +8,7 @@ from accounts.rules import (
     has_tenant,
     is_team_member,
     is_tenant_admin,
+    workspace_writable,
     _get_membership,
 )
 
@@ -65,12 +66,15 @@ def can_delete_contract(user, contract):
     )
 
 
-def _contract_feature(codename: str, feature: str):
+def _contract_feature(codename: str, feature: str, *, writes: bool = False):
     """Contract access, plus the workspace's feature flag, plus the role permission."""
 
     @rules.predicate(name=codename)
     def _predicate(user, contract):
         if not can_view_contract(user, contract):
+            return False
+
+        if writes and not workspace_writable(user, contract):
             return False
 
         if not has_feature(contract.tenant, feature):
@@ -89,11 +93,15 @@ rules.add_perm(
 )
 rules.add_perm(
     "contracts.generate_sample",
-    _contract_feature("contracts.generate_sample", "sample_generation"),
+    _contract_feature(
+        "contracts.generate_sample", "sample_generation", writes=True
+    ),
 )
 rules.add_perm(
     "contracts.validate_file",
-    _contract_feature("contracts.validate_file", "file_validation"),
+    _contract_feature(
+        "contracts.validate_file", "file_validation", writes=True
+    ),
 )
 
 rules.add_perm(
@@ -103,13 +111,13 @@ rules.add_perm(
 
 # Tenant-level permissions (pass request.tenant as obj)
 rules.add_perm("contracts.list_parties", has_tenant)
-rules.add_perm("contracts.create_party", has_tenant & can_edit_in_tenant)
+rules.add_perm("contracts.create_party", has_tenant & can_edit_in_tenant & workspace_writable)
 rules.add_perm("contracts.list_contracts", has_tenant)
-rules.add_perm("contracts.create_contract", has_tenant & can_edit_in_tenant)
+rules.add_perm("contracts.create_contract", has_tenant & can_edit_in_tenant & workspace_writable)
 
 # Object-level permissions (pass Party or Contract instance as obj)
 rules.add_perm("contracts.view_party", can_view_party)
-rules.add_perm("contracts.edit_party", can_edit_party)
+rules.add_perm("contracts.edit_party", can_edit_party & workspace_writable)
 rules.add_perm("contracts.view_contract", can_view_contract)
-rules.add_perm("contracts.edit_contract", can_edit_contract)
-rules.add_perm("contracts.delete_contract", can_delete_contract)
+rules.add_perm("contracts.edit_contract", can_edit_contract & workspace_writable)
+rules.add_perm("contracts.delete_contract", can_delete_contract & workspace_writable)

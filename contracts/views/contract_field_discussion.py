@@ -1,8 +1,9 @@
 from rest_framework.exceptions import NotFound, PermissionDenied
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts import plan
 from contracts.models import Contract, ContractComment, ContractField
 from contracts.serializers import ContractFieldDiscussionCommentSerializer
 
@@ -31,6 +32,8 @@ class ContractFieldDiscussionView(APIView):
         contract = field.record.contract
         if not request.user.has_perm("contracts.view_contract", contract):
             raise PermissionDenied("You cannot view this field discussion.")
+        if request.method not in SAFE_METHODS and not plan.is_writable(tenant):
+            raise PermissionDenied(plan.LOCKED_MESSAGE)
         return field
 
     def get(self, request, field_id):

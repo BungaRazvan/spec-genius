@@ -7,8 +7,12 @@ from django.utils.text import slugify
 class Tenant(models.Model):
     class AccountType(models.TextChoices):
         PERSONAL = "personal", "Personal"
-        ENTERPRISE = "enterprise", "Enterprise"
+        ENTERPRISE = "enterprise", "Team"
         DEMO = "demo", "Demo"
+
+    class IntendedPlan(models.TextChoices):
+        SOLO = "solo", "Just me"
+        TEAM = "team", "My team"
 
     class AuthPolicy(models.TextChoices):
         STANDARD = "standard", "Email / Social OAuth"
@@ -36,15 +40,28 @@ class Tenant(models.Model):
     feature_flags = models.JSONField(default=dict, blank=True)
 
     expires_at = models.DateTimeField(null=True, blank=True)
+    trial_ends_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Read-only after this unless subscribed. Blank gives free access.",
+    )
+    intended_plan = models.CharField(
+        max_length=10, choices=IntendedPlan.choices, blank=True
+    )
+    setup_completed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     @property
     def supports_teams(self) -> bool:
-        return self.account_type in {self.AccountType.ENTERPRISE, self.AccountType.DEMO}
+        from accounts import plan
+
+        return plan.tier(self) in {self.AccountType.ENTERPRISE, self.AccountType.DEMO}
 
     @property
     def supports_sso_and_branding(self) -> bool:
-        return self.account_type == self.AccountType.ENTERPRISE
+        from accounts import plan
+
+        return plan.tier(self) == self.AccountType.ENTERPRISE
 
     @property
     def supports_custom_roles(self) -> bool:
@@ -105,6 +122,7 @@ class TenantMembership(models.Model):
         return False
 
     def effective_permissions(self) -> list[str]:
+        from accounts import plan
         from accounts.features import has_feature
 
         permissions = {
@@ -145,6 +163,9 @@ class TenantMembership(models.Model):
             or has_feature(self.tenant, feature_permissions[permission])
         }
 
+        if not plan.is_writable(self.tenant):
+            permissions -= plan.WRITE_PERMISSIONS
+
         return sorted(permissions)
 
 
@@ -157,6 +178,7 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "accounts.manage_sso_branding": {"owner", "admin"},
     "accounts.edit_content": {"owner", "admin", "editor"},
     "accounts.manage_ai_providers": {"owner", "admin"},
+    "accounts.manage_billing": {"owner", "admin"},
     "contracts.list_parties": {"owner", "admin", "editor", "viewer"},
     "contracts.create_party": {"owner", "admin", "editor"},
     "contracts.list_contracts": {"owner", "admin", "editor", "viewer"},
@@ -169,3 +191,24 @@ PERMISSION_DEFAULT_ROLES: dict[str, set[str]] = {
     "contracts.validate_file": {"owner", "admin", "editor", "viewer"},
     "contracts.manage_reviews": {"owner", "admin", "editor"},
 }
+
+
+class TenantInvite(models.Model):
+    """Someone without an account, to be added once they confirm this address."""
+
+    class Meta:
+        unique_together = ("tenant", "email")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="invites")
+    email = models.EmailField()
+    role = models.CharField(
+        max_length=20,
+        choices=TenantMembership.Role.choices,
+        default=TenantMembership.Role.EDITOR,
+    )
+    invited_by = models.ForeignKey(
+        "accounts.User", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()

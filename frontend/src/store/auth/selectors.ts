@@ -51,6 +51,9 @@ export const selectSupportsSsoAndBranding = (state: RootState) =>
 export const selectCanManageTenantSettings = (state: RootState) =>
   state.auth.permissions.includes("accounts.update_tenant_settings");
 
+export const selectCanManageBilling = (state: RootState) =>
+  state.auth.permissions.includes("accounts.manage_billing");
+
 export const selectCanEditInTenant = (state: RootState) =>
   state.auth.permissions.includes("accounts.edit_content");
 
@@ -74,3 +77,6 @@ export const selectCanGenerateSample = (state: RootState) =>
 
 export const selectCanValidateFile = (state: RootState) =>
   state.auth.permissions.includes("contracts.validate_file");
+
+export const selectPlanLocked = (state: RootState) =>
+  state.auth.activeTenant?.plan_state === "locked";

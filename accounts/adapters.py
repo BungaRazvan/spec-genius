@@ -4,6 +4,7 @@ from django.db import transaction
 from django.core.exceptions import ValidationError
 import json
 
+from accounts import invites, plan
 from accounts.models import Tenant, TenantMembership
 
 
@@ -46,11 +47,17 @@ class SpecGeniusAccountAdapter(DefaultAccountAdapter):
 
         if commit:
             user.save()
+
+            # Someone invited joins that workspace once the address is confirmed.
+            if invites.pending(user.email).exists():
+                return user
+
             display_name = user.get_full_name().strip() or user.email.split("@")[0]
             tenant = Tenant.objects.create(
                 name=f"{display_name}'s Workspace",
                 account_type=Tenant.AccountType.PERSONAL,
                 auth_policy=Tenant.AuthPolicy.STANDARD,
+                trial_ends_at=plan.new_trial_end(user),
             )
 
             TenantMembership.objects.create(

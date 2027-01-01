@@ -23,7 +23,8 @@ interface Events {
 }
 
 // Pages for client reviewers, who are not our users.
-const PORTAL_PATH = /^\/(review|portal)(\/|$)/;
+// Also account links, whose addresses hold single-use keys.
+const PORTAL_PATH = /^\/(review|portal|auth)(\/|$)/;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 let started = false;

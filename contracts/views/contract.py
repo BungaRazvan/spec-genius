@@ -596,6 +596,8 @@ class ContractViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"], url_path="validation-jobs")
     def validation_jobs(self, request, *args, **kwargs):
         """The caller's latest test, so the screen can pick it up again."""
+        # Here rather than on a timer, which would keep the database awake.
+        jobs.clean_up()
         job = self._jobs_for_contract().filter(created_by=request.user).first()
 
         return Response({"job": ValidationJobSerializer(job).data if job else None})

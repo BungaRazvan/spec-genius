@@ -7,10 +7,12 @@ from .views import (
     TeamViewSet,
     TenantMemberDetailView,
     TenantMemberListCreateView,
-    UpgradeToEnterpriseView,
     CreateWorkspaceView,
     AIProviderDetailView,
     AIProviderListView,
+    TenantInviteDetailView,
+    TenantInviteListView,
+    TenantSetupView,
 )
 
 router = DefaultRouter()
@@ -22,10 +24,12 @@ urlpatterns = [
     path(
         "tenant/settings/", ActiveTenantSettingsView.as_view(), name="tenant-settings"
     ),
+    path("tenant/setup/", TenantSetupView.as_view(), name="tenant-setup"),
+    path("tenant/invites/", TenantInviteListView.as_view(), name="tenant-invites"),
     path(
-        "tenant/upgrade-enterprise/",
-        UpgradeToEnterpriseView.as_view(),
-        name="tenant-upgrade-enterprise",
+        "tenant/invites/<uuid:pk>/",
+        TenantInviteDetailView.as_view(),
+        name="tenant-invite-detail",
     ),
     path(
         "tenant/ai-providers/",

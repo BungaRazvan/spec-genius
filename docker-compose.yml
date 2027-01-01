@@ -1,0 +1,51 @@
+# The production images on this machine: docker compose up --build
+# then open http://localhost:8080. Emails print in the app's log.
+x-env: &env
+  SECRET_KEY: local-only-not-secret
+  DATABASE_URL: postgres://spec:spec@db:5432/spec
+  CHANNEL_REDIS_URL: redis://redis:6379/1
+  CELERY_BROKER_URL: redis://redis:6379/0
+  FRONTEND_ORIGINS: http://localhost:8080
+  SESSION_COOKIE_SECURE: "false"
+  TRUSTED_PROXY_COUNT: "1"
+  EMAIL_BACKEND: django.core.mail.backends.console.EmailBackend
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: spec
+      POSTGRES_PASSWORD: spec
+      POSTGRES_DB: spec
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "spec"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+
+  app:
+    build: { context: ., target: app }
+    environment: *env
+    volumes: [uploads:/app/private_uploads]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  worker:
+    build: { context: ., target: app }
+    command: celery -A core worker -B -l info --concurrency 2 -s /tmp/celerybeat-schedule
+    environment: *env
+    volumes: [uploads:/app/private_uploads]
+    depends_on: [app]
+
+  web:
+    build: { context: ., dockerfile: frontend/Dockerfile, target: local }
+    ports: ["127.0.0.1:8080:80"]
+    depends_on: [app]
+
+volumes:
+  db:
+  uploads:

@@ -1,6 +1,8 @@
 import rules
 
+from accounts import plan
 from accounts.features import has_feature
+from accounts.models import Tenant
 
 ADMIN_ROLES = {"owner", "admin"}
 WRITE_ROLES = {"owner", "admin", "editor"}
@@ -21,6 +23,15 @@ def feature_enabled(feature_name: str):
         return has_feature(tenant, feature_name)
 
     return _predicate
+
+
+@rules.predicate
+def workspace_writable(user, obj):
+    """False once the trial or subscription has ended. Takes a workspace or
+    anything that belongs to one."""
+    tenant = obj if isinstance(obj, Tenant) else getattr(obj, "tenant", None)
+
+    return tenant is not None and plan.is_writable(tenant)
 
 
 @rules.predicate
@@ -70,24 +81,41 @@ def has_ai_provider_access(user, tenant):
     )
 
 
+@rules.predicate
+def has_billing_access(user, tenant):
+    membership = _get_membership(user, tenant)
+    if not membership:
+        return False
+
+    return membership.has_permission(
+        "accounts.manage_billing", default_roles=ADMIN_ROLES
+    )
+
+
 rules.add_perm("accounts.view_tenant", has_tenant)
 rules.add_perm(
     "accounts.manage_ai_providers",
-    feature_enabled("ai_providers") & has_ai_provider_access,
+    feature_enabled("ai_providers") & has_ai_provider_access & workspace_writable,
 )
-rules.add_perm("accounts.update_tenant_settings", has_tenant & is_tenant_admin)
+rules.add_perm(
+    "accounts.update_tenant_settings",
+    has_tenant & is_tenant_admin & workspace_writable,
+)
 rules.add_perm("accounts.manage_members", has_tenant & is_tenant_admin)
 rules.add_perm(
     "accounts.manage_teams",
-    has_tenant & feature_enabled("teams") & is_tenant_admin,
+    has_tenant & feature_enabled("teams") & is_tenant_admin & workspace_writable,
 )
 rules.add_perm(
     "accounts.manage_custom_roles",
-    has_tenant & feature_enabled("custom_roles") & is_tenant_admin,
+    has_tenant & feature_enabled("custom_roles") & is_tenant_admin & workspace_writable,
 )
 rules.add_perm(
     "accounts.manage_sso_branding",
-    has_tenant & feature_enabled("sso_branding") & is_tenant_admin,
+    has_tenant & feature_enabled("sso_branding") & is_tenant_admin & workspace_writable,
 )
-rules.add_perm("accounts.edit_content", has_tenant & can_edit_in_tenant)
+rules.add_perm("accounts.manage_billing", has_tenant & has_billing_access)
+rules.add_perm(
+    "accounts.edit_content", has_tenant & can_edit_in_tenant & workspace_writable
+)
 rules.add_perm("accounts.view_team", is_team_member)

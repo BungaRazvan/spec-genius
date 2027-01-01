@@ -11,7 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
-from datetime import timedelta
+from celery.schedules import crontab
 import environ
 import os
 
@@ -30,7 +30,7 @@ environ.Env.read_env(os.path.join(BASE_DIR, ".env"))
 SECRET_KEY = env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env("DEBUG", default=False)
+DEBUG = env.bool("DEBUG", default=False)
 
 
 # Error reporting, off without a DSN. Celery workers load this file too.
@@ -38,7 +38,9 @@ SENTRY_DSN = env("SENTRY_DSN", default="")
 if SENTRY_DSN:
     init_sentry(SENTRY_DSN, env("SENTRY_ENVIRONMENT", default="production"))
 
-ALLOWED_HOSTS = ["spec-genius.local", "127.0.0.1", "localhost"]
+ALLOWED_HOSTS = env.list(
+    "ALLOWED_HOSTS", default=["spec-genius.local", "127.0.0.1", "localhost"]
+)
 
 
 # Application definition
@@ -48,6 +50,7 @@ INSTALLED_APPS = [
     "daphne",
     "accounts",
     "contracts",
+    "billing",
     # django
     "django.contrib.admin",
     "django.contrib.auth",
@@ -78,7 +81,9 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 MIDDLEWARE = [
+    "core.health.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -90,7 +95,7 @@ MIDDLEWARE = [
     "allauth.account.middleware.AccountMiddleware",
 ]
 
-CORS_ALLOW_ALL_ORIGINS = env("CORS_ALLOW_ALL_ORIGINS", default=False)
+CORS_ALLOW_ALL_ORIGINS = env.bool("CORS_ALLOW_ALL_ORIGINS", default=False)
 CORS_ALLOW_CREDENTIALS = True
 FRONTEND_ORIGINS = env.list(
     "FRONTEND_ORIGINS",
@@ -100,7 +105,12 @@ CORS_ALLOWED_ORIGINS = FRONTEND_ORIGINS
 CSRF_TRUSTED_ORIGINS = FRONTEND_ORIGINS
 SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=not DEBUG)
 
-SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+# The app and its API share one address, and it signs in with a header, so only
+# the admin uses cookies. Deployed, no other site's link or form may send them.
+SESSION_COOKIE_SAMESITE = CSRF_COOKIE_SAMESITE = "Lax" if DEBUG else "Strict"
+# TLS ends before us; the proxy says which scheme the visitor used.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -150,13 +160,17 @@ CHANNEL_LAYERS = {
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-        "OPTIONS": {"timeout": 20},
+# SQLite for development. Deployed, it is Aurora, named by DATABASE_URL in .env.
+if DEBUG:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+            "OPTIONS": {"timeout": 20},
+        }
     }
-}
+else:
+    DATABASES = {"default": env.db("DATABASE_URL")}
 
 
 # Password validation
@@ -197,7 +211,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # optional: where you keep custom static files (not collected)
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").is_dir() else []
 
 
 # Default primary key field type
@@ -211,10 +225,11 @@ ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_ADAPTER = "accounts.adapters.SpecGeniusAccountAdapter"
-HEADLESS_FRONTEND_URLS = {
-    "account_confirm_email": "/auth/verify-email/{key}",
-    "account_reset_password_from_key": "/auth/reset-password/{key}",
-}
+# The web app draws every account page itself.
+HEADLESS_ONLY = True
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+# Proxies in front of us, so rate limits see the visitor's address.
+ALLAUTH_TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=0)
 
 # Client review invites. The console backend prints emails, codes included.
 EMAIL_BACKEND = env(
@@ -237,6 +252,24 @@ PORTAL_BASE_URL = env(
     default=FRONTEND_ORIGINS[0] if FRONTEND_ORIGINS else "http://localhost:1234",
 ).rstrip("/")
 
+# Links in account emails open the web app.
+HEADLESS_FRONTEND_URLS = {
+    "account_confirm_email": f"{PORTAL_BASE_URL}/auth/verify-email/{{key}}",
+    "account_reset_password": f"{PORTAL_BASE_URL}/auth/forgot-password",
+    "account_reset_password_from_key": f"{PORTAL_BASE_URL}/auth/reset-password/{{key}}",
+    "account_signup": f"{PORTAL_BASE_URL}/login?mode=signup",
+}
+
+# Billing is off until the key and price are set.
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", default="")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", default="")
+# Recurring, per-unit prices, made by `manage.py setup_stripe`. One unit of the
+# Team price is one member.
+STRIPE_PERSONAL_PRICE_ID = env("STRIPE_PERSONAL_PRICE_ID", default="")
+STRIPE_TEAM_PRICE_ID = env("STRIPE_TEAM_PRICE_ID", default="")
+# The customer portal's settings. Blank uses the Stripe account's default.
+STRIPE_PORTAL_CONFIG_ID = env("STRIPE_PORTAL_CONFIG_ID", default="")
+
 # Background jobs (large file tests). Run a worker with:
 #   celery -A core worker -B -l info
 # Encrypts stored provider keys. Without it SECRET_KEY is used, so set it in
@@ -257,21 +290,46 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 # Fail quickly when Redis is down instead of hanging the request.
 CELERY_TASK_PUBLISH_RETRY_POLICY = {"max_retries": 1}
 CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 3}
+# At the same hour, once a day: each run wakes a paused database.
 CELERY_BEAT_SCHEDULE = {
     "clean-up-validation-jobs": {
         "task": "contracts.tasks.clean_up_validation_jobs",
-        "schedule": timedelta(hours=1),
+        "schedule": crontab(hour=3, minute=0),
+    },
+    "reconcile-billing-seats": {
+        "task": "billing.tasks.reconcile_seats",
+        "schedule": crontab(hour=3, minute=0),
     },
 }
 
-# Files waiting to be tested. Private: never served. Point this at S3 on AWS.
+# Files waiting to be tested. Private: never served. Kept in S3 when a bucket is
+# named, which is needed as soon as web and worker do not share a disk.
+AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="")
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
     },
-    "validation_uploads": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
-        "OPTIONS": {"location": BASE_DIR / "private_uploads"},
-    },
+    "validation_uploads": (
+        {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": AWS_STORAGE_BUCKET_NAME,
+                "location": "validation_uploads",
+                "default_acl": None,
+            },
+        }
+        if AWS_STORAGE_BUCKET_NAME
+        else {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": BASE_DIR / "private_uploads"},
+        }
+    ),
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
 }

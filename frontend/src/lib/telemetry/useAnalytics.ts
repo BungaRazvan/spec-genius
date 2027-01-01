@@ -11,6 +11,7 @@ const ROUTES = [
   "/contracts",
   "/contracts/:id",
   "/parties",
+  "/billing",
   "/settings",
 ];
 

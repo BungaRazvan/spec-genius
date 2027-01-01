@@ -35,8 +35,8 @@
     "yjs": "^13.6.33"
   },
   "scripts": {
-    "dev": "parcel public/index.html",
-    "build": "parcel build public/index.html",
+    "dev": "node run-parcel.js public/index.html",
+    "build": "node run-parcel.js build public/index.html --public-url /",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -71,6 +71,7 @@
     "@types/react-dom": "^19.1.9",
     "autoprefixer": "^10.4.21",
     "buffer": "^6.0.3",
+    "dotenv": "^18.0.10",
     "jsdom": "^25.0.1",
     "parcel": "^2.15.4",
     "postcss": "^8.5.6",

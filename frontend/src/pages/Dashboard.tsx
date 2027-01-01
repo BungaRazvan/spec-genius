@@ -11,6 +11,7 @@ import {
   selectActiveTenant,
   selectCanCreateContract,
   selectCanViewContract,
+  selectPlanLocked,
 } from "@/store/auth/selectors";
 import {
   selectContracts,
@@ -22,6 +23,8 @@ export const Dashboard: React.FC = () => {
   const contracts = useAppSelector(selectContracts);
   const activeTenant = useAppSelector(selectActiveTenant);
   const canCreateContract = useAppSelector(selectCanCreateContract);
+  // The layout's banner explains a lapsed plan; a role would not help.
+  const planLocked = useAppSelector(selectPlanLocked);
   const canViewContract = useAppSelector(selectCanViewContract);
   const error = useAppSelector(selectContractsError);
 
@@ -62,7 +65,7 @@ export const Dashboard: React.FC = () => {
         </div>
       )}
 
-      {!canCreateContract && (
+      {!canCreateContract && !planLocked && (
         <p className="mt-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
           You have read-only access to this workspace. Ask an owner or admin for
           editor access to create or change contracts.

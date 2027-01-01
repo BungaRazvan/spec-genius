@@ -3,10 +3,11 @@
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts import plan
 from accounts.models import TenantMembership
 from contracts.models import (
     Approval,
@@ -45,6 +46,9 @@ class TeamContractView(APIView):
         if not self.request.user.has_perm(permission, contract):
             raise PermissionDenied("You do not have permission to do that.")
 
+        if self.request.method not in SAFE_METHODS and not plan.is_writable(tenant):
+            raise PermissionDenied(plan.LOCKED_MESSAGE)
+
         if sync.write_back(contract.pk):
             contract.refresh_from_db()
 
@@ -61,7 +65,9 @@ class TeamContractView(APIView):
 
 def review_data(contract, user) -> dict:
     review = contract.reviews.exclude(status=Review.Status.CLOSED).first()
-    can_manage = user.has_perm("contracts.manage_reviews", contract)
+    can_manage = user.has_perm(
+        "contracts.manage_reviews", contract
+    ) and plan.is_writable(contract.tenant)
 
     if not review:
         return {"review": None, "can_manage": can_manage}

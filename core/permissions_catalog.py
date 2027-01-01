@@ -8,6 +8,7 @@ AVAILABLE_PERMISSIONS: list[tuple[str, str]] = [
     ("accounts.edit_content", "Accounts: Edit content"),
     ("accounts.manage_ai_providers", "Accounts: Manage AI providers"),
     ("accounts.view_team", "Accounts: View team"),
+    ("accounts.manage_billing", "Accounts: Manage billing"),
     ("contracts.list_parties", "Contracts: List parties"),
     ("contracts.create_party", "Contracts: Create party"),
     ("contracts.view_party", "Contracts: View party"),

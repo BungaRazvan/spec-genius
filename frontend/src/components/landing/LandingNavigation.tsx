@@ -51,17 +51,17 @@ export default function LandingNavigation({
 
         {/* Desktop Right CTAs */}
         <div className="hidden md:flex items-center gap-3">
-          <button
-            onClick={() => onEarlyAccess()}
+          <a
+            href="/login"
             className="px-3.5 py-2 text-sm font-medium text-slate-600 hover:text-slate-950 transition-colors"
           >
             Sign In
-          </button>
+          </a>
           <button
             onClick={() => onEarlyAccess()}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
           >
-            <span>Start Free</span>
+            <span>Start free trial</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -107,6 +107,9 @@ export default function LandingNavigation({
           >
             For Teams
           </a>
+          <a href="/login" className="block py-2 text-sm font-medium text-slate-700">
+            Sign In
+          </a>
           <div className="pt-2 flex flex-col gap-2">
             <button
               onClick={() => {
@@ -115,7 +118,7 @@ export default function LandingNavigation({
               }}
               className="w-full py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold"
             >
-              Start Free / Join Waitlist
+              Start free trial
             </button>
           </div>
         </div>

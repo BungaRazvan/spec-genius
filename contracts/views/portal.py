@@ -6,11 +6,12 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import SAFE_METHODS, AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from accounts import plan
 from accounts.authentication import TenantSessionTokenAuthentication
 from accounts.features import has_feature
 from accounts.options import workspace_options
@@ -128,6 +129,13 @@ class PortalView(APIView):
             participant.review.contract.tenant, "client_review"
         ):
             raise NotFound("Review not found.")
+
+        if self.request.method not in SAFE_METHODS and not plan.is_writable(
+            participant.review.contract.tenant
+        ):
+            raise PermissionDenied(
+                "The team's workspace is read-only, so nothing can be changed."
+            )
 
         if open_only and participant.review.status != "open":
             raise ValidationError({"detail": "This review is finished."})

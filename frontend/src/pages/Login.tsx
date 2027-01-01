@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { LoginForm } from "@/components/auth/LoginForm";
 import { LoginHero } from "@/components/auth/LoginHero";
@@ -10,7 +10,10 @@ import { selectAuthStatus } from "@/store/auth/selectors";
 export const Login: React.FC = () => {
   const navigate = useNavigate();
   const status = useAppSelector(selectAuthStatus);
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<AuthMode>(
+    params.get("mode") === "signup" ? "signup" : "login",
+  );
 
   useEffect(() => {
     if (status === "authenticated") {

@@ -2,6 +2,7 @@ import React from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Building2,
+  CreditCard,
   FolderKanban,
   Settings,
   SlidersHorizontal,
@@ -10,6 +11,7 @@ import {
 import { useAppSelector } from "@/lib/hooks";
 import {
   selectCanManageAiProviders,
+  selectCanManageBilling,
   selectCanManageTenantSettings,
   selectSupportsSsoAndBranding,
 } from "@/store/auth/selectors";
@@ -27,6 +29,7 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
   const canManageTenantSettings = useAppSelector(selectCanManageTenantSettings);
   const supportsSsoAndBranding = useAppSelector(selectSupportsSsoAndBranding);
   const canManageAi = useAppSelector(selectCanManageAiProviders);
+  const canManageBilling = useAppSelector(selectCanManageBilling);
   const contracts = useAppSelector(selectContracts);
   const parties = useAppSelector(selectParties);
 
@@ -78,11 +81,21 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
         />
       </NavLink>
 
+      {canManageBilling && (
+        <NavLink {...linkProps("/billing", "Plan & Members")}>
+          <SidebarLinkLabel
+            icon={CreditCard}
+            label="Plan & Members"
+            collapsed={collapsed}
+          />
+        </NavLink>
+      )}
+
       {(canManageAi || (supportsSsoAndBranding && canManageTenantSettings)) && (
-        <NavLink {...linkProps("/settings", "Enterprise Settings")}>
+        <NavLink {...linkProps("/settings", "Workspace Settings")}>
           <SidebarLinkLabel
             icon={Settings}
-            label="Enterprise Settings"
+            label="Workspace Settings"
             collapsed={collapsed}
           />
         </NavLink>

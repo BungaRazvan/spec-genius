@@ -1,7 +1,6 @@
 asgiref==3.9.1
 click==8.2.1
 Django==5.2.6
-django-allauth==65.23.0
 django-cors-headers==4.7.0
 django-environ==0.12.0
 djangorestframework==3.16.1
@@ -18,7 +17,6 @@ openpyxl==3.1.5
 Faker==40.69.0
 rules==3.5
 django-allauth==65.19.7
-django-cors-headers==4.7.0
 requests==2.34.2
 celery==5.6.3
 # kombu 5.7 needs Redis 6.2 or later.
@@ -33,3 +31,8 @@ channels-redis==4.3.0
 daphne==4.2.3
 pycrdt==0.14.8
 sentry-sdk==3.1.0
+stripe==17.2.0
+psycopg[binary]==3.3.11
+django-storages==1.14.6
+boto3==1.45.11
+whitenoise==6.12.0

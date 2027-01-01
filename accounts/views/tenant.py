@@ -1,14 +1,19 @@
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
-from accounts.models import Tenant, TenantMembership
+from accounts import invites, plan
+from accounts.models import Tenant, TenantInvite, TenantMembership
 from accounts.serializers import (
+    TenantInviteSerializer,
+    TenantSetupSerializer,
     TenantMemberAddSerializer,
     TenantMemberRoleUpdateSerializer,
     TenantMembershipSerializer,
@@ -30,6 +35,9 @@ class CreateWorkspaceView(APIView):
             name=serializer.validated_data["name"],
             account_type=Tenant.AccountType.PERSONAL,
             auth_policy=Tenant.AuthPolicy.STANDARD,
+            trial_ends_at=plan.new_trial_end(request.user),
+            # They are already in the app, naming it themselves.
+            setup_completed_at=timezone.now(),
         )
         membership = TenantMembership.objects.create(
             tenant=tenant,
@@ -40,28 +48,6 @@ class CreateWorkspaceView(APIView):
             TenantMembershipSerializer(membership).data,
             status=status.HTTP_201_CREATED,
         )
-
-
-class UpgradeToEnterpriseView(APIView):
-    permission_classes = [IsAuthenticated]
-
-    def post(self, request):
-        tenant = request.tenant
-
-        if not tenant or not request.user.has_perm(
-            "accounts.update_tenant_settings", tenant
-        ):
-            raise PermissionDenied(
-                "Only workspace owners/admins can upgrade a workspace."
-            )
-
-        tenant.account_type = Tenant.AccountType.ENTERPRISE
-        if request.data.get("name"):
-            tenant.name = request.data["name"]
-
-        tenant.save()
-
-        return Response(TenantSerializer(tenant).data)
 
 
 class ActiveTenantSettingsView(APIView):
@@ -98,8 +84,74 @@ class ActiveTenantSettingsView(APIView):
         return Response(serializer.data)
 
 
+def _member_manager(request) -> Tenant:
+    tenant = request.tenant
+
+    if not tenant or not request.user.has_perm("accounts.manage_members", tenant):
+        raise PermissionDenied("Admin permissions required to manage members.")
+
+    return tenant
+
+
+def _require_writable(tenant) -> None:
+    if not plan.is_writable(tenant):
+        raise PermissionDenied(plan.LOCKED_MESSAGE)
+
+
+class InviteThrottle(UserRateThrottle):
+    """Invitations send email to any address, so there is a ceiling."""
+
+    scope = "member-invite"
+    rate = "30/hour"
+
+    def allow_request(self, request, view):
+        return request.method != "POST" or super().allow_request(request, view)
+
+
+class TenantSetupView(APIView):
+    """The welcome step. Allowed while read-only: it changes no content."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        tenant = _member_manager(request)
+        serializer = TenantSetupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        tenant.name = serializer.validated_data["name"]
+        tenant.intended_plan = serializer.validated_data["intended_plan"]
+        tenant.setup_completed_at = tenant.setup_completed_at or timezone.now()
+        tenant.save(update_fields=["name", "intended_plan", "setup_completed_at"])
+
+        return Response(TenantSerializer(tenant).data)
+
+
+class TenantInviteListView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        tenant = _member_manager(request)
+
+        return Response(
+            TenantInviteSerializer(
+                invites.open_invites(tenant).order_by("created_at"), many=True
+            ).data
+        )
+
+
+class TenantInviteDetailView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        tenant = _member_manager(request)
+        get_object_or_404(TenantInvite, pk=pk, tenant=tenant).delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class TenantMemberListCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [InviteThrottle]
 
     def get(self, request):
         tenant = request.tenant
@@ -112,34 +164,56 @@ class TenantMemberListCreateView(APIView):
 
         return Response(TenantMembershipSerializer(memberships, many=True).data)
 
+    @transaction.atomic
     def post(self, request):
-        tenant = request.tenant
-
-        if not tenant or not request.user.has_perm("accounts.manage_members", tenant):
-            raise PermissionDenied("Admin permissions required to manage members.")
+        """Adds someone who has an account; invites someone who does not."""
+        tenant = _member_manager(request)
+        _require_writable(tenant)
 
         serializer = TenantMemberAddSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         email = serializer.validated_data["email"].lower()
         role = serializer.validated_data["role"]
-
+        # Locked, so two requests cannot both take the last place.
+        Tenant.objects.select_for_update().get(pk=tenant.pk)
         user = User.objects.filter(email__iexact=email).first()
 
-        if not user:
-            raise ValidationError({"email": "No user found with that email address."})
-
-        membership, created = TenantMembership.objects.get_or_create(
-            tenant=tenant,
-            user=user,
-            defaults={"role": role},
-        )
-
-        if not created:
+        if user and tenant.memberships.filter(user=user).exists():
             return Response(
                 {"detail": "User is already a member of this workspace."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        limit = plan.seat_limit(tenant)
+        # Invitations hold a place each, apart from one being sent again.
+        taken = (
+            tenant.memberships.count()
+            + invites.open_invites(tenant).exclude(email__iexact=email).count()
+        )
+
+        if limit is not None and taken >= limit:
+            raise ValidationError(
+                {"detail": "Your plan has no room for more members."}
+            )
+
+        if not user:
+            try:
+                invite = invites.send(tenant, email, role, request.user)
+            except OSError:
+                raise ValidationError(
+                    {"detail": "The invitation email could not be sent."}
+                )
+
+            return Response(
+                {"invite": TenantInviteSerializer(invite).data},
+                status=status.HTTP_201_CREATED,
+            )
+
+        membership = TenantMembership.objects.create(
+            tenant=tenant, user=user, role=role
+        )
+        invites.open_invites(tenant).filter(email__iexact=email).delete()
 
         return Response(
             TenantMembershipSerializer(membership).data,
@@ -151,10 +225,8 @@ class TenantMemberDetailView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, pk):
-        tenant = request.tenant
-
-        if not tenant or not request.user.has_perm("accounts.manage_members", tenant):
-            raise PermissionDenied("Admin permissions required to manage members.")
+        tenant = _member_manager(request)
+        _require_writable(tenant)
 
         membership = get_object_or_404(TenantMembership, pk=pk, tenant=tenant)
         serializer = TenantMemberRoleUpdateSerializer(data=request.data)

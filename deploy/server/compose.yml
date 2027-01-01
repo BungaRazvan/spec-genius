@@ -1,0 +1,54 @@
+# What the server runs. release.sh copies it there and supplies the variables:
+# app.env holds the settings and secrets, images.env which image each one runs.
+x-logging: &logging
+  driver: awslogs
+  options:
+    awslogs-group: ${LOG_GROUP}
+    tag: "{{.Name}}"
+
+x-app: &app
+  env_file: app.env
+  restart: unless-stopped
+  logging: *logging
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  redis:
+    image: public.ecr.aws/docker/library/redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+
+  nginx:
+    image: public.ecr.aws/nginx/nginx:1.29-alpine
+    # Only what nginx needs, not the app's secrets.
+    environment:
+      ORIGIN_SECRET: ${ORIGIN_SECRET}
+      FORWARDED_PROTO: ${FORWARDED_PROTO}
+    volumes:
+      - ./default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./upstream:/etc/nginx/upstream:ro
+    ports: ["80:80"]
+    restart: unless-stopped
+    logging: *logging
+
+  # Two copies of Django. One serves; a deployment starts the other.
+  app-blue:
+    <<: *app
+    image: ${BLUE_IMAGE:-not-deployed}
+
+  app-green:
+    <<: *app
+    image: ${GREEN_IMAGE:-not-deployed}
+
+  worker:
+    <<: *app
+    image: ${WORKER_IMAGE:-not-deployed}
+    command: celery -A core worker -B -l info --concurrency 2 -s /tmp/celerybeat-schedule
+    healthcheck:
+      disable: true
+    # Time to finish a file test that is running.
+    stop_grace_period: 10m

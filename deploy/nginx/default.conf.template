@@ -1,0 +1,52 @@
+# Only CloudFront knows the secret. While it is empty, everyone is let in.
+map $http_x_origin_secret $from_proxy {
+    default 0;
+    "${ORIGIN_SECRET}" 1;
+}
+
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    "" close;
+}
+
+# Docker's DNS, so that a recreated app container is found again.
+resolver 127.0.0.11 valid=10s;
+
+# Names the Django container that gets the requests. A deployment rewrites it to
+# switch between blue and green.
+include /etc/nginx/upstream/*.conf;
+
+server {
+    listen 80;
+    server_tokens off;
+    # The paid plan's largest test file, with room for the form around it.
+    client_max_body_size 2100m;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto ${FORWARDED_PROTO};
+    proxy_read_timeout 300s;
+
+    location = /healthz {
+        proxy_pass http://app;
+    }
+
+    location /ws/ {
+        if ($from_proxy = 0) { return 403; }
+        proxy_pass http://app;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 1h;
+    }
+
+    location ~ ^/(api|admin|static)/ {
+        if ($from_proxy = 0) { return 403; }
+        proxy_pass http://app;
+    }
+
+    # Where the local image serves the frontend. Empty on AWS.
+    include /etc/nginx/frontend.d/*.conf;
+}

@@ -1,0 +1,430 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Spec Genius: the frontend in S3, the API on one EC2 server, and Aurora
+  Serverless Postgres that pauses when idle. CloudFront is in front. Made for
+  London (eu-west-2).
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: >
+      At least two public subnets of that VPC, in different zones. The server
+      goes in the first.
+  CloudFrontPrefixListId:
+    Type: String
+    Description: ID of com.amazonaws.global.cloudfront.origin-facing in this region.
+  ImageId:
+    Type: AWS::EC2::Image::Id
+    Description: >
+      Amazon Linux 2023, x86_64. A fixed ID, so that a later stack update does
+      not replace the server. See deploy/README.md.
+  InstanceType:
+    Type: String
+    Default: t3a.small
+    Description: x86, to match the image that deploy.sh builds.
+  AppSecretName:
+    Type: String
+    Default: spec-genius/prod
+    Description: An existing Secrets Manager secret. See deploy/README.md.
+  DomainName:
+    Type: String
+    Default: ""
+    Description: Optional. Blank uses the CloudFront address.
+  CertificateArn:
+    Type: String
+    Default: ""
+    Description: ACM certificate for DomainName, issued in us-east-1.
+  EmailHost:
+    Type: String
+    Default: email-smtp.eu-west-2.amazonaws.com
+  EmailFrom:
+    Type: String
+  StripePersonalPriceId:
+    Type: String
+    Default: ""
+    Description: The three Stripe values come from manage.py setup_stripe.
+  StripeTeamPriceId:
+    Type: String
+    Default: ""
+  StripePortalConfigId:
+    Type: String
+    Default: ""
+  SentryDsn:
+    Type: String
+    Default: ""
+
+Conditions:
+  HasDomain: !Not [!Equals [!Ref DomainName, ""]]
+
+Resources:
+  AppRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {"rules":[{"rulePriority":1,"description":"Keep ten images","selection":
+          {"tagStatus":"any","countType":"imageCountMoreThan","countNumber":10},
+          "action":{"type":"expire"}}]}
+
+  Uploads:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Status: Enabled
+            ExpirationInDays: 7
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # Only this distribution may read the files.
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                "AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  FrontendAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-frontend"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # The app has one page; its router handles the address. A CloudFront error page
+  # would do this too, but would also replace the API's own 403 and 404.
+  SpaRewrite:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: !Sub "${AWS::StackName}-spa"
+      AutoPublish: true
+      FunctionConfig:
+        Comment: Serve index.html for app routes
+        Runtime: cloudfront-js-2.0
+      FunctionCode: |
+        function handler(event) {
+          var request = event.request;
+          if (!/\.(js|css|map|ico|png|jpg|svg|json|txt|woff2?)$/.test(request.uri)) {
+            request.uri = "/index.html";
+          }
+          return request;
+        }
+
+  InstanceSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Web traffic from CloudFront only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourcePrefixListId: !Ref CloudFrontPrefixListId
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Postgres from the app instance
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref InstanceSecurityGroup
+
+  DatabaseSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Spec Genius
+      SubnetIds: !Ref SubnetIds
+
+  Database:
+    Type: AWS::RDS::DBCluster
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: aurora-postgresql
+      EngineVersion: "17.5"
+      DatabaseName: specgenius
+      MasterUsername: specgenius
+      MasterUserPassword: !Sub "{{resolve:secretsmanager:${AppSecretName}:SecretString:DB_PASSWORD}}"
+      DBSubnetGroupName: !Ref DatabaseSubnets
+      VpcSecurityGroupIds: [!Ref DatabaseSecurityGroup]
+      StorageEncrypted: true
+      BackupRetentionPeriod: 7
+      DeletionProtection: true
+      ServerlessV2ScalingConfiguration:
+        # Zero capacity: no compute charge after five minutes without a connection.
+        MinCapacity: 0
+        MaxCapacity: 2
+        SecondsUntilAutoPause: 300
+
+  DatabaseInstance:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      Engine: aurora-postgresql
+      DBClusterIdentifier: !Ref Database
+      DBInstanceClass: db.serverless
+      PubliclyAccessible: false
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${AWS::StackName}"
+      RetentionInDays: 14
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+        # Lets deploy.sh run commands on the server, so that no SSH port is open.
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: uploads
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "${Uploads.Arn}/*"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Uploads.Arn
+        - PolicyName: app-secret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                # Secrets Manager adds six characters to the name.
+                Resource: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${AppSecretName}-??????"
+        - PolicyName: logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt LogGroup.Arn
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  # A fixed address, which CloudFront sends requests to.
+  ServerAddress:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+
+  ServerAddressAssociation:
+    Type: AWS::EC2::EIPAssociation
+    Properties:
+      AllocationId: !GetAtt ServerAddress.AllocationId
+      InstanceId: !Ref Server
+
+  ServerTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        MetadataOptions:
+          HttpTokens: required
+          # One more hop than usual, so containers can use the server's role.
+          HttpPutResponseHopLimit: 2
+
+  Server:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref ImageId
+      InstanceType: !Ref InstanceType
+      SubnetId: !Select [0, !Ref SubnetIds]
+      SecurityGroupIds: [!Ref InstanceSecurityGroup]
+      IamInstanceProfile: !Ref InstanceProfile
+      LaunchTemplate:
+        LaunchTemplateId: !Ref ServerTemplate
+        Version: !GetAtt ServerTemplate.LatestVersionNumber
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 30
+            VolumeType: gp3
+            Encrypted: true
+      Tags:
+        - Key: Name
+          Value: !Ref "AWS::StackName"
+      # Installs Docker once, on first boot. The app arrives with deploy.sh.
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -euxo pipefail
+          dnf install -y docker jq
+          plugins=/usr/local/lib/docker/cli-plugins
+          release=https://github.com/docker/compose/releases/download/v5.6.0
+          mkdir -p "$plugins"
+          cd "$plugins"
+          curl -fsSLO --retry 5 --retry-all-errors "$release/docker-compose-linux-x86_64"
+          curl -fsSL --retry 5 --retry-all-errors "$release/docker-compose-linux-x86_64.sha256" | sha256sum -c
+          mv docker-compose-linux-x86_64 docker-compose
+          chmod +x docker-compose
+          # Room for both copies of the app during a switch.
+          dd if=/dev/zero of=/swapfile bs=1M count=2048
+          chmod 600 /swapfile
+          mkswap /swapfile
+          swapon /swapfile
+          echo "/swapfile none swap sw 0 0" >> /etc/fstab
+          systemctl enable --now docker
+
+  # What the server needs to know that is not secret. Each deployment reads this
+  # and the secret into the app's environment.
+  Settings:
+    Type: AWS::SSM::Parameter
+    DependsOn: DatabaseInstance
+    Properties:
+      Name: !Sub "/${AWS::StackName}/env"
+      Type: String
+      Value: !Sub
+        - |
+          APP_SECRETS_ID=${AppSecretName}
+          APP_REPOSITORY=${AppRepository.RepositoryUri}
+          LOG_GROUP=${LogGroup}
+          DATABASE_URL=postgres://specgenius:${!DB_PASSWORD}@${Database.Endpoint.Address}:5432/specgenius?sslmode=require&connect_timeout=60
+          CHANNEL_REDIS_URL=redis://redis:6379/1
+          CELERY_BROKER_URL=redis://redis:6379/0
+          AWS_STORAGE_BUCKET_NAME=${Uploads}
+          AWS_DEFAULT_REGION=${AWS::Region}
+          ALLOWED_HOSTS=${Host}
+          FRONTEND_ORIGINS=https://${Host}
+          FORWARDED_PROTO=https
+          TRUSTED_PROXY_COUNT=2
+          EMAIL_HOST=${EmailHost}
+          EMAIL_PORT=587
+          EMAIL_USE_TLS=true
+          DEFAULT_FROM_EMAIL=${EmailFrom}
+          STRIPE_PERSONAL_PRICE_ID=${StripePersonalPriceId}
+          STRIPE_TEAM_PRICE_ID=${StripeTeamPriceId}
+          STRIPE_PORTAL_CONFIG_ID=${StripePortalConfigId}
+          SENTRY_DSN=${SentryDsn}
+        - Host: !If [HasDomain, !Ref DomainName, !GetAtt Distribution.DomainName]
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        HttpVersion: http2
+        Aliases: !If [HasDomain, [!Ref DomainName], !Ref "AWS::NoValue"]
+        ViewerCertificate: !If
+          - HasDomain
+          - AcmCertificateArn: !Ref CertificateArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: server
+            # The public DNS name of the fixed address.
+            DomainName: !Sub
+              - "ec2-${Dashed}.${AWS::Region}.compute.amazonaws.com"
+              - Dashed: !Join ["-", !Split [".", !GetAtt ServerAddress.PublicIp]]
+            CustomOriginConfig:
+              OriginProtocolPolicy: http-only
+              OriginReadTimeout: 60
+            OriginCustomHeaders:
+              - HeaderName: X-Origin-Secret
+                HeaderValue: !Sub "{{resolve:secretsmanager:${AppSecretName}:SecretString:ORIGIN_SECRET}}"
+          - Id: frontend
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendAccess.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: frontend
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          # AWS managed policies: cache as the files say, add security headers.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt SpaRewrite.FunctionMetadata.FunctionARN
+        # Everything for Django goes to nginx, uncached.
+        CacheBehaviors:
+          - PathPattern: "/api/*"
+            TargetOriginId: server
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          - PathPattern: "/admin*"
+            TargetOriginId: server
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          - PathPattern: "/ws/*"
+            TargetOriginId: server
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          - PathPattern: "/static/*"
+            TargetOriginId: server
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+          - PathPattern: "/healthz"
+            TargetOriginId: server
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: 216adef6-5c7f-47e4-b989-5492eafa07d3
+
+Outputs:
+  Url:
+    Value: !Sub
+      - "https://${Host}"
+      - Host: !If [HasDomain, !Ref DomainName, !GetAtt Distribution.DomainName]
+  CloudFrontDomain:
+    Value: !GetAtt Distribution.DomainName
+    Description: Point DomainName here (CNAME or alias record).
+  AppRepository:
+    Value: !GetAtt AppRepository.RepositoryUri
+  FrontendBucket:
+    Value: !Ref FrontendBucket
+  DistributionId:
+    Value: !Ref Distribution
+  ServerId:
+    Value: !Ref Server
