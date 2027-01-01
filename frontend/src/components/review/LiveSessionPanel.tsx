@@ -6,9 +6,9 @@ import { extractError } from "@/lib/utils";
 import type { LiveSession } from "@/types/review";
 
 const BUTTON =
-  "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  "rounded-lg border border-line-strong bg-card px-3 py-1.5 text-xs font-semibold text-body hover:bg-subtle disabled:opacity-50";
 const PRIMARY =
-  "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50";
+  "rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-50";
 const REFRESH_EVERY = 3000;
 
 /** Starting and ending a client's live session, and what it changed. */
@@ -60,13 +60,13 @@ export const LiveSessionPanel = ({
   };
 
   return (
-    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+    <section className="space-y-3 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="text-sm font-bold text-foreground">
             Live session{active ? " running" : ""}
           </h2>
-          <p className="mt-1 max-w-xl text-xs text-slate-600">
+          <p className="mt-1 max-w-xl text-xs text-soft">
             {active
               ? "The client can join and edit this draft with you. Stay on this contract: the session ends a minute after your team leaves."
               : "Let the client edit this draft together with you. Their changes apply straight away; you can undo any of them here."}
@@ -89,25 +89,25 @@ export const LiveSessionPanel = ({
       )}
 
       {session?.started_at && (
-        <div className="space-y-2 border-t border-slate-100 pt-3">
-          <h3 className="text-xs font-bold text-slate-900">
+        <div className="space-y-2 border-t border-line-faint pt-3">
+          <h3 className="text-xs font-bold text-foreground">
             {active ? "Changes this session" : "Changes since the last session began"}
           </h3>
           {!session.changes.length && (
-            <p className="text-xs text-slate-500">Nothing has changed.</p>
+            <p className="text-xs text-muted-foreground">Nothing has changed.</p>
           )}
           {session.changes.map((change) => (
             <article
               key={change.key}
-              className="rounded-lg border border-slate-200 p-3"
+              className="rounded-lg border border-border p-3"
             >
               <div className="flex items-start justify-between gap-3">
-                <p className="text-xs font-semibold text-slate-900">
+                <p className="text-xs font-semibold text-foreground">
                   {change.record_name ? `${change.record_name}: ` : ""}
                   {change.summary}
                   <span
                     className={`ml-2 text-[11px] font-normal ${
-                      change.from_client ? "text-amber-700" : "text-slate-500"
+                      change.from_client ? "text-amber-700" : "text-muted-foreground"
                     }`}
                   >
                     {change.author ?? "Unknown"}

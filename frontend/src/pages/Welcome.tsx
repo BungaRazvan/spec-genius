@@ -7,9 +7,9 @@ import { PLAN_COPY, PlanId, priceLabel, usePlans } from "@/lib/plans";
 import { extractError, fetchMe } from "@/store/auth/ducks";
 import { selectActiveRole, selectActiveTenant } from "@/store/auth/selectors";
 
-const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
+const input = "w-full rounded-md border border-line-strong px-3 py-2 text-sm";
 const primary =
-  "w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50";
+  "w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-foreground hover:bg-brand-hover disabled:opacity-50";
 
 /** Shown once to a new owner: the workspace's name and who it is for. */
 export const Welcome = () => {
@@ -73,11 +73,11 @@ export const Welcome = () => {
   };
 
   return (
-    <main className="min-h-screen bg-[#fbfbfe] px-6 py-12">
-      <div className="mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+    <main className="min-h-screen bg-background px-6 py-12">
+      <div className="mx-auto w-full max-w-xl rounded-2xl border border-border bg-card p-7 shadow-sm">
         {failed ? (
           <>
-            <h1 className="text-xl font-bold text-slate-950">
+            <h1 className="text-xl font-bold text-foreground">
               Some invitations were not sent
             </h1>
             <ul role="alert" className="mt-3 space-y-1 text-sm text-red-700">
@@ -85,7 +85,7 @@ export const Welcome = () => {
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 text-sm text-soft">
               You can try again from Plan & Members.
             </p>
             <button type="button" onClick={finish} className={`mt-5 ${primary}`}>
@@ -95,10 +95,10 @@ export const Welcome = () => {
         ) : (
           <form onSubmit={submit} className="space-y-5">
             <div>
-              <h1 className="text-xl font-bold text-slate-950">
+              <h1 className="text-xl font-bold text-foreground">
                 Set up your workspace
               </h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Free for 14 days with everything included. No card needed.
               </p>
             </div>
@@ -112,7 +112,7 @@ export const Welcome = () => {
               </div>
             )}
 
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-sm font-medium text-body">
               Workspace name
               <input
                 required
@@ -124,7 +124,7 @@ export const Welcome = () => {
             </label>
 
             <fieldset>
-              <legend className="text-sm font-medium text-slate-700">
+              <legend className="text-sm font-medium text-body">
                 Who is it for?
               </legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-2">
@@ -133,8 +133,8 @@ export const Welcome = () => {
                     key={id}
                     className={`cursor-pointer rounded-xl border p-4 ${
                       choice === id
-                        ? "border-indigo-600 ring-1 ring-indigo-600"
-                        : "border-slate-200"
+                        ? "border-brand-600 ring-1 ring-brand-600"
+                        : "border-border"
                     }`}
                   >
                     <input
@@ -144,10 +144,10 @@ export const Welcome = () => {
                       onChange={() => setChoice(id)}
                       className="sr-only"
                     />
-                    <span className="block text-sm font-bold text-slate-900">
+                    <span className="block text-sm font-bold text-foreground">
                       {PLAN_COPY[id].summary}
                     </span>
-                    <span className="mt-1 block text-xs text-slate-500">
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       {PLAN_COPY[id].name} plan
                       {price(id)?.amount != null &&
                         `, ${priceLabel(price(id))} after the trial`}
@@ -158,7 +158,7 @@ export const Welcome = () => {
             </fieldset>
 
             {choice === "team" && (
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-body">
                 Invite your team (optional)
                 <textarea
                   rows={3}
@@ -167,7 +167,7 @@ export const Welcome = () => {
                   placeholder="colleague@company.com, another@company.com"
                   className={`mt-1 ${input}`}
                 />
-                <span className="text-xs font-normal text-slate-500">
+                <span className="text-xs font-normal text-muted-foreground">
                   Up to 4 people during the trial.
                 </span>
               </label>

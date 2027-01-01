@@ -10,12 +10,12 @@ export const SpecificationDocumentState: React.FC<{
     {error ? (
       <div className="text-red-700">{error}</div>
     ) : (
-      <div className="text-slate-500">
+      <div className="text-muted-foreground">
         {loading ? "Loading specification..." : "Contract not found."}
       </div>
     )}
     {error && contractId && (
-      <button type="button" onClick={onRetry} className="text-slate-700 underline">
+      <button type="button" onClick={onRetry} className="text-body underline">
         Retry
       </button>
     )}

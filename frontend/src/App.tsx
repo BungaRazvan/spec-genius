@@ -16,6 +16,7 @@ import {
 import { PartiesPage } from "./pages/PartiesPage";
 import { PortalHome } from "./pages/PortalHome";
 import { PortalReview } from "./pages/PortalReview";
+import { ReviewsPage } from "./pages/ReviewsPage";
 import { ReviewEntry } from "./pages/ReviewEntry";
 import { SpecificationDocument } from "./pages/SpecificationDocument";
 import { WorkspaceSettingsPage } from "./pages/WorkspaceSettingsPage";
@@ -34,7 +35,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
 
   if (status === "idle" || status === "loading") {
     return (
-      <div className="flex h-screen items-center justify-center text-sm text-slate-500">
+      <div className="flex h-screen items-center justify-center text-sm text-muted-foreground">
         Loading workspace...
       </div>
     );
@@ -95,6 +96,7 @@ export const App: React.FC = () => {
       >
         <Route path="/contracts" element={<Dashboard />} />
         <Route path="/contracts/:id" element={<SpecificationDocument />} />
+        <Route path="/reviews" element={<ReviewsPage />} />
         <Route path="/parties" element={<PartiesPage />} />
         <Route path="/billing" element={<BillingPage />} />
         <Route path="/settings" element={<EnterpriseSettingsRoute />} />

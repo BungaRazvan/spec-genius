@@ -82,8 +82,8 @@ export const RecordTabs = (props: RecordTabsProps) => {
   };
 
   return (
-    <div className="mx-auto mt-3 flex max-w-[1440px] flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-      <span className="shrink-0 pr-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+    <div className="mx-auto mt-3 flex max-w-[1440px] flex-wrap items-center gap-2 border-t border-line-faint pt-3">
+      <span className="shrink-0 pr-1 text-[10px] font-semibold uppercase tracking-wider text-faint">
         {isWorkbook ? "Workbook sheets:" : "Records:"}
       </span>
 
@@ -109,7 +109,7 @@ export const RecordTabs = (props: RecordTabsProps) => {
         <button
           type="button"
           onClick={addSheet}
-          className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50"
+          className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:border-brand-300 hover:bg-brand-50"
         >
           <Plus className="h-3.5 w-3.5" />
           Add sheet

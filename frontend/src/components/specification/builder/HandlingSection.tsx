@@ -21,12 +21,12 @@ export const HandlingSection = (props: HandlingSectionProps) => {
     <section aria-labelledby="inspector-handling-heading" className="mb-5">
       <h4
         id="inspector-handling-heading"
-        className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-600"
+        className="mb-2 text-xs font-bold uppercase tracking-wide text-soft"
       >
         Data handling
       </h4>
       {!isClient && (
-      <label className="block text-xs font-semibold text-slate-700">
+      <label className="block text-xs font-semibold text-body">
         Sensitivity
         <select
           aria-label={`Sensitivity for ${field.name}`}
@@ -37,7 +37,7 @@ export const HandlingSection = (props: HandlingSectionProps) => {
               sensitivity: event.target.value as ContractField["sensitivity"],
             })
           }
-          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-normal"
+          className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 text-xs font-normal"
         >
           {options?.sensitivities.map((option) => (
             <option key={option.value} value={option.value}>
@@ -47,7 +47,7 @@ export const HandlingSection = (props: HandlingSectionProps) => {
         </select>
       </label>
       )}
-      <label className="mt-3 block text-xs font-semibold text-slate-700">
+      <label className="mt-3 block text-xs font-semibold text-body">
         Example value
         <input
           type="text"
@@ -67,7 +67,7 @@ export const HandlingSection = (props: HandlingSectionProps) => {
           }
           data-collab={`${field.id}:sample_config:inspector`}
           aria-label={`Example value for ${field.name}`}
-          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs font-normal"
+          className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 font-mono text-xs font-normal"
         />
       </label>
     </section>

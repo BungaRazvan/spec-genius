@@ -1,8 +1,12 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import { LiveContext } from "@/components/collab/LiveContext";
 import { PresenceLayer } from "@/components/collab/PresenceLayer";
+import {
+  FieldComments,
+  useFieldCommentCounts,
+} from "@/components/review/FieldComments";
 import { ReviewTab } from "@/components/review/ReviewTab";
 import BuildSpecification from "@/components/specification/builder/BuildSpecification";
 import { DraftVersionDialog } from "@/components/specification/DraftVersionDialog";
@@ -52,7 +56,22 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
   const isLoading = useAppSelector(selectActiveContractLoading);
   const error = useAppSelector(selectContractsError);
 
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("builder");
+  const [search] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(
+    search.get("tab") === "review" ? "review" : "builder",
+  );
+  const [focusField, setFocusField] = useState<string | null>(null);
+  const commentCounts = useFieldCommentCounts(id, activeTab !== "review");
+  const fieldComments = useMemo(
+    () => ({
+      counts: commentCounts,
+      open: (lineage: string) => {
+        setFocusField(lineage);
+        setActiveTab("review");
+      },
+    }),
+    [commentCounts],
+  );
   const draft = useDraftVersion(contract);
 
   // Drafts are edited together; published versions keep the Save button.
@@ -134,7 +153,10 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
         familyVersions={familyVersions}
         problems={problems}
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={(tab) => {
+          setFocusField(null);
+          setActiveTab(tab);
+        }}
         onNewDraft={draft.open}
       />
 
@@ -148,12 +170,14 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
       />
 
       {activeTab === "builder" && (
-        <BuildSpecification
-          contract={contract}
-          activeRecord={activeRecord}
-          canEdit={canEdit}
-          onUpdateRecord={updateActiveRecord}
-        />
+        <FieldComments.Provider value={fieldComments}>
+          <BuildSpecification
+            contract={contract}
+            activeRecord={activeRecord}
+            canEdit={canEdit}
+            onUpdateRecord={updateActiveRecord}
+          />
+        </FieldComments.Provider>
       )}
 
       {activeTab === "sample" && (
@@ -172,7 +196,12 @@ export const SpecificationDocument: React.FC<{ contractId?: string }> = ({
 
       {activeTab === "review" && (
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          <ReviewTab contract={contract} isDirty={isDirty} />
+          <ReviewTab
+            key={contract.id}
+            contract={contract}
+            isDirty={isDirty}
+            focusField={focusField}
+          />
         </div>
       )}
 

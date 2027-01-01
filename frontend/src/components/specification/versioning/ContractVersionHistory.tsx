@@ -129,7 +129,7 @@ export const ContractVersionHistory = (props: ContractVersionHistoryProps) => {
   };
 
   return (
-    <main className="flex-1 overflow-y-auto bg-slate-50/70 p-4 sm:p-6">
+    <main className="flex-1 overflow-y-auto bg-subtle/70 p-4 sm:p-6">
       <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Left column: Latest-first Version Timeline */}
         <ContractVersionHistoryTimeline

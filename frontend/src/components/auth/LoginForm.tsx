@@ -39,9 +39,9 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
 
   if (sentTo) {
     return (
-      <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-7 shadow-sm">
-        <h1 className="text-xl font-bold text-slate-950">Check your email</h1>
-        <p className="mt-2 text-sm text-slate-600">
+      <div className="w-full rounded-2xl border border-border/80 bg-card p-7 shadow-sm">
+        <h1 className="text-xl font-bold text-foreground">Check your email</h1>
+        <p className="mt-2 text-sm text-soft">
           We sent a link to <strong>{sentTo}</strong>. Open it to confirm the
           address, then sign in.
         </p>
@@ -51,7 +51,7 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
             setSentTo("");
             onModeChange("login");
           }}
-          className="mt-4 text-sm font-semibold text-indigo-600"
+          className="mt-4 text-sm font-semibold text-brand-700"
         >
           Back to sign in
         </button>
@@ -60,11 +60,11 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
   }
 
   return (
-    <div className="w-full rounded-2xl border border-slate-200/80 bg-white p-7 shadow-[0_24px_80px_-24px_rgba(30,41,59,0.22)]">
-      <h1 className="text-xl font-bold text-slate-950">
+    <div className="w-full rounded-2xl border border-border/80 bg-card p-7 shadow-[0_24px_80px_-24px_rgba(30,41,59,0.22)]">
+      <h1 className="text-xl font-bold text-foreground">
         {mode === "login" ? "Welcome back" : "Create your account"}
       </h1>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-muted-foreground">
         {mode === "login"
           ? "Sign in to your data contract workspace"
           : "Start building your workspace"}
@@ -102,7 +102,7 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
           <div className="text-right">
             <Link
               to="/auth/forgot-password"
-              className="text-xs font-medium text-indigo-600"
+              className="text-xs font-medium text-brand-700"
             >
               Forgot or never set a password?
             </Link>
@@ -112,7 +112,7 @@ export const LoginForm = ({ mode, onModeChange }: LoginFormProps) => {
         <button
           type="submit"
           disabled={status === "loading"}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200/60 hover:bg-indigo-700 disabled:opacity-50"
+          className="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-foreground shadow-lg shadow-brand-200/60 hover:bg-brand-hover disabled:opacity-50"
         >
           {status === "loading"
             ? "Please wait..."

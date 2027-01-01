@@ -37,7 +37,7 @@ export const ContractVersionHistoryTimeline = (
   return (
     <aside className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-slate-900">Version Timeline</h2>
+        <h2 className="text-sm font-bold text-foreground">Version Timeline</h2>
       </div>
 
       <div className="space-y-2.5">
@@ -52,18 +52,18 @@ export const ContractVersionHistoryTimeline = (
               onClick={() => handleOpenVersion(item.id)}
               className={`cursor-pointer rounded-xl border p-3.5 transition ${
                 isCurrent
-                  ? "border-indigo-500 bg-white ring-1 ring-indigo-500/20"
-                  : "border-slate-200 bg-white hover:border-slate-300"
+                  ? "border-brand-500 bg-card ring-1 ring-brand-500/20"
+                  : "border-border bg-card hover:border-line-strong"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   {isPublished ? (
-                    <Lock className="h-3.5 w-3.5 text-slate-400" />
+                    <Lock className="h-3.5 w-3.5 text-faint" />
                   ) : (
-                    <GitBranch className="h-3.5 w-3.5 text-indigo-500" />
+                    <GitBranch className="h-3.5 w-3.5 text-brand-700" />
                   )}
-                  <span className="font-mono text-xs font-bold text-slate-900">
+                  <span className="font-mono text-xs font-bold text-foreground">
                     v{item.version}
                   </span>
                 </div>
@@ -74,9 +74,9 @@ export const ContractVersionHistoryTimeline = (
                 </span>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-faint">
                 <span className="inline-flex items-center gap-1">
-                  {author && <User className="h-3 w-3 text-slate-400" />}
+                  {author && <User className="h-3 w-3 text-faint" />}
                   {author ? `${author} · ` : ""}
                   {new Date(item.updated_at).toLocaleDateString(
                     navigator.language,

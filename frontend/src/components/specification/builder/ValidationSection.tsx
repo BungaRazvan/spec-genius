@@ -50,13 +50,13 @@ export const ValidationSection = (props: ValidationSectionProps) => {
     <section aria-labelledby="inspector-validation-heading" className="mb-5">
       <h4
         id="inspector-validation-heading"
-        className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-600"
+        className="mb-2 text-xs font-bold uppercase tracking-wide text-soft"
       >
         Validation
       </h4>
 
       {(field.field_type === "date" || field.field_type === "datetime") && (
-        <label className="mb-3 block text-xs font-semibold text-slate-700">
+        <label className="mb-3 block text-xs font-semibold text-body">
           Expected format
           <input
             type="text"
@@ -72,13 +72,13 @@ export const ValidationSection = (props: ValidationSectionProps) => {
                 : "YYYY-MM-DDTHH:mm:ssZ"
             }
             aria-label={`Date format for ${field.name}`}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs font-normal"
+            className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 font-mono text-xs font-normal"
           />
         </label>
       )}
 
       {field.field_type === "enum" ? (
-        <label className="mb-3 block text-xs font-semibold text-slate-700">
+        <label className="mb-3 block text-xs font-semibold text-body">
           Allowed values
           <input
             type="text"
@@ -95,11 +95,11 @@ export const ValidationSection = (props: ValidationSectionProps) => {
             }
             placeholder="pending, approved, denied"
             aria-label={`Allowed values for ${field.name}`}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-normal"
+            className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 text-xs font-normal"
           />
         </label>
       ) : (
-        <label className="mb-3 block text-xs font-semibold text-slate-700">
+        <label className="mb-3 block text-xs font-semibold text-body">
           Pattern
           <input
             type="text"
@@ -110,14 +110,14 @@ export const ValidationSection = (props: ValidationSectionProps) => {
             onChange={(event) => updatePattern(event.target.value)}
             placeholder="Optional regular expression"
             aria-label={`Validation pattern for ${field.name}`}
-            className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs font-normal"
+            className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 font-mono text-xs font-normal"
           />
         </label>
       )}
 
       {(field.field_type === "integer" || field.field_type === "decimal") && (
         <div className="grid grid-cols-2 gap-2">
-          <label className="block text-xs font-semibold text-slate-700">
+          <label className="block text-xs font-semibold text-body">
             Minimum
             <input
               type="number"
@@ -126,10 +126,10 @@ export const ValidationSection = (props: ValidationSectionProps) => {
               value={rules.min ?? ""}
               onChange={(event) => updateNumericRule("min", event.target.value)}
               aria-label={`Minimum value for ${field.name}`}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-normal"
+              className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 text-xs font-normal"
             />
           </label>
-          <label className="block text-xs font-semibold text-slate-700">
+          <label className="block text-xs font-semibold text-body">
             Maximum
             <input
               type="number"
@@ -138,7 +138,7 @@ export const ValidationSection = (props: ValidationSectionProps) => {
               value={rules.max ?? ""}
               onChange={(event) => updateNumericRule("max", event.target.value)}
               aria-label={`Maximum value for ${field.name}`}
-              className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-normal"
+              className="mt-1 block w-full rounded-lg border border-line-strong bg-card px-2.5 py-2 text-xs font-normal"
             />
           </label>
         </div>

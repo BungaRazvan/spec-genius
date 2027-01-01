@@ -49,8 +49,8 @@ function BooleanToggle({
         className="peer sr-only"
       />
       <span
-        className={`relative h-4 w-7 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-3 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-indigo-500 ${
-          checked ? 'bg-indigo-600' : 'bg-slate-200'
+        className={`relative h-4 w-7 rounded-full transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3 after:w-3 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-3 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-500 ${
+          checked ? 'bg-brand-600' : 'bg-slate-200'
         }`}
       />
     </label>
@@ -78,7 +78,7 @@ export default function VisualSpecFieldRow({
       }}
       onClick={onSelect}
       className={`border-b border-slate-100 transition-colors ${
-        isSelected ? 'bg-indigo-50/60' : 'hover:bg-slate-50/90'
+        isSelected ? 'bg-brand-50/60' : 'hover:bg-slate-50/90'
       }`}
     >
       <td className="whitespace-nowrap py-2.5 pl-3 pr-2">
@@ -168,7 +168,7 @@ export default function VisualSpecFieldRow({
           {field.techNote && (
             <span
               title="Technical note included"
-              className="rounded border border-indigo-200 bg-indigo-50 px-1.5 py-1 text-[10px] font-semibold text-indigo-700"
+              className="rounded border border-brand-200 bg-brand-50 px-1.5 py-1 text-[10px] font-semibold text-brand-700"
             >
               Tech
             </span>

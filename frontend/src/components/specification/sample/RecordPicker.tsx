@@ -15,12 +15,12 @@ export const RecordPicker = ({ records, recordId }: RecordPickerProps) => {
   const dispatch = useAppDispatch();
 
   return (
-    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+    <label className="flex items-center gap-2 text-xs font-semibold text-body">
       Record
       <select
         value={recordId}
         onChange={(event) => dispatch(setSampleRecordId(event.target.value))}
-        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium"
+        className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium"
       >
         {records.map((record) => (
           <option key={record.id} value={record.id}>

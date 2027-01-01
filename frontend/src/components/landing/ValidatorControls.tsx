@@ -13,7 +13,7 @@ export default function ValidatorControls({
 }: ValidatorControlsProps) {
   return (
     <div className="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200 shadow-2xs">
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-indigo-600 font-semibold mb-2">
+      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-brand-700 font-semibold mb-2">
         <ShieldCheck className="w-4 h-4" />
         <span>Pre-Flight Contract Gate</span>
       </div>

@@ -109,7 +109,7 @@ describe("SpecificationFieldTable", () => {
     });
   });
 
-  it("edits partner notes and validation in the selected-field inspector", () => {
+  it("edits notes under the row and validation in the inspector", () => {
     const onUpdateField = vi.fn();
 
     render(
@@ -123,9 +123,13 @@ describe("SpecificationFieldTable", () => {
       />,
     );
 
+    fireEvent.click(
+      screen.getByRole("button", { name: "Notes for claim_id" }),
+    );
     fireEvent.change(screen.getByLabelText("Business note for claim_id"), {
       target: { value: "Use this value to reconcile the claim." },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Inspect claim_id" }));
     fireEvent.change(screen.getByLabelText("Validation pattern for claim_id"), {
       target: { value: "^CLM-[0-9]+$" },
     });

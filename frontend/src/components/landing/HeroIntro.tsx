@@ -7,14 +7,14 @@ export default function HeroIntro({
 }) {
   return (
     <div className="max-w-3xl mx-auto text-center">
-      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200/80 text-indigo-700 text-xs font-semibold tracking-wide mb-6 shadow-2xs">
-        <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200/80 text-brand-700 text-xs font-semibold tracking-wide mb-6 shadow-2xs">
+        <Sparkles className="w-3.5 h-3.5 text-brand-700" />
         <span>Data Contracts for CSV, Excel &amp; JSON</span>
       </div>
 
       <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold text-slate-950 tracking-tight leading-[1.08] mb-6">
         Stop broken spreadsheets from{' '}
-        <span className="text-indigo-600">breaking your imports.</span>
+        <span className="text-brand-700">breaking your imports.</span>
       </h1>
 
       <p className="text-base sm:text-lg lg:text-xl text-slate-600 leading-relaxed mb-8 max-w-2xl mx-auto">
@@ -27,7 +27,7 @@ export default function HeroIntro({
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-5">
         <a
           href="#live-demo"
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-600/20 transition-all"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-brand-600 hover:bg-brand-hover text-brand-foreground font-semibold text-sm sm:text-base shadow-md shadow-brand-600/20 transition-all"
         >
           <Play className="w-4 h-4 fill-current" />
           <span>Try Interactive Spec Demo</span>

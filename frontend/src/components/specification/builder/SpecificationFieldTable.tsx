@@ -109,7 +109,7 @@ const SpecificationFieldTable = (props: SpecificationFieldTableProps) => {
 
       <div className="grid min-w-0 gap-4 xl:grid-cols-12">
         <div
-          className={`min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm ${
+          className={`min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm ${
             isInspectorOpen ? "xl:col-span-9" : "xl:col-span-12"
           }`}
         >
@@ -144,7 +144,7 @@ const SpecificationFieldTable = (props: SpecificationFieldTableProps) => {
                       <tr>
                         <td
                           colSpan={7}
-                          className="px-4 py-8 text-center text-xs text-slate-500"
+                          className="px-4 py-8 text-center text-xs text-muted-foreground"
                         >
                           {record.fields.length === 0
                             ? "Add a field to start defining this specification."
@@ -158,11 +158,11 @@ const SpecificationFieldTable = (props: SpecificationFieldTableProps) => {
             </div>
           </DndContext>
           {canEdit && (
-            <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-2.5">
+            <div className="border-t border-line-faint bg-subtle/60 px-4 py-2.5">
               <button
                 type="button"
                 onClick={onAddField}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:text-indigo-900"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:text-brand-900"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Add Field

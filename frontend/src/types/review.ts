@@ -36,7 +36,30 @@ export interface ReviewComment {
   visibility: "internal" | "shared";
   author_name: string;
   from_client: boolean;
+  // Written by whoever is reading.
+  is_own: boolean;
   created_at: string;
+  resolved_at: string | null;
+  parent: string | null;
+}
+
+export interface ReviewMember {
+  id: string;
+  name: string;
+}
+
+export type WaitingOn = "team" | "client" | "nobody";
+
+export interface ReviewSummary {
+  id: string;
+  contract_id: string;
+  title: string;
+  version: string;
+  party_name: string | null;
+  owner_id: string | null;
+  owner_name: string | null;
+  waiting_on: WaitingOn;
+  open_threads: number;
 }
 
 export interface ReviewParticipant {
@@ -51,6 +74,8 @@ export interface TeamReview {
   id: string;
   status: "open" | "published";
   content_hash: string;
+  owner: string | null;
+  waiting_on: WaitingOn;
   override_reason: string;
   approvals: Approvals;
   participants: ReviewParticipant[];
@@ -65,6 +90,7 @@ export interface TeamReview {
 export interface TeamReviewResponse {
   review: TeamReview | null;
   can_manage: boolean;
+  members: ReviewMember[];
   link?: string;
 }
 
@@ -114,6 +140,7 @@ export interface PortalReview {
   id: string;
   status: "open" | "published";
   workspace: string;
+  branding: Branding | null;
   options: WorkspaceOptions;
   content_hash: string;
   approvals: Approvals;
@@ -129,6 +156,12 @@ export interface PortalReview {
   decided: ReviewChange[];
 }
 
+export interface Branding {
+  primary_color: string;
+  logo_initials: string;
+  portal_footer: string;
+}
+
 export interface PortalHome {
   user: { name: string; email: string; has_password: boolean };
   reviews: Array<{
@@ -137,5 +170,6 @@ export interface PortalHome {
     version: string;
     status: "open" | "published";
     workspace: string;
+  branding: Branding | null;
   }>;
 }

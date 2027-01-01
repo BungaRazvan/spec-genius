@@ -45,7 +45,7 @@ export const FieldTableToolbar = (props: FieldTableToolbarProps) => {
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Filter fields..."
-            className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-3 pr-3 text-xs focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-lg border border-border bg-card py-1.5 pl-3 pr-3 text-xs focus:border-brand-500 focus:outline-none"
           />
         </div>
         <select
@@ -54,7 +54,7 @@ export const FieldTableToolbar = (props: FieldTableToolbarProps) => {
           onChange={(event) =>
             onTypeFilterChange(event.target.value as FieldTypeFilter)
           }
-          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
+          className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-body"
         >
           <option value="all">All Types</option>
           {options?.field_types.map((option) => (
@@ -63,7 +63,7 @@ export const FieldTableToolbar = (props: FieldTableToolbarProps) => {
             </option>
           ))}
         </select>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-muted-foreground">
           {visibleCount} of {totalCount} fields
         </span>
       </div>
@@ -71,7 +71,7 @@ export const FieldTableToolbar = (props: FieldTableToolbarProps) => {
         <button
           type="button"
           onClick={onAddField}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
+          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-solid px-3.5 py-1.5 text-xs font-semibold text-solid-foreground transition hover:bg-solid-hover"
         >
           <Plus className="h-4 w-4" />
           Add Field

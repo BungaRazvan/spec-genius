@@ -9,13 +9,13 @@ interface TextFieldProps {
 
 export const TextField = ({ label, type, value, onChange }: TextFieldProps) => (
   <label className="block">
-    <span className="block text-xs font-medium text-slate-700">{label}</span>
+    <span className="block text-xs font-medium text-body">{label}</span>
     <input
       type={type}
       required
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+      className="mt-1 w-full rounded-md border border-line-strong px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
     />
   </label>
 );

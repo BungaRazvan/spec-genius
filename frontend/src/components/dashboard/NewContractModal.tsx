@@ -59,8 +59,8 @@ export const NewContractModal = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-        <h2 className="text-base font-semibold text-slate-900">New Contract</h2>
+      <div className="w-full max-w-md rounded-xl bg-card p-6 shadow-xl">
+        <h2 className="text-base font-semibold text-foreground">New Contract</h2>
         {error && (
           <div
             role="alert"
@@ -83,13 +83,13 @@ export const NewContractModal = ({ onClose }: { onClose: () => void }) => {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600"
+              className="rounded-md border border-border px-3 py-1.5 text-sm text-soft"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-md bg-slate-900 px-3.5 py-1.5 text-sm font-medium text-white"
+              className="rounded-md bg-solid px-3.5 py-1.5 text-sm font-medium text-solid-foreground"
             >
               Create
             </button>

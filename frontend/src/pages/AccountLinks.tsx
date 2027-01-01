@@ -49,9 +49,9 @@ const Card = ({
   error: string;
   children: React.ReactNode;
 }) => (
-  <main className="grid min-h-screen place-items-center bg-[#fbfbfe] px-6">
-    <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
-      <h1 className="text-xl font-bold text-slate-950">{title}</h1>
+  <main className="grid min-h-screen place-items-center bg-background px-6">
+    <div className="w-full max-w-md rounded-2xl border border-border bg-card p-7 shadow-sm">
+      <h1 className="text-xl font-bold text-foreground">{title}</h1>
       {error && (
         <div
           role="alert"
@@ -60,10 +60,10 @@ const Card = ({
           {error}
         </div>
       )}
-      <div className="mt-4 space-y-4 text-sm text-slate-600">{children}</div>
+      <div className="mt-4 space-y-4 text-sm text-soft">{children}</div>
       <Link
         to="/login"
-        className="mt-5 inline-block text-sm font-semibold text-indigo-600"
+        className="mt-5 inline-block text-sm font-semibold text-brand-700"
       >
         Go to sign in
       </Link>
@@ -72,7 +72,7 @@ const Card = ({
 );
 
 const button =
-  "w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50";
+  "w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-brand-foreground hover:bg-brand-hover disabled:opacity-50";
 
 export const VerifyEmail = () => {
   const { key } = useParams();

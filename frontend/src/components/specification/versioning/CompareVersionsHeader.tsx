@@ -37,15 +37,15 @@ export const CompareVersionsHeader = (props: CompareVersionsHeaderProps) => {
   } = props;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-700">Compare:</span>
+          <span className="font-semibold text-body">Compare:</span>
           <select
             aria-label="Baseline version"
             value={baseId}
             onChange={(e) => setBaseId(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-medium text-slate-800"
+            className="rounded-lg border border-border bg-subtle px-2.5 py-1.5 font-mono text-xs font-medium text-foreground"
           >
             <option value="">Previous version</option>
             {orderedVersions
@@ -56,12 +56,12 @@ export const CompareVersionsHeader = (props: CompareVersionsHeaderProps) => {
                 </option>
               ))}
           </select>
-          <span className="text-slate-400">→</span>
+          <span className="text-faint">→</span>
           <select
             aria-label="Target version"
             value={targetId}
             onChange={(e) => setTargetId(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-medium text-slate-800"
+            className="rounded-lg border border-border bg-subtle px-2.5 py-1.5 font-mono text-xs font-medium text-foreground"
           >
             {orderedVersions.map((v) => (
               <option key={v.id} value={v.id}>
@@ -76,7 +76,7 @@ export const CompareVersionsHeader = (props: CompareVersionsHeaderProps) => {
             type="button"
             onClick={handleCopyGuide}
             disabled={!diffData}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-body hover:bg-subtle disabled:opacity-40"
           >
             {copiedGuide ? (
               <>
@@ -85,7 +85,7 @@ export const CompareVersionsHeader = (props: CompareVersionsHeaderProps) => {
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5 text-slate-500" />
+                <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                 Copy Migration Guide
               </>
             )}

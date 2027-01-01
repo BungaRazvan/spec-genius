@@ -34,13 +34,13 @@ export const AiProvidersSection = () => {
     );
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="border-b border-slate-200 px-5 py-4">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="border-b border-border px-5 py-4">
         <div className="flex items-center gap-2">
-          <Bot className="h-4 w-4 text-indigo-600" />
-          <h2 className="text-sm font-bold text-slate-900">AI Providers</h2>
+          <Bot className="h-4 w-4 text-brand-700" />
+          <h2 className="text-sm font-bold text-foreground">AI Providers</h2>
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted-foreground">
           Used to generate realistic sample data with your own account. Keys are
           stored encrypted and are never shown again.
         </p>
@@ -52,7 +52,7 @@ export const AiProvidersSection = () => {
         </p>
       )}
 
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-line-faint">
         {providers.map((provider) => (
           <AiProviderRow
             key={`${tenantId}-${provider.kind}`}

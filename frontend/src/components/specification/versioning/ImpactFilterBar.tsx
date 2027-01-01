@@ -12,7 +12,7 @@ export const ImpactFilterBar = (props: ImpactFilterBarProps) => {
   const { summary, impactFilter, setImpactFilter } = props;
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-xs">
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line-faint pt-3 text-xs">
       {(
         [
           ["all", `All Changes (${summary.total})`],
@@ -27,8 +27,8 @@ export const ImpactFilterBar = (props: ImpactFilterBarProps) => {
           onClick={() => setImpactFilter(key)}
           className={`rounded-full px-3 py-1 font-semibold transition ${
             impactFilter === key
-              ? "bg-slate-900 text-white"
-              : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              ? "bg-solid text-solid-foreground"
+              : "border border-border bg-card text-soft hover:bg-subtle"
           }`}
         >
           {label}

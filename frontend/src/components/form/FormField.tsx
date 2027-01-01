@@ -18,9 +18,9 @@ export const FormField: React.FC<FormFieldProps> = ({
   className = "space-y-1",
 }) => (
   <label className={className} htmlFor={htmlFor}>
-    <span className="block text-xs font-semibold text-slate-700">{label}</span>
+    <span className="block text-xs font-semibold text-body">{label}</span>
     {children}
-    {hint && <span className="block text-[11px] text-slate-500">{hint}</span>}
+    {hint && <span className="block text-[11px] text-muted-foreground">{hint}</span>}
     {error && (
       <span role="alert" className="block text-[11px] text-red-700">
         {error}

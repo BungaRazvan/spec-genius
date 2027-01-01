@@ -28,3 +28,8 @@ class ContractFieldSerializer(serializers.ModelSerializer):
             "is_deprecated",
         ]
         read_only_fields = ["lineage_id"]
+        # The client portal's limit, so a team note is never too long to save.
+        extra_kwargs = {
+            "business_note": {"max_length": 5000},
+            "technical_note": {"max_length": 5000},
+        }

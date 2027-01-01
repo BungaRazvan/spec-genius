@@ -33,7 +33,7 @@ export const ActionButton = React.forwardRef<
       secondary:
         "border border-zinc-800 bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800 hover:text-white",
       primary:
-        "border border-indigo-500/50 bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm",
+        "border border-brand-500/50 bg-brand-600 text-brand-foreground hover:bg-brand-500 shadow-sm",
       ghost:
         "border border-transparent bg-transparent text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200",
     };

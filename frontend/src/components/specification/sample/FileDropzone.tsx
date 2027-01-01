@@ -43,8 +43,8 @@ export const FileDropzone = (props: FileDropzoneProps) => {
       onClick={() => fileInputRef.current?.click()}
       className={`mt-4 cursor-pointer rounded-xl border border-dashed px-4 py-8 text-center transition ${
         dragging
-          ? "border-indigo-400 bg-indigo-50/40"
-          : "border-slate-300 bg-slate-50/40 hover:border-slate-400"
+          ? "border-brand-400 bg-brand-50/40"
+          : "border-line-strong bg-subtle/40 hover:border-line-strong"
       }`}
     >
       <input
@@ -60,8 +60,8 @@ export const FileDropzone = (props: FileDropzoneProps) => {
           e.target.value = "";
         }}
       />
-      <Upload className="mx-auto h-5 w-5 text-slate-400" />
-      <p className="mt-2.5 text-xs font-medium text-slate-700">
+      <Upload className="mx-auto h-5 w-5 text-faint" />
+      <p className="mt-2.5 text-xs font-medium text-body">
         Drop a {names.join(", ")} file here, or click to choose one
         {maxBytes ? ` (up to ${formatSize(maxBytes)})` : ""}
       </p>

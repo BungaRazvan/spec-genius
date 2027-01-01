@@ -20,7 +20,7 @@ export default function LandingNavigation({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Logo Mark & Wordmark */}
         <a href="#" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-600/20 group-hover:bg-indigo-700 transition-colors">
+          <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-brand-foreground shadow-sm shadow-brand-600/20 group-hover:bg-brand-hover transition-colors">
             <FileSpreadsheet className="w-4 h-4" />
           </div>
           <div className="flex items-center gap-2">
@@ -59,7 +59,7 @@ export default function LandingNavigation({
           </a>
           <button
             onClick={() => onEarlyAccess()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-hover text-brand-foreground text-sm font-semibold shadow-sm shadow-brand-600/20 transition-all cursor-pointer"
           >
             <span>Start free trial</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export default function LandingNavigation({
                 setMobileMenuOpen(false);
                 onEarlyAccess();
               }}
-              className="w-full py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold"
+              className="w-full py-2.5 rounded-lg bg-brand-600 text-brand-foreground text-sm font-semibold"
             >
               Start free trial
             </button>

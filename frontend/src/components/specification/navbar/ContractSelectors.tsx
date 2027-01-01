@@ -63,7 +63,7 @@ export const ContractSelectors = (props: ContractSelectorsProps) => {
             "Discard your unsaved changes and switch contracts?",
           )
         }
-        className="bg-slate-50 font-semibold text-slate-800"
+        className="bg-subtle font-semibold text-foreground"
       />
 
       <FormSelect
@@ -78,10 +78,10 @@ export const ContractSelectors = (props: ContractSelectorsProps) => {
             "Discard your unsaved changes and switch versions?",
           )
         }
-        className="border-indigo-200 bg-indigo-50/60 text-indigo-950 hover:bg-indigo-50"
+        className="border-brand-200 bg-brand-50/60 text-brand-950 hover:bg-brand-50"
         optionComponent={({ option }) => (
           <span className="flex items-center gap-1.5 font-mono text-xs">
-            <GitBranch className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
+            <GitBranch className="h-3.5 w-3.5 shrink-0 text-brand-700" />
             <span>
               {option.version} ({option.status})
             </span>
@@ -103,10 +103,10 @@ export const ContractSelectors = (props: ContractSelectorsProps) => {
             }),
           )
         }
-        className="bg-white text-slate-600"
+        className="bg-card text-soft"
         optionComponent={({ option }) => (
           <span className="flex items-center gap-1.5 text-xs">
-            <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <Building2 className="h-3.5 w-3.5 shrink-0 text-faint" />
             <span>
               {option.code ? `${option.name} (${option.code})` : option.name}
             </span>

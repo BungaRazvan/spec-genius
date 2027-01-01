@@ -55,10 +55,10 @@ export const PartiesPage: React.FC = () => {
     <div className="mx-auto w-full max-w-[1360px] space-y-6 px-4 py-8 sm:px-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
             Clients &amp; Trading Partners
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted-foreground">
             Configure partner codes, delivery methods, and the contracts they
             exchange with your workspace.
           </p>
@@ -67,7 +67,7 @@ export const PartiesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAddParty(true)}
-            className="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 sm:self-auto"
+            className="inline-flex items-center gap-2 self-start rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-brand-foreground shadow-sm transition hover:bg-brand-hover sm:self-auto"
           >
             <Plus className="h-4 w-4" />
             Add Client / Partner
@@ -85,7 +85,7 @@ export const PartiesPage: React.FC = () => {
       )}
 
       {!canEdit && !planLocked && (
-        <p className="mt-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
+        <p className="mt-4 rounded-md border border-border bg-card px-3 py-2 text-sm text-soft">
           You have read-only access to this workspace. Ask an owner or admin for
           editor access to create or change parties.
         </p>

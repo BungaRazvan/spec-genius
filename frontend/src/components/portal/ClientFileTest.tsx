@@ -71,11 +71,11 @@ export const ClientFileTest = ({
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-bold text-slate-900">
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h2 className="text-sm font-bold text-foreground">
         Try one of your files
       </h2>
-      <p className="mt-1 text-xs text-slate-600">
+      <p className="mt-1 text-xs text-soft">
         The file is checked and then discarded. Nobody else sees it.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -87,7 +87,7 @@ export const ClientFileTest = ({
               setVersion(event.target.value as "draft" | "mine");
               setReport(null);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            className="rounded-lg border border-line-strong bg-card px-2.5 py-1.5 text-xs"
           >
             <option value="draft">Against the team's draft</option>
             <option value="mine">Against my saved version</option>
@@ -101,7 +101,7 @@ export const ClientFileTest = ({
               setRecordId(event.target.value);
               setReport(null);
             }}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+            className="rounded-lg border border-line-strong bg-card px-2.5 py-1.5 text-xs"
           >
             {contract.records.map((item) => (
               <option key={item.id} value={item.id}>
@@ -119,7 +119,7 @@ export const ClientFileTest = ({
         onFile={test}
       />
 
-      {busy && <p className="mt-3 text-xs text-slate-500">Testing…</p>}
+      {busy && <p className="mt-3 text-xs text-muted-foreground">Testing…</p>}
       {error && (
         <p role="alert" className="mt-3 text-xs text-rose-700">
           {error}
@@ -127,7 +127,7 @@ export const ClientFileTest = ({
       )}
       {report && <ValidationFindings report={report} />}
       {failing.length > 0 && review.status === "open" && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-soft">
           Ask the team about:
           {failing.map((field) => (
             <button
@@ -139,7 +139,7 @@ export const ClientFileTest = ({
                   field.name,
                 )
               }
-              className="rounded border border-slate-300 px-2 py-1 font-mono font-semibold text-indigo-700"
+              className="rounded border border-line-strong px-2 py-1 font-mono font-semibold text-brand-700"
             >
               {field.name}
             </button>

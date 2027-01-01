@@ -51,7 +51,7 @@ export const EditableCell: React.FC<
           side="right"
           align="start"
           sideOffset={10}
-          className="w-60 shadow-xl border-slate-200 p-4 bg-white z-[100]"
+          className="w-60 shadow-xl border-border p-4 bg-card z-[100]"
           /* Prevents the drag-and-drop sensor from firing while you interact with the popover */
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -62,7 +62,7 @@ export const EditableCell: React.FC<
                 Apply custom data constraints.
               </p>
             </div>
-            <hr className="border-slate-100" />
+            <hr className="border-line-faint" />
             <div className="space-y-2">
               <div className="flex items-center space-x-2">
                 {/* Unique IDs using row and column prevents clicking one label toggling another cell */}

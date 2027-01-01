@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiFetchRequired } from "@/lib/api";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
@@ -8,12 +8,15 @@ import {
   selectCanEditContract,
   selectCanManageTenantSettings,
 } from "@/store/auth/selectors";
-import { fetchContractById } from "@/store/contracts/thunks";
+import { selectParties } from "@/store/contracts/selectors";
+import {
+  fetchContractById,
+  saveContractTree,
+} from "@/store/contracts/thunks";
 import type { Contract } from "@/types/contract";
 import type {
   ReviewChange,
   ReviewComment,
-  TeamReview,
   TeamReviewResponse,
 } from "@/types/review";
 
@@ -21,19 +24,28 @@ import { ApprovalStatus } from "./ApprovalStatus";
 import { ChangeCard } from "./ChangeCard";
 import { CommentAnchor, CommentThread, FILE_ANCHOR } from "./CommentThread";
 import { LiveSessionPanel } from "./LiveSessionPanel";
+import { ReviewHeader } from "./ReviewHeader";
+import { ReviewStart } from "./ReviewStart";
 
 const BUTTON =
-  "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  "rounded-lg border border-line-strong bg-card px-3 py-1.5 text-xs font-semibold text-body hover:bg-subtle disabled:opacity-50";
 const PRIMARY =
-  "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50";
-const INPUT = "rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs";
+  "rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-50";
+const INPUT = "rounded-lg border border-line-strong px-2.5 py-1.5 text-xs";
+const CARD = "rounded-xl border border-border bg-card p-4";
+const HEADING = "text-sm font-bold text-foreground";
+// How often to look for what the client has done.
+const REFRESH_MS = 15_000;
 
 export const ReviewTab = ({
   contract,
   isDirty,
+  focusField,
 }: {
   contract: Contract;
   isDirty: boolean;
+  // Set when arriving from a field's comment count.
+  focusField?: string | null;
 }) => {
   const dispatch = useAppDispatch();
   const canEdit = useAppSelector(selectCanEditContract);
@@ -42,7 +54,22 @@ export const ReviewTab = ({
 
   const [data, setData] = useState<TeamReviewResponse | null>(null);
   const [comments, setComments] = useState<ReviewComment[]>([]);
-  const [anchor, setAnchor] = useState<CommentAnchor>(FILE_ANCHOR);
+  const [anchor, setAnchor] = useState<CommentAnchor>(() => {
+    const record = contract.records.find((item) =>
+      item.fields.some((field) => field.lineage_id === focusField),
+    );
+
+    return focusField && record
+      ? {
+          record_lineage: record.lineage_id ?? null,
+          field_lineage: focusField,
+        }
+      : FILE_ANCHOR;
+  });
+  // Until someone picks, show the client's changes if any are waiting.
+  const [picked, setPicked] = useState<"changes" | "discussion" | null>(
+    focusField ? "discussion" : null,
+  );
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [link, setLink] = useState("");
@@ -50,11 +77,19 @@ export const ReviewTab = ({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const party = useAppSelector(selectParties).find(
+    (item) => item.id === contract.party,
+  );
+  // So that a slow, older answer never replaces a newer one.
+  const latest = useRef(0);
+
   const load = useCallback(async () => {
+    const request = ++latest.current;
     const [review, list] = await Promise.all([
       apiFetchRequired<TeamReviewResponse>(`${base}/review/`),
       apiFetchRequired<ReviewComment[]>(`${base}/comments/`),
     ]);
+    if (request !== latest.current) return;
     setData(review);
     setComments(list);
   }, [base]);
@@ -62,6 +97,23 @@ export const ReviewTab = ({
   useEffect(() => {
     load().catch((err) => setError(extractError(err)));
   }, [load]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") load().catch(() => {});
+    }, REFRESH_MS);
+
+    return () => clearInterval(timer);
+  }, [load]);
+
+  const contactEmail = party?.contact_email ?? "";
+  const noneInvited = data?.review?.participants.length === 0;
+
+  useEffect(() => {
+    if (noneInvited && contactEmail) {
+      setEmail((current) => current || contactEmail);
+    }
+  }, [noneInvited, contactEmail]);
 
   /** Runs one action, then shows where things stand. */
   const run = async (action: () => Promise<unknown>) => {
@@ -71,9 +123,11 @@ export const ReviewTab = ({
     try {
       await action();
       await load();
+      return true;
     } catch (err) {
       setError(extractError(err));
       await load().catch(() => {});
+      return false;
     } finally {
       setBusy(false);
     }
@@ -98,6 +152,20 @@ export const ReviewTab = ({
     });
   };
 
+  const start = () =>
+    run(async () => {
+      // The server checks the saved party, not the one on screen.
+      if (isDirty) {
+        const saved = await dispatch(saveContractTree(contract));
+
+        if (!saveContractTree.fulfilled.match(saved)) {
+          throw new Error(saved.payload ?? "Your changes could not be saved.");
+        }
+      }
+
+      await post("review/");
+    });
+
   const decide = (change: ReviewChange, decision: "accepted" | "declined") =>
     run(async () => {
       await post("review/decisions/", {
@@ -118,15 +186,59 @@ export const ReviewTab = ({
 
   if (!data) {
     return (
-      <p className="p-6 text-xs text-slate-500">{error || "Loading review…"}</p>
+      <p className="p-6 text-xs text-muted-foreground">{error || "Loading review…"}</p>
     );
   }
 
-  const { review, can_manage: canManage } = data;
+  const { review, can_manage: canManage, members } = data;
   const open = review?.status === "open";
+  const proposal = review?.proposal;
+  const waitingChanges = (proposal?.changes ?? []).filter((change) =>
+    ["pending", "conflict"].includes(change.status),
+  ).length;
+  const openThreads = comments.filter(
+    (comment) => !comment.parent && !comment.resolved_at,
+  ).length;
+  const tab = picked ?? (waitingChanges ? "changes" : "discussion");
+
+  const discussion = (
+    <CommentThread
+      comments={comments}
+      records={contract.records}
+      anchor={anchor}
+      onAnchorChange={setAnchor}
+      canShare={open && canManage}
+      canPost
+      members={members}
+      initialField={focusField}
+      onResolve={(comment, resolved) =>
+        run(() =>
+          apiFetch(`${base}/comments/${comment.id}/`, {
+            method: "PATCH",
+            body: { resolved },
+          }),
+        )
+      }
+      onDelete={(comment) => {
+        if (window.confirm("Delete this comment?")) {
+          run(() => remove(`comments/${comment.id}/`));
+        }
+      }}
+      onPost={(body, about, shared, extra) =>
+        run(() =>
+          post("comments/", {
+            body,
+            ...about,
+            ...extra,
+            visibility: shared ? "shared" : "internal",
+          }),
+        )
+      }
+    />
+  );
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-4">
       {error && (
         <p
           role="alert"
@@ -135,192 +247,259 @@ export const ReviewTab = ({
           {error}
         </p>
       )}
-      {isDirty && (
+      {review && isDirty && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
           Save your changes before accepting or approving anything.
         </p>
       )}
 
-      {!review && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-bold text-slate-900">Client review</h2>
-          <p className="mt-1 text-xs text-slate-600">
-            Invite your client to comment, suggest changes, test sample files
-            and sign off this draft. They see only this contract, without team
-            notes or delivery settings.
-          </p>
-          {canManage && contract.status === "draft" ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => run(() => post("review/"))}
-              className={`mt-3 ${PRIMARY}`}
-            >
-              Start review
-            </button>
-          ) : (
-            <p className="mt-2 text-xs text-slate-500">
-              {contract.status === "draft"
-                ? "You do not have permission to start a review."
-                : "Create a draft version to start a review."}
-            </p>
-          )}
-        </section>
-      )}
-
-      {review && (
+      {!review ? (
         <>
-          <Sharing review={review} />
+          <ReviewStart
+            contract={contract}
+            canManage={canManage}
+            busy={busy}
+            onStart={start}
+          />
+          {discussion}
+        </>
+      ) : (
+        <>
+          <ReviewHeader
+            review={review}
+            members={members}
+            disabled={busy || !open || !canManage}
+            onOwner={(owner) =>
+              run(() =>
+                apiFetch(`${base}/review/`, {
+                  method: "PATCH",
+                  body: { owner },
+                }),
+              )
+            }
+          />
 
-          {open && canManage && canEdit && contract.status === "draft" && (
-            <LiveSessionPanel
-              contractId={contract.id}
-              onChanged={() => load().catch(() => {})}
-            />
-          )}
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className="min-w-0 space-y-3">
+              {open && canManage && canEdit && contract.status === "draft" && (
+                <LiveSessionPanel
+                  contractId={contract.id}
+                  onChanged={() => load().catch(() => {})}
+                />
+              )}
 
-          {open && canManage && (
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <h2 className="text-sm font-bold text-slate-900">People</h2>
-              <ul className="mt-2 space-y-1">
-                {review.participants.map((person) => (
-                  <li
-                    key={person.id}
-                    className="flex items-center justify-between gap-2 text-xs text-slate-700"
+              <div role="tablist" className="flex gap-4 border-b border-border">
+                {(
+                  [
+                    ["changes", "Client changes", waitingChanges],
+                    ["discussion", "Discussion", openThreads],
+                  ] as const
+                ).map(([id, label, count]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === id}
+                    onClick={() => setPicked(id)}
+                    className={`border-b-2 px-1 pb-2 text-xs font-semibold ${
+                      tab === id
+                        ? "border-brand-600 text-brand-700"
+                        : "border-transparent text-muted-foreground"
+                    }`}
                   >
-                    <span>
-                      {person.name || person.email} · {person.email} ·{" "}
-                      {person.revoked
-                        ? "access removed"
-                        : person.joined
-                          ? "joined"
-                          : "invited"}
-                    </span>
-                    {!person.revoked && (
+                    {label}
+                    {count ? ` (${count})` : ""}
+                  </button>
+                ))}
+              </div>
+
+              {tab === "discussion" && discussion}
+
+              {tab === "changes" &&
+                (proposal ? (
+                  <section className="space-y-2">
+                    {proposal.changes.map((change) => (
+                      <ChangeCard key={change.key} change={change}>
+                        {open &&
+                          canManage &&
+                          canEdit &&
+                          proposal.status === "submitted" &&
+                          ["pending", "conflict", "declined"].includes(
+                            change.status,
+                          ) && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy || isDirty}
+                                className={PRIMARY}
+                                onClick={() => decide(change, "accepted")}
+                              >
+                                {change.status === "conflict"
+                                  ? "Use client's version"
+                                  : "Accept"}
+                              </button>
+                              {change.status !== "declined" && (
+                                <button
+                                  type="button"
+                                  disabled={busy || isDirty}
+                                  className={BUTTON}
+                                  onClick={() => decide(change, "declined")}
+                                >
+                                  Decline
+                                </button>
+                              )}
+                            </>
+                          )}
+                      </ChangeCard>
+                    ))}
+                  </section>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    The client has not sent any changes.
+                  </p>
+                ))}
+            </div>
+
+            <aside className="space-y-3">
+              <section className={CARD}>
+                <h2 className={HEADING}>Approvals</h2>
+                <div className="mt-2">
+                  {review.override_reason ? (
+                    <p className="text-xs text-amber-800">
+                      Published without both approvals: {review.override_reason}
+                    </p>
+                  ) : (
+                    <ApprovalStatus approvals={review.approvals} />
+                  )}
+                </div>
+                {open && canManage && canEdit && (
+                  <div className="mt-3 space-y-2">
+                    <button
+                      type="button"
+                      disabled={busy || isDirty}
+                      className={`w-full ${PRIMARY}`}
+                      onClick={() =>
+                        run(async () => {
+                          await post("review/approval/", {
+                            content_hash: review.content_hash,
+                          });
+                          track("review_approved");
+                        })
+                      }
+                    >
+                      Approve for the team
+                    </button>
+                    {review.approvals.team && (
                       <button
                         type="button"
                         disabled={busy}
-                        className={BUTTON}
-                        onClick={() =>
-                          run(() =>
-                            remove(`review/participants/${person.id}/`),
-                          )
-                        }
+                        className={`w-full ${BUTTON}`}
+                        onClick={() => run(() => remove("review/approval/"))}
                       >
-                        Remove access
+                        Withdraw team approval
                       </button>
                     )}
-                  </li>
-                ))}
-              </ul>
-              <form onSubmit={invite} className="mt-3 flex flex-wrap gap-2">
-                <input
-                  aria-label="Client email"
-                  type="email"
-                  required
-                  placeholder="client@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className={INPUT}
-                />
-                <input
-                  aria-label="Client name"
-                  placeholder="Name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className={INPUT}
-                />
-                <button type="submit" disabled={busy} className={PRIMARY}>
-                  Send invite
-                </button>
-              </form>
-              {link && (
-                <p className="mt-2 break-all text-xs text-slate-600">
-                  Invite sent. The link, if you need to pass it on yourself (it
-                  still needs the code emailed to them): {link}
-                </p>
-              )}
-            </section>
-          )}
-
-          {review.proposal ? (
-            <section className="space-y-2">
-              <h2 className="text-sm font-bold text-slate-900">
-                Client's changes
-              </h2>
-              {review.proposal.changes.map((change) => (
-                <ChangeCard key={change.key} change={change}>
-                  {open &&
-                    canManage &&
-                    canEdit &&
-                    review.proposal?.status === "submitted" &&
-                    ["pending", "conflict", "declined"].includes(
-                      change.status,
-                    ) && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={busy || isDirty}
-                          className={PRIMARY}
-                          onClick={() => decide(change, "accepted")}
-                        >
-                          {change.status === "conflict"
-                            ? "Use client's version"
-                            : "Accept"}
-                        </button>
-                        {change.status !== "declined" && (
+                    {isAdmin && (
+                      <details className="text-xs text-soft">
+                        <summary className="cursor-pointer">
+                          Publish without both approvals
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          <input
+                            aria-label="Reason for publishing without both approvals"
+                            placeholder="Reason"
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            className={`w-full ${INPUT}`}
+                          />
                           <button
                             type="button"
-                            disabled={busy || isDirty}
-                            className={BUTTON}
-                            onClick={() => decide(change, "declined")}
+                            disabled={busy || isDirty || !reason.trim()}
+                            className={`w-full ${BUTTON}`}
+                            onClick={publishAnyway}
                           >
-                            Decline
+                            Publish anyway
+                          </button>
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                )}
+              </section>
+
+              {open && canManage && (
+                <section className={CARD}>
+                  <h2 className={HEADING}>Client contacts</h2>
+                  <ul className="mt-2 space-y-2">
+                    {review.participants.map((person) => (
+                      <li key={person.id} className="text-xs text-body">
+                        <p className="break-all font-semibold">
+                          {person.name || person.email}
+                        </p>
+                        <p className="break-all text-muted-foreground">
+                          {person.name ? `${person.email} · ` : ""}
+                          {person.revoked
+                            ? "access removed"
+                            : person.joined
+                              ? "joined"
+                              : "invited"}
+                        </p>
+                        {!person.revoked && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            className="font-semibold text-rose-700"
+                            onClick={() =>
+                              run(() =>
+                                remove(`review/participants/${person.id}/`),
+                              )
+                            }
+                          >
+                            Remove access
                           </button>
                         )}
-                      </>
-                    )}
-                </ChangeCard>
-              ))}
-            </section>
-          ) : (
-            <p className="text-xs text-slate-500">
-              The client has not sent any changes.
-            </p>
-          )}
+                      </li>
+                    ))}
+                  </ul>
+                  <form onSubmit={invite} className="mt-3 space-y-2">
+                    <input
+                      aria-label="Client email"
+                      type="email"
+                      required
+                      placeholder="client@example.com"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      className={`w-full ${INPUT}`}
+                    />
+                    <input
+                      aria-label="Client name"
+                      placeholder="Name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      className={`w-full ${INPUT}`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className={`w-full ${BUTTON}`}
+                    >
+                      Send invite
+                    </button>
+                  </form>
+                  {link && (
+                    <p className="mt-2 break-all text-xs text-soft">
+                      Invite sent. The link, if you need to pass it on yourself
+                      (it still needs the code emailed to them): {link}
+                    </p>
+                  )}
+                </section>
+              )}
 
-          {open && canManage && canEdit && (
-            <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busy || isDirty}
-                  className={PRIMARY}
-                  onClick={() =>
-                    run(async () => {
-                      await post("review/approval/", {
-                        content_hash: review.content_hash,
-                      });
-                      track("review_approved");
-                    })
-                  }
-                >
-                  Approve for the team
-                </button>
-                {review.approvals.team && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className={BUTTON}
-                    onClick={() => run(() => remove("review/approval/"))}
-                  >
-                    Withdraw team approval
-                  </button>
-                )}
+              {open && canManage && canEdit && (
                 <button
                   type="button"
                   disabled={busy}
-                  className={BUTTON}
+                  className="text-xs font-semibold text-muted-foreground hover:text-rose-700"
                   onClick={() => {
                     if (window.confirm("Close the review for the client?")) {
                       run(() => remove("review/"));
@@ -329,65 +508,11 @@ export const ReviewTab = ({
                 >
                   Close review
                 </button>
-              </div>
-              {isAdmin && (
-                <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-                  <input
-                    aria-label="Reason for publishing without both approvals"
-                    placeholder="Reason for publishing without both approvals"
-                    value={reason}
-                    onChange={(event) => setReason(event.target.value)}
-                    className={`min-w-72 flex-1 ${INPUT}`}
-                  />
-                  <button
-                    type="button"
-                    disabled={busy || isDirty || !reason.trim()}
-                    className={BUTTON}
-                    onClick={publishAnyway}
-                  >
-                    Publish anyway
-                  </button>
-                </div>
               )}
-            </section>
-          )}
+            </aside>
+          </div>
         </>
       )}
-
-      <CommentThread
-        comments={comments}
-        records={contract.records}
-        anchor={anchor}
-        onAnchorChange={setAnchor}
-        canShare={open && canManage}
-        canPost
-        onPost={async (body, about, shared) => {
-          await run(() =>
-            post("comments/", {
-              body,
-              ...about,
-              visibility: shared ? "shared" : "internal",
-            }),
-          );
-        }}
-      />
     </div>
   );
 };
-
-const Sharing = ({ review }: { review: TeamReview }) => (
-  <section className="rounded-xl border border-slate-200 bg-white p-4">
-    <h2 className="text-sm font-bold text-slate-900">
-      {review.status === "open" ? "Review open" : "Published after review"}
-    </h2>
-    {review.override_reason ? (
-      <p className="mt-1 text-xs text-amber-800">
-        Published without both approvals: {review.override_reason}
-      </p>
-    ) : (
-      <div className="mt-2">
-        <ApprovalStatus approvals={review.approvals} />
-      </div>
-    )}
-  </section>
-);

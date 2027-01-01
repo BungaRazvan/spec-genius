@@ -7,6 +7,7 @@ import {
   ProposalBody,
 } from "@/components/portal/ClientEditor";
 import { ClientFileTest } from "@/components/portal/ClientFileTest";
+import { PortalBrand, PortalFooter } from "@/components/portal/PortalBrand";
 import { SpecView } from "@/components/portal/SpecView";
 import { ApprovalStatus } from "@/components/review/ApprovalStatus";
 import { ChangeCard } from "@/components/review/ChangeCard";
@@ -16,6 +17,7 @@ import {
   FILE_ANCHOR,
 } from "@/components/review/CommentThread";
 import { portalFetch, portalSend } from "@/lib/portalApi";
+import { useBrandColor } from "@/lib/theme";
 import { extractError } from "@/lib/utils";
 import type { PortalReview as Review, ReviewComment } from "@/types/review";
 
@@ -26,9 +28,9 @@ const TABS = [
 ] as const;
 
 const BUTTON =
-  "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-50";
+  "rounded-lg border border-line-strong bg-card px-3 py-1.5 text-xs font-semibold text-body disabled:opacity-50";
 const PRIMARY =
-  "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50";
+  "rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-50";
 
 export const PortalReview = () => {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +42,7 @@ export const PortalReview = () => {
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState(false);
   const [joined, setJoined] = useState(false);
+  useBrandColor(review?.branding?.primary_color);
 
   const load = useCallback(async () => {
     const [data, list] = await Promise.all([
@@ -97,7 +100,7 @@ export const PortalReview = () => {
 
   if (!review) {
     return (
-      <main className="mx-auto mt-20 max-w-sm text-center text-sm text-slate-600">
+      <main className="mx-auto mt-20 max-w-sm text-center text-sm text-soft">
         {error ? `${error} Open the link from your invite email again.` : "Loading…"}
       </main>
     );
@@ -121,22 +124,26 @@ export const PortalReview = () => {
   };
 
   return (
-    <main className="h-screen overflow-y-auto bg-slate-50 text-slate-900">
+    <main className="h-screen overflow-y-auto bg-subtle text-foreground">
       <div className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
+        <PortalBrand
+          branding={review.branding}
+          workspace={review.workspace}
+        />
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <Link to="/portal" className="text-xs font-semibold text-indigo-700">
+            <Link to="/portal" className="text-xs font-semibold text-brand-700">
               ← Shared with you
             </Link>
             <h1 className="text-lg font-bold">
               {review.contract.title} · v{review.contract.version}
             </h1>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-muted-foreground">
               {review.workspace} ·{" "}
               {open ? "In review" : "Published: nothing can be changed"}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-3">
+          <div className="rounded-xl border border-border bg-card p-3">
             <ApprovalStatus approvals={review.approvals} />
             {open && (
               <div className="mt-2 flex gap-2">
@@ -168,7 +175,7 @@ export const PortalReview = () => {
         </header>
 
         <nav
-          className="flex gap-4 border-b border-slate-200"
+          className="flex gap-4 border-b border-border"
           hidden={joined}
         >
           {TABS.filter((item) => open || item.id !== "mine").map((item) => (
@@ -179,8 +186,8 @@ export const PortalReview = () => {
               onClick={() => setTab(item.id)}
               className={`border-b-2 px-1 pb-2 text-xs font-semibold ${
                 tab === item.id
-                  ? "border-indigo-600 text-indigo-600"
-                  : "border-transparent text-slate-500"
+                  ? "border-brand-600 text-brand-700"
+                  : "border-transparent text-muted-foreground"
               }`}
             >
               {item.label}
@@ -210,7 +217,7 @@ export const PortalReview = () => {
           <div className="space-y-3">
             <div className="flex justify-end gap-2">
               {!live && (
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-soft">
                   The live session has ended.
                 </p>
               )}
@@ -239,7 +246,7 @@ export const PortalReview = () => {
         {/* Stays mounted, so switching tabs keeps unsaved edits. */}
         {open && !joined && (
           <div className="space-y-3" hidden={tab !== "mine"}>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-soft">
               Change your own version, save it, then send your changes to the
               team. The team decides on each one.
             </p>
@@ -317,11 +324,12 @@ export const PortalReview = () => {
             anchor={anchor}
             onAnchorChange={setAnchor}
             canPost={open}
-            onPost={(body, about) =>
-              act("comments/", "POST", { body, ...about })
+            onPost={(body, about, _shared, { parent }) =>
+              act("comments/", "POST", { body, ...about, parent })
             }
           />
         </div>
+        <PortalFooter branding={review.branding} />
       </div>
     </main>
   );

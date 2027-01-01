@@ -34,10 +34,10 @@ export const WorkspaceSettingsPage: React.FC = () => {
   return (
     <div className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-8 sm:px-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">
           Workspace Settings
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Configure partner portal branding, authentication, and workspace
           access.
         </p>
@@ -53,7 +53,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
       )}
 
       {!isAdmin && (
-        <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+        <p className="rounded-lg border border-border bg-card px-4 py-3 text-sm text-soft">
           You have read-only access to these settings. Ask a workspace owner or
           admin to make changes.
         </p>
@@ -83,7 +83,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+              className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-brand-foreground transition hover:bg-brand-hover disabled:opacity-50"
             >
               {isSaving ? "Saving Settings..." : "Save Workspace Settings"}
             </button>

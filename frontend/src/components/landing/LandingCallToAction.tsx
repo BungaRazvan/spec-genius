@@ -20,7 +20,7 @@ export default function LandingCallToAction({ onEarlyAccess }: LandingCallToActi
         }}
       />
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-xs font-semibold mb-6">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-500/15 border border-brand-400/30 text-brand-300 text-xs font-semibold mb-6">
           <Sparkles className="w-3.5 h-3.5" />
           <span>14 Days Free</span>
         </div>
@@ -33,7 +33,7 @@ export default function LandingCallToAction({ onEarlyAccess }: LandingCallToActi
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <button
             onClick={() => onEarlyAccess()}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-base shadow-lg shadow-indigo-600/30 transition-all cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-brand-foreground font-semibold text-base shadow-lg shadow-brand-600/30 transition-all cursor-pointer"
           >
             <span>Start free trial</span>
             <ArrowRight className="w-4 h-4" />

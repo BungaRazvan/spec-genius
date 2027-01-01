@@ -4,6 +4,7 @@ import {
   Building2,
   CreditCard,
   FolderKanban,
+  MessagesSquare,
   Settings,
   SlidersHorizontal,
 } from "lucide-react";
@@ -71,6 +72,14 @@ export const SidebarNav = ({ collapsed }: { collapsed: boolean }) => {
           collapsed={collapsed}
         />
       </button>
+
+      <NavLink {...linkProps("/reviews", "Reviews")}>
+        <SidebarLinkLabel
+          icon={MessagesSquare}
+          label="Reviews"
+          collapsed={collapsed}
+        />
+      </NavLink>
 
       <NavLink {...linkProps("/parties", "Clients & Partners")}>
         <SidebarLinkLabel

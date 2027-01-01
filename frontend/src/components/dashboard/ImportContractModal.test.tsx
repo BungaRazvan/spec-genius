@@ -41,11 +41,24 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
+const auth = authReducer(undefined, { type: "init" });
+const fieldTypes = ["string", "date"].map((value) => ({ value, label: value }));
+
 const renderModal = (onClose = () => {}) =>
   render(
     <Provider
       store={configureStore({
         reducer: { auth: authReducer, contracts: contractsReducer },
+        preloadedState: {
+          auth: {
+            ...auth,
+            options: {
+              field_types: fieldTypes,
+              domains: [],
+              directions: [],
+            } as unknown as typeof auth.options,
+          },
+        },
       })}
     >
       <MemoryRouter>
@@ -72,7 +85,7 @@ describe("ImportContractModal", () => {
 
     choose();
 
-    expect(await screen.findByText("claim_id")).toBeTruthy();
+    expect(await screen.findByDisplayValue("claim_id")).toBeTruthy();
     expect(screen.getByText("Column 2 has no header.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
 
@@ -99,5 +112,97 @@ describe("ImportContractModal", () => {
       "The file is empty.",
     );
     expect(screen.queryByRole("button", { name: "Create draft" })).toBeNull();
+  });
+
+  const stubImport = (create: () => Response, body: unknown = preview) => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) =>
+      url.endsWith("import-preview/") ? json(body) : create(),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  };
+  const created = () => json({ id: "new-id", records: [] }, 201);
+  const createButton = () =>
+    screen.getByRole("button", { name: "Create draft" }) as HTMLButtonElement;
+
+  it("sends the edited fields", async () => {
+    const [record] = preview.records;
+    const fetchMock = stubImport(created, {
+      ...preview,
+      format: "json",
+      records: [
+        {
+          ...record,
+          format_settings: { array_paths: ["tags"] },
+          fields: [
+            {
+              name: "tags",
+              field_type: "date",
+              required: true,
+              validation_rules: { format: "YYYY-MM-DD" },
+            },
+          ],
+        },
+      ],
+    });
+    const onClose = vi.fn();
+    renderModal(onClose);
+    choose();
+
+    fireEvent.change(await screen.findByLabelText("Name of field tags"), {
+      target: { value: " labels " },
+    });
+    fireEvent.change(screen.getByLabelText("Type of field tags"), {
+      target: { value: "string" },
+    });
+    fireEvent.click(screen.getByLabelText("Field tags is required"));
+    fireEvent.click(createButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const body = JSON.parse(String(fetchMock.mock.calls.at(-1)![1]?.body));
+    expect(body.records[0].format_settings.array_paths).toEqual(["labels"]);
+    expect(body.records[0].fields[0]).toMatchObject({
+      name: "labels",
+      field_type: "string",
+      required: false,
+      validation_rules: {},
+    });
+  });
+
+  it("blocks creating while a name is empty or repeated", async () => {
+    const [record] = preview.records;
+    stubImport(created, {
+      ...preview,
+      records: [
+        {
+          ...record,
+          fields: [record.fields[0], { ...record.fields[0], name: "amount" }],
+        },
+      ],
+    });
+    renderModal();
+    choose();
+
+    const name = await screen.findByLabelText("Name of field amount");
+    fireEvent.change(name, { target: { value: "claim_id" } });
+    expect(screen.getAllByText("This name is used twice.")).toHaveLength(2);
+    expect(createButton().disabled).toBe(true);
+
+    fireEvent.change(name, { target: { value: " " } });
+    expect(screen.getByText("A name is required.")).toBeTruthy();
+    expect(createButton().disabled).toBe(true);
+  });
+
+  it("shows why the draft could not be created", async () => {
+    stubImport(() => json({ detail: "That title is taken." }, 400));
+    renderModal();
+    choose();
+
+    await screen.findByDisplayValue("claim_id");
+    fireEvent.click(createButton());
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "That title is taken.",
+    );
   });
 });

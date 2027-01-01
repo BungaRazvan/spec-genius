@@ -11,7 +11,7 @@ interface ChangeListProps {
 export const ChangeList = ({ diffData, visibleChanges }: ChangeListProps) => (
   <>
     {visibleChanges.length === 0 ? (
-      <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+      <div className="rounded-xl border border-border bg-card p-8 text-center text-xs text-muted-foreground">
         {diffData.base
           ? "No differences found for this selection."
           : "No earlier version to compare against yet."}
@@ -28,7 +28,7 @@ export const ChangeList = ({ diffData, visibleChanges }: ChangeListProps) => (
     )}
 
     {visibleChanges.length < diffData.changes.length && (
-      <div className="rounded-xl border border-slate-200 bg-white p-4 text-center text-xs text-slate-500">
+      <div className="rounded-xl border border-border bg-card p-4 text-center text-xs text-muted-foreground">
         {`Showing ${visibleChanges.length} of ${diffData.changes.length} changes. Adjust the filter to see more.`}
       </div>
     )}

@@ -42,6 +42,15 @@ class ContractComment(models.Model):
     )
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    # Threads are one level deep: a reply's parent is never itself a reply.
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="replies",
+    )
 
     def __str__(self):
         return f"Comment on {self.version_family}"

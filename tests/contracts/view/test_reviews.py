@@ -1,5 +1,6 @@
 import json
 import re
+import uuid
 
 from django.core import mail
 from django.core.cache import cache
@@ -15,6 +16,7 @@ from contracts.models import (
     ContractRecord,
     Party,
     ReviewInvite,
+    ReviewParticipant,
 )
 
 SECRETS = ("SECRET-TECH", "SECRET-HOST", "SECRET-INTERNAL", "financial")
@@ -501,3 +503,183 @@ class CommentTests(ReviewTestCase):
         self.assertEqual(seen, ["from client", "answer"])
         self.assertEqual(len(team), 3)
         self.assertTrue(team[0]["from_client"])
+
+
+class ReviewCommentTests(ReviewTestCase):
+    def post_team(self, visibility="internal"):
+        response = self.team.post(
+            f"{self.url}/comments/", {"body": "Note", "visibility": visibility}
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+
+        return response.data["id"]
+
+    def test_team_resolves_and_reopens_a_comment(self):
+        url = f"{self.url}/comments/{self.post_team()}/"
+
+        self.assertEqual(
+            self.team.patch(url, {"resolved": True}, format="json").status_code, 204
+        )
+        self.assertIsNotNone(ContractComment.objects.get().resolved_at)
+        self.team.patch(url, {"resolved": False}, format="json")
+        self.assertIsNone(ContractComment.objects.get().resolved_at)
+        self.assertEqual(
+            self.team.patch(url, {"resolved": "yes"}, format="json").status_code, 400
+        )
+
+    def test_only_the_author_deletes_a_comment(self):
+        client = self.start()
+        response = client.post(f"{self.portal}/comments/", {"body": "From client"})
+        theirs = f"{self.url}/comments/{response.data['id']}/"
+        mine = f"{self.url}/comments/{self.post_team()}/"
+
+        self.assertEqual(self.team.delete(theirs).status_code, 403)
+        self.assertEqual(self.team.delete(mine).status_code, 204)
+        self.assertEqual(ContractComment.objects.count(), 1)
+
+    def test_a_comment_is_only_reached_through_its_own_contract(self):
+        comment = self.post_team()
+        other = Contract.objects.get(pk=self.contract.pk)
+        other.pk, other.slug, other.title = None, "other", "Other"
+        other.version_family = uuid.uuid4()
+        other.save()
+
+        response = self.team.delete(f"/api/contracts/{other.pk}/comments/{comment}/")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_each_side_is_emailed_about_the_other(self):
+        client = self.start()
+        mail.outbox.clear()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            client.post(f"{self.portal}/comments/", {"body": "SECRET-BODY"})
+            client.post(f"{self.portal}/comments/", {"body": "Again"})
+            self.post_team()
+            self.post_team("shared")
+
+        self.assertEqual(
+            [message.to for message in mail.outbox],
+            [["owner@example.com"], ["pat@acme.test"]],
+        )
+        self.assertNotIn("SECRET-BODY", mail.outbox[0].body)
+
+
+class ReviewWithoutPartyTests(ReviewTestCase):
+    def test_a_client_is_invited_and_joins(self):
+        Contract.objects.filter(pk=self.contract.pk).update(party=None)
+
+        client = self.start()
+
+        self.assertIsNone(self.view(client)["contract"]["party_name"])
+
+    def test_linking_a_party_later_keeps_one_participant(self):
+        Contract.objects.filter(pk=self.contract.pk).update(party=None)
+        self.open_review()
+        self.invite()
+        Contract.objects.filter(pk=self.contract.pk).update(party=self.party)
+
+        self.invite()
+
+        self.assertEqual(ReviewParticipant.objects.count(), 1)
+
+
+class ReviewTeamworkTests(ReviewTestCase):
+    def comment(self, client, url, **data):
+        response = client.post(url, {"body": "Text", **data}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+
+        return response.data
+
+    def teammate(self):
+        user = User.objects.create_user(
+            username="mate", email="mate@example.com", password="pw-Mate-123"
+        )
+        TenantMembership.objects.create(
+            tenant=self.tenant, user=user, role=TenantMembership.Role.EDITOR
+        )
+
+        return user
+
+    def state(self):
+        return self.team.get(f"{self.url}/review/").data["review"]
+
+    def test_replies_stay_in_one_thread_with_its_audience(self):
+        client = self.start()
+        url = f"{self.url}/comments/"
+        internal = self.comment(self.team, url)
+        reply = self.comment(self.team, url, parent=internal["id"], visibility="shared")
+        nested = self.comment(self.team, url, parent=reply["id"])
+
+        self.assertEqual(reply["visibility"], "internal")
+        self.assertEqual(str(nested["parent"]), internal["id"])
+        # A client cannot reply into, or learn about, a team thread.
+        response = client.post(
+            f"{self.portal}/comments/", {"body": "Hi", "parent": internal["id"]}
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(client.get(f"{self.portal}/comments/").data, [])
+
+    def test_a_thread_with_other_peoples_replies_is_not_deleted(self):
+        client = self.start()
+        mine = self.comment(self.team, f"{self.url}/comments/", visibility="shared")
+        self.comment(client, f"{self.portal}/comments/", parent=mine["id"])
+
+        response = self.team.delete(f"{self.url}/comments/{mine['id']}/")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(ContractComment.objects.count(), 2)
+
+    def test_waiting_on_follows_whose_turn_it_is(self):
+        self.open_review()
+        self.assertEqual(self.state()["waiting_on"], "team")
+
+        client = self.join()
+        self.assertEqual(self.state()["waiting_on"], "client")
+
+        question = self.comment(client, f"{self.portal}/comments/")
+        self.assertEqual(self.state()["waiting_on"], "team")
+
+        self.comment(self.team, f"{self.url}/comments/", parent=question["id"])
+        self.assertEqual(self.state()["waiting_on"], "client")
+
+    def test_the_owner_can_be_handed_to_a_teammate(self):
+        mate = self.teammate()
+        self.open_review()
+        self.assertEqual(self.state()["owner"], str(self.owner.pk))
+        url = f"{self.url}/review/"
+
+        response = self.team.patch(url, {"owner": str(mate.pk)}, format="json")
+
+        self.assertEqual(response.data["review"]["owner"], str(mate.pk))
+        outsider = User.objects.create_user(
+            username="out", email="out@example.com", password="pw-Out-12345"
+        )
+        response = self.team.patch(url, {"owner": str(outsider.pk)}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_a_mention_emails_only_members(self):
+        mate = self.teammate()
+        outsider = User.objects.create_user(
+            username="out", email="out@example.com", password="pw-Out-12345"
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            self.comment(
+                self.team,
+                f"{self.url}/comments/",
+                mentions=[str(mate.pk), str(outsider.pk), str(self.owner.pk)],
+            )
+
+        self.assertEqual([item.to for item in mail.outbox], [["mate@example.com"]])
+
+    def test_the_overview_lists_open_reviews(self):
+        self.open_review()
+
+        response = self.team.get("/api/contracts/reviews/")
+
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(
+            [(item["title"], item["waiting_on"]) for item in response.data],
+            [("Claims", "team")],
+        )

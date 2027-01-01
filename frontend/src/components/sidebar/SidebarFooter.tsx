@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { logoutUser } from "@/store/auth/ducks";
 import { selectAuthError, selectCurrentUser } from "@/store/auth/selectors";
@@ -39,6 +40,10 @@ export const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
           </div>
         </div>
       )}
+      <ThemeToggle
+        showLabel={!collapsed}
+        className="w-full px-2.5 text-xs font-medium text-slate-400 transition hover:bg-slate-900 hover:text-white"
+      />
       <button
         type="button"
         onClick={handleLogout}

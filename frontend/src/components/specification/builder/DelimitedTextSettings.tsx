@@ -45,7 +45,7 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
             onChange={(event) =>
               updateConfig({ delimiter: event.target.value })
             }
-            className="w-full rounded border border-cyan-200 bg-white px-2 py-1.5 font-mono text-xs"
+            className="w-full rounded border border-cyan-200 bg-card px-2 py-1.5 font-mono text-xs"
             placeholder=","
           />
         </label>
@@ -59,7 +59,7 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
             value={quote}
             maxLength={1}
             onChange={(event) => updateConfig({ quote: event.target.value })}
-            className="w-full rounded border border-cyan-200 bg-white px-2 py-1.5 font-mono text-xs"
+            className="w-full rounded border border-cyan-200 bg-card px-2 py-1.5 font-mono text-xs"
           />
         </label>
         <label className="space-y-1">
@@ -72,7 +72,7 @@ const DelimitedTextSettings = (props: DelimitedTextSettingsProps) => {
             value={escape}
             maxLength={1}
             onChange={(event) => updateConfig({ escape: event.target.value })}
-            className="w-full rounded border border-cyan-200 bg-white px-2 py-1.5 font-mono text-xs"
+            className="w-full rounded border border-cyan-200 bg-card px-2 py-1.5 font-mono text-xs"
           />
         </label>
         <label className="flex items-end gap-2 pb-1 text-xs text-cyan-900">

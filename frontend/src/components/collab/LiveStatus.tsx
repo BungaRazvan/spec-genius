@@ -27,14 +27,14 @@ export const LiveStatus = () => {
             title={`${peer.name}${peer.side === "client" ? " (client)" : ""}`}
             style={{ backgroundColor: peerColour(peer.id) }}
             className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold uppercase text-white ring-2 ${
-              peer.side === "client" ? "ring-amber-400" : "ring-white"
+              peer.side === "client" ? "ring-amber-400" : "ring-card"
             }`}
           >
             {peer.name.slice(0, 2)}
           </span>
         ))}
       </div>
-      <span role="status" className="text-xs font-semibold text-slate-500">
+      <span role="status" className="text-xs font-semibold text-muted-foreground">
         {message || LABELS[status]}
       </span>
     </div>

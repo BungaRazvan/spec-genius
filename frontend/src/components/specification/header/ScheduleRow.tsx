@@ -6,9 +6,9 @@ import { selectWorkspaceOptions } from "@/store/auth/selectors";
 import type { ContractSchedule } from "@/types/contract";
 
 const LABEL_CLASS =
-  "block text-[10px] font-semibold uppercase tracking-wide text-slate-500";
+  "block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground";
 const CONTROL_CLASS =
-  "w-full rounded border border-slate-200 bg-white px-2 py-1.5 text-xs disabled:bg-slate-50";
+  "w-full rounded border border-border bg-card px-2 py-1.5 text-xs disabled:bg-subtle";
 
 interface ScheduleRowProps {
   schedule: ContractSchedule;
@@ -22,7 +22,7 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
   const options = useAppSelector(selectWorkspaceOptions);
 
   return (
-    <div className="grid gap-2 rounded-md border border-slate-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-2 rounded-md border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
       <label className="space-y-1">
         <span className={LABEL_CLASS}>Name</span>
         <input
@@ -84,7 +84,7 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
         ) : (
           <span className="min-w-0 flex-1" />
         )}
-        <label className="flex shrink-0 items-center gap-2 pb-1 text-xs text-slate-700">
+        <label className="flex shrink-0 items-center gap-2 pb-1 text-xs text-body">
           <input
             type="checkbox"
             disabled={!canEdit}
@@ -98,7 +98,7 @@ export const ScheduleRow = (props: ScheduleRowProps) => {
           disabled={!canEdit}
           aria-label={`Remove ${schedule.name}`}
           onClick={onRemove}
-          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
+          className="rounded p-1.5 text-faint hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
         >
           <Trash2 className="h-4 w-4" />
         </button>

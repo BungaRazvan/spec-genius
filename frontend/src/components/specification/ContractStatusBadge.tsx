@@ -4,7 +4,7 @@ import type { ContractStatus } from "../../types/contract";
 const statusClass: Record<ContractStatus, string> = {
   draft: "border-amber-200 bg-amber-50 text-amber-800",
   active: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  deprecated: "border-slate-200 bg-slate-100 text-slate-600",
+  deprecated: "border-border bg-muted text-soft",
 };
 
 const statusLabel: Record<ContractStatus, string> = {

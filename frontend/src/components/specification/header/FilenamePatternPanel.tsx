@@ -34,10 +34,10 @@ export const FilenamePatternPanel = ({
               }),
             )
           }
-          className="w-full rounded-md border border-amber-200 bg-white px-3 py-2 font-mono text-xs text-slate-800 focus:border-amber-500 focus:outline-none disabled:bg-slate-50"
+          className="w-full rounded-md border border-amber-200 bg-card px-3 py-2 font-mono text-xs text-foreground focus:border-amber-500 focus:outline-none disabled:bg-subtle"
         />
       </label>
-      <p className="mt-1 text-[11px] text-slate-500">
+      <p className="mt-1 text-[11px] text-muted-foreground">
         Define the expected filename for files delivered under this
         specification.
       </p>

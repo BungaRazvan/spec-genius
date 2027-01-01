@@ -12,13 +12,13 @@ export const SampleOptions = () => {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
-        <span className="text-slate-500">Rows:</span>
+      <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-body">
+        <span className="text-muted-foreground">Rows:</span>
         <select
           value={rowCount}
           disabled={generating}
           onChange={(e) => dispatch(setSampleRowCount(Number(e.target.value)))}
-          className="bg-transparent font-semibold text-slate-900 focus:outline-none"
+          className="bg-transparent font-semibold text-foreground focus:outline-none"
         >
           {[5, 10, 25, 50, 100].map((n) => (
             <option key={n} value={n}>
@@ -36,7 +36,7 @@ export const SampleOptions = () => {
           onChange={(e) =>
             dispatch(setSampleIncludeInvalidRow(e.target.checked))
           }
-          className="h-3.5 w-3.5 rounded border-amber-300 text-indigo-600 focus:ring-0"
+          className="h-3.5 w-3.5 rounded border-amber-300 text-brand-700 focus:ring-0"
         />
         <span>Inject negative test row</span>
       </label>

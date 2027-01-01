@@ -55,7 +55,7 @@ export default function PartnerSpecDocument({
                 onClick={() => setDocAudience('technical')}
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
                   docAudience === 'technical'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
+                    ? 'bg-brand-600 text-brand-foreground shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -86,7 +86,7 @@ export default function PartnerSpecDocument({
         <div className="p-6 sm:p-8 space-y-6">
           <div className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-mono text-indigo-600 font-semibold uppercase">
+              <div className="text-xs font-mono text-brand-700 font-semibold uppercase">
                 Partner Data Exchange Specification
               </div>
               <h3 className="text-xl font-bold text-slate-950">
@@ -156,7 +156,7 @@ export default function PartnerSpecDocument({
                   )}
                   {(docAudience === 'all' || docAudience === 'technical') && (
                     <div className="flex items-start gap-2 text-slate-700 font-mono">
-                      <span className="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 font-sans font-semibold text-[10px] shrink-0 mt-0.5">
+                      <span className="px-1.5 py-0.5 rounded bg-brand-100 text-brand-900 font-sans font-semibold text-[10px] shrink-0 mt-0.5">
                         Technical
                       </span>
                       <span>{f.techNote || 'No technical instructions have been added.'}</span>
