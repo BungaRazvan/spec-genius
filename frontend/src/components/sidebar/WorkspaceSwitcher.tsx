@@ -40,7 +40,7 @@ export const WorkspaceSwitcher = () => {
         aria-label="Active workspace"
         value={activeTenant?.slug ?? ""}
         onChange={(event) => handleWorkspaceChange(event.target.value)}
-        className="w-full rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2 text-xs font-medium text-slate-200 focus:border-indigo-500 focus:outline-none"
+        className="w-full rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2 text-xs font-medium text-slate-200 focus:border-brand-500 focus:outline-none"
       >
         {workspaces.map((workspace) => (
           <option key={workspace.tenant.id} value={workspace.tenant.slug}>

@@ -24,7 +24,7 @@ export const PlanBanner = () => {
       className={`border-b px-6 py-2 text-xs ${
         locked
           ? "border-amber-200 bg-amber-50 text-amber-900"
-          : "border-indigo-100 bg-indigo-50 text-indigo-900"
+          : "border-brand-100 bg-brand-50 text-brand-900"
       }`}
     >
       {locked

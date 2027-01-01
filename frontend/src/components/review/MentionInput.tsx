@@ -55,7 +55,7 @@ export const MentionInput = (props: MentionInputProps) => {
           onChange(event.target.value);
         }}
         onSelect={(event) => setCursor(event.currentTarget.selectionStart)}
-        className="block w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
+        className="block w-full rounded-lg border border-line-strong px-2.5 py-2 text-xs"
       />
       {matches.length > 0 && (
         <ul
@@ -67,7 +67,7 @@ export const MentionInput = (props: MentionInputProps) => {
               <button
                 type="button"
                 onClick={() => pick(member)}
-                className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs text-indigo-800"
+                className="rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs text-brand-800"
               >
                 @{member.name}
               </button>

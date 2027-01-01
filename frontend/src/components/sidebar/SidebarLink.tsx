@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 export const navLinkClass = (isActive: boolean) =>
   `flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium transition-colors ${
     isActive
-      ? "bg-indigo-600 text-white shadow-sm"
+      ? "bg-brand-600 text-brand-foreground shadow-sm"
       : "text-slate-400 hover:bg-slate-900 hover:text-white"
   }`;
 

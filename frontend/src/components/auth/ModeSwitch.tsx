@@ -15,7 +15,7 @@ export const ModeSwitch = ({ mode, onModeChange }: ModeSwitchProps) => {
   const isLogin = mode === "login";
 
   return (
-    <div className="mt-4 text-center text-xs text-slate-500">
+    <div className="mt-4 text-center text-xs text-muted-foreground">
       {isLogin ? "Need an account?" : "Already have an account?"}{" "}
       <button
         type="button"
@@ -23,7 +23,7 @@ export const ModeSwitch = ({ mode, onModeChange }: ModeSwitchProps) => {
           dispatch(clearAuthError());
           onModeChange(isLogin ? "signup" : "login");
         }}
-        className="font-medium text-slate-900 underline"
+        className="font-medium text-foreground underline"
       >
         {isLogin ? "Sign up" : "Sign in"}
       </button>

@@ -68,7 +68,7 @@ export const FieldCommentCount = ({ field }: { field: ContractField }) => {
         event.stopPropagation();
         comments.open(field.lineage_id!);
       }}
-      className="mt-0.5 inline-flex items-center gap-1 px-1.5 text-[11px] font-semibold text-indigo-700"
+      className="mt-0.5 inline-flex items-center gap-1 px-1.5 text-[11px] font-semibold text-brand-700"
     >
       <MessageSquare className="h-3 w-3" />
       {count}

@@ -38,7 +38,7 @@ export const JsonSchemaSettings = (props: JsonSchemaSettingsProps) => {
           type="button"
           disabled={!canEdit}
           onClick={onAddField}
-          className="inline-flex items-center gap-1 rounded-md bg-violet-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md bg-violet-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:brightness-90 disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" />
           Add property
@@ -57,7 +57,7 @@ export const JsonSchemaSettings = (props: JsonSchemaSettingsProps) => {
                 format_settings: { ...config, root_type: event.target.value },
               })
             }
-            className="w-full rounded border border-violet-200 bg-white px-2 py-1.5 text-xs"
+            className="w-full rounded border border-violet-200 bg-card px-2 py-1.5 text-xs"
           >
             <option value="object">Object</option>
             <option value="array">Array</option>

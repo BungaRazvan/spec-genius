@@ -28,12 +28,12 @@ import { ReviewHeader } from "./ReviewHeader";
 import { ReviewStart } from "./ReviewStart";
 
 const BUTTON =
-  "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  "rounded-lg border border-line-strong bg-card px-3 py-1.5 text-xs font-semibold text-body hover:bg-subtle disabled:opacity-50";
 const PRIMARY =
-  "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50";
-const INPUT = "rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs";
-const CARD = "rounded-xl border border-slate-200 bg-white p-4";
-const HEADING = "text-sm font-bold text-slate-900";
+  "rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-50";
+const INPUT = "rounded-lg border border-line-strong px-2.5 py-1.5 text-xs";
+const CARD = "rounded-xl border border-border bg-card p-4";
+const HEADING = "text-sm font-bold text-foreground";
 // How often to look for what the client has done.
 const REFRESH_MS = 15_000;
 
@@ -186,7 +186,7 @@ export const ReviewTab = ({
 
   if (!data) {
     return (
-      <p className="p-6 text-xs text-slate-500">{error || "Loading review…"}</p>
+      <p className="p-6 text-xs text-muted-foreground">{error || "Loading review…"}</p>
     );
   }
 
@@ -288,7 +288,7 @@ export const ReviewTab = ({
                 />
               )}
 
-              <div role="tablist" className="flex gap-4 border-b border-slate-200">
+              <div role="tablist" className="flex gap-4 border-b border-border">
                 {(
                   [
                     ["changes", "Client changes", waitingChanges],
@@ -303,8 +303,8 @@ export const ReviewTab = ({
                     onClick={() => setPicked(id)}
                     className={`border-b-2 px-1 pb-2 text-xs font-semibold ${
                       tab === id
-                        ? "border-indigo-600 text-indigo-600"
-                        : "border-transparent text-slate-500"
+                        ? "border-brand-600 text-brand-700"
+                        : "border-transparent text-muted-foreground"
                     }`}
                   >
                     {label}
@@ -354,7 +354,7 @@ export const ReviewTab = ({
                     ))}
                   </section>
                 ) : (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     The client has not sent any changes.
                   </p>
                 ))}
@@ -400,7 +400,7 @@ export const ReviewTab = ({
                       </button>
                     )}
                     {isAdmin && (
-                      <details className="text-xs text-slate-600">
+                      <details className="text-xs text-soft">
                         <summary className="cursor-pointer">
                           Publish without both approvals
                         </summary>
@@ -432,11 +432,11 @@ export const ReviewTab = ({
                   <h2 className={HEADING}>Client contacts</h2>
                   <ul className="mt-2 space-y-2">
                     {review.participants.map((person) => (
-                      <li key={person.id} className="text-xs text-slate-700">
+                      <li key={person.id} className="text-xs text-body">
                         <p className="break-all font-semibold">
                           {person.name || person.email}
                         </p>
-                        <p className="break-all text-slate-500">
+                        <p className="break-all text-muted-foreground">
                           {person.name ? `${person.email} · ` : ""}
                           {person.revoked
                             ? "access removed"
@@ -487,7 +487,7 @@ export const ReviewTab = ({
                     </button>
                   </form>
                   {link && (
-                    <p className="mt-2 break-all text-xs text-slate-600">
+                    <p className="mt-2 break-all text-xs text-soft">
                       Invite sent. The link, if you need to pass it on yourself
                       (it still needs the code emailed to them): {link}
                     </p>
@@ -499,7 +499,7 @@ export const ReviewTab = ({
                 <button
                   type="button"
                   disabled={busy}
-                  className="text-xs font-semibold text-slate-500 hover:text-rose-700"
+                  className="text-xs font-semibold text-muted-foreground hover:text-rose-700"
                   onClick={() => {
                     if (window.confirm("Close the review for the client?")) {
                       run(() => remove("review/"));

@@ -46,15 +46,15 @@ export const AddPartyModal: React.FC<AddPartyModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-party-heading"
-        className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+        className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl"
       >
         <h2
           id="add-party-heading"
-          className="text-lg font-semibold text-slate-900"
+          className="text-lg font-semibold text-foreground"
         >
           Add Client / Partner
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted-foreground">
           Create a partner record for contracts in this workspace.
         </p>
         {error && (
@@ -70,7 +70,7 @@ export const AddPartyModal: React.FC<AddPartyModalProps> = ({
           className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
         >
           <label className="sm:col-span-2">
-            <span className="block text-xs font-semibold text-slate-700">
+            <span className="block text-xs font-semibold text-body">
               Organization name
             </span>
             <input
@@ -78,22 +78,22 @@ export const AddPartyModal: React.FC<AddPartyModalProps> = ({
               required
               value={name}
               onChange={(event) => setName(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
             />
           </label>
           <label>
-            <span className="block text-xs font-semibold text-slate-700">
+            <span className="block text-xs font-semibold text-body">
               Client code
             </span>
             <input
               type="text"
               value={code}
               onChange={(event) => setCode(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-border px-3 py-2 font-mono text-sm focus:border-brand-500 focus:outline-none"
             />
           </label>
           <label>
-            <span className="block text-xs font-semibold text-slate-700">
+            <span className="block text-xs font-semibold text-body">
               Partner type
             </span>
             <select
@@ -101,7 +101,7 @@ export const AddPartyModal: React.FC<AddPartyModalProps> = ({
               onChange={(event) =>
                 setPartyType(event.target.value as PartyType)
               }
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
             >
               <option value="both">Sender &amp; Receiver</option>
               <option value="sender">Sender / Upstream</option>
@@ -109,28 +109,28 @@ export const AddPartyModal: React.FC<AddPartyModalProps> = ({
             </select>
           </label>
           <label className="sm:col-span-2">
-            <span className="block text-xs font-semibold text-slate-700">
+            <span className="block text-xs font-semibold text-body">
               Contact email
             </span>
             <input
               type="email"
               value={contactEmail}
               onChange={(event) => setContactEmail(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
             />
           </label>
           <div className="flex justify-end gap-2 pt-2 sm:col-span-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-soft hover:bg-subtle"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isCreating}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-brand-foreground hover:bg-brand-hover disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               {isCreating ? "Adding..." : "Add Partner"}

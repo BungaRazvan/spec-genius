@@ -96,8 +96,8 @@ const EditorBody = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
-        <label className="min-w-72 flex-1 text-xs font-semibold text-slate-700">
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-card p-4">
+        <label className="min-w-72 flex-1 text-xs font-semibold text-body">
           File name pattern
           <input
             value={contract.filename_pattern}
@@ -109,7 +109,7 @@ const EditorBody = ({
                 }),
               )
             }
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-2.5 py-1.5 font-mono text-xs font-normal"
+            className="mt-1 block w-full rounded-lg border border-line-strong px-2.5 py-1.5 font-mono text-xs font-normal"
           />
         </label>
         <button
@@ -121,7 +121,7 @@ const EditorBody = ({
               records: contract.records,
             })
           }
-          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+          className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save my version"}
         </button>

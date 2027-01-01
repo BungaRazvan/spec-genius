@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from accounts.branding import validate_branding
 from accounts import plan
 from accounts.models import Tenant, TenantInvite, TenantMembership
 from accounts.features import resolve_features
@@ -19,6 +20,9 @@ class TenantSerializer(serializers.ModelSerializer):
 
     def get_plan_state(self, obj: Tenant) -> str:
         return plan.state(obj)
+
+    def validate_branding(self, value):
+        return validate_branding(value)
 
     def get_needs_setup(self, obj: Tenant) -> bool:
         return obj.setup_completed_at is None

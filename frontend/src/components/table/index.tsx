@@ -140,12 +140,12 @@ export const DraggableTable: React.FC<DraggableTableProps> = ({
       collisionDetection={closestCenter}
       onDragEnd={handleDragEnd}
     >
-      <div className="rounded-lg border shadow-sm bg-white overflow-hidden">
+      <div className="rounded-lg border shadow-sm bg-card overflow-hidden">
         <table className="w-full border-collapse">
-          <thead className="bg-slate-50 border-b">
+          <thead className="bg-subtle border-b">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
-                <th className="w-10 bg-slate-100 border-b relative !overflow-visible">
+                <th className="w-10 bg-muted border-b relative !overflow-visible">
                   <InsertColumnZone onAdd={() => onAddColumn(0)} />
                 </th>
                 {/* <th className="w-10" /> */}
@@ -235,9 +235,9 @@ export const DynamicWidget: React.FC<DynamicWidgetProps> = ({
 
   return (
     <DndContext sensors={useSensors(useSensor(PointerSensor))}>
-      <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden max-w-md">
+      <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden max-w-md">
         <table className="w-full text-sm border-collapse">
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-faint">
             <SortableContext
               items={columnIds}
               strategy={verticalListSortingStrategy}

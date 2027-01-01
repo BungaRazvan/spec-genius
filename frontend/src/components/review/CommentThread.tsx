@@ -78,9 +78,9 @@ const SHOW = [
 ] as const;
 
 const SELECT =
-  "rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700";
+  "rounded-lg border border-line-strong bg-card px-2 py-1 text-xs text-body";
 const SEND =
-  "rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50";
+  "rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-brand-foreground disabled:opacity-50";
 
 export const CommentThread = (props: CommentThreadProps) => {
   const { comments, records, anchor, canShare, canPost } = props;
@@ -142,13 +142,13 @@ export const CommentThread = (props: CommentThreadProps) => {
 
   const message = (comment: ReviewComment) => (
     <div>
-      <p className="text-[11px] text-slate-500">
-        <strong className="text-slate-800">{comment.author_name}</strong>
+      <p className="text-[11px] text-muted-foreground">
+        <strong className="text-foreground">{comment.author_name}</strong>
         {comment.from_client ? " (client)" : ""}
         {" · "}
         {new Date(comment.created_at).toLocaleString()}
       </p>
-      <p className="mt-0.5 whitespace-pre-wrap text-xs text-slate-800">
+      <p className="mt-0.5 whitespace-pre-wrap text-xs text-foreground">
         {comment.body}
       </p>
       {props.onDelete && comment.is_own && (
@@ -164,9 +164,9 @@ export const CommentThread = (props: CommentThreadProps) => {
   );
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section className="rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-900">Comments</h2>
+        <h2 className="text-sm font-bold text-foreground">Comments</h2>
         <div className="flex gap-2">
           <select
             aria-label="Show comments"
@@ -203,16 +203,16 @@ export const CommentThread = (props: CommentThreadProps) => {
 
       <ul className="mt-3 space-y-2">
         {shown.length === 0 && (
-          <li className="text-xs text-slate-500">
+          <li className="text-xs text-muted-foreground">
             {comments.length === 0 ? "No comments yet." : "Nothing matches."}
           </li>
         )}
         {shown.map((root) => (
           <li
             key={root.id}
-            className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+            className="rounded-lg border border-border bg-subtle p-3"
           >
-            <p className="mb-1.5 text-[11px] font-semibold text-slate-600">
+            <p className="mb-1.5 text-[11px] font-semibold text-soft">
               {label(root)}
               {canShare
                 ? root.visibility === "internal"
@@ -223,7 +223,7 @@ export const CommentThread = (props: CommentThreadProps) => {
             </p>
             {message(root)}
 
-            <ul className="ml-3 mt-2 space-y-2 border-l-2 border-slate-200 pl-3 empty:hidden">
+            <ul className="ml-3 mt-2 space-y-2 border-l-2 border-border pl-3 empty:hidden">
               {comments
                 .filter((comment) => comment.parent === root.id)
                 .map((comment) => (
@@ -242,7 +242,7 @@ export const CommentThread = (props: CommentThreadProps) => {
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
-                    className="text-xs text-slate-600"
+                    className="text-xs text-soft"
                     onClick={() => setReplyingTo("")}
                   >
                     Cancel
@@ -268,7 +268,7 @@ export const CommentThread = (props: CommentThreadProps) => {
                 </div>
               </div>
             ) : (
-              <div className="mt-2 flex gap-3 text-[11px] font-semibold text-indigo-700">
+              <div className="mt-2 flex gap-3 text-[11px] font-semibold text-brand-700">
                 {canPost && (
                   <button
                     type="button"
@@ -326,7 +326,7 @@ export const CommentThread = (props: CommentThreadProps) => {
           />
           <div className="flex items-center justify-between gap-2">
             {canShare ? (
-              <label className="flex items-center gap-1.5 text-xs text-slate-700">
+              <label className="flex items-center gap-1.5 text-xs text-body">
                 <input
                   type="checkbox"
                   checked={shared}

@@ -4,12 +4,14 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { store } from "./store";
+import { startTheme } from "./lib/theme";
 import { startSentry } from "./lib/telemetry/sentry";
 import { Provider } from "react-redux";
 
 import { BrowserRouter } from "react-router-dom";
 
 startSentry();
+startTheme();
 
 const root = ReactDOM.createRoot(
   document.getElementById("root") as HTMLElement,
@@ -21,12 +23,12 @@ const root = ReactDOM.createRoot(
 );
 
 const crashed = (
-  <div role="alert" className="p-8 text-center text-sm text-slate-700">
+  <div role="alert" className="p-8 text-center text-sm text-body">
     <p>Something went wrong.</p>
     <button
       type="button"
       onClick={() => window.location.reload()}
-      className="mt-3 rounded-md bg-slate-900 px-3 py-1.5 font-medium text-white"
+      className="mt-3 rounded-md bg-solid px-3 py-1.5 font-medium text-solid-foreground"
     >
       Reload
     </button>

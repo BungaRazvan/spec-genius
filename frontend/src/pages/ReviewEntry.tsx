@@ -60,15 +60,15 @@ export const ReviewEntry = () => {
   };
 
   return (
-    <main className="mx-auto mt-20 max-w-sm rounded-xl border border-slate-200 bg-white p-6">
-      <h1 className="text-base font-bold text-slate-900">
+    <main className="mx-auto mt-20 max-w-sm rounded-xl border border-border bg-card p-6">
+      <h1 className="text-base font-bold text-foreground">
         Review a file contract
       </h1>
 
       {opened?.requires_login && (
-        <p className="mt-3 text-sm text-slate-600">
+        <p className="mt-3 text-sm text-soft">
           You already have an account.{" "}
-          <Link to="/login" className="font-semibold text-indigo-700">
+          <Link to="/login" className="font-semibold text-brand-700">
             Sign in
           </Link>
           , then open the link from your email again.
@@ -77,7 +77,7 @@ export const ReviewEntry = () => {
 
       {opened && !opened.requires_login && (
         <form onSubmit={verify} className="mt-3 space-y-3">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-soft">
             We emailed a 6 digit code to {opened.email}.
           </p>
           <input
@@ -87,19 +87,19 @@ export const ReviewEntry = () => {
             maxLength={6}
             value={code}
             onChange={(event) => setCode(event.target.value.trim())}
-            className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-center font-mono text-lg tracking-widest"
+            className="block w-full rounded-lg border border-line-strong px-3 py-2 text-center font-mono text-lg tracking-widest"
           />
           <button
             type="submit"
             disabled={busy || code.length !== 6}
-            className="w-full rounded-lg bg-indigo-600 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-lg bg-brand-600 py-2 text-sm font-semibold text-brand-foreground disabled:opacity-50"
           >
             Continue
           </button>
           <button
             type="button"
             onClick={open}
-            className="text-xs font-semibold text-indigo-700"
+            className="text-xs font-semibold text-brand-700"
           >
             Send a new code
           </button>
@@ -107,7 +107,7 @@ export const ReviewEntry = () => {
       )}
 
       {!opened && !error && (
-        <p className="mt-3 text-sm text-slate-500">Checking your link…</p>
+        <p className="mt-3 text-sm text-muted-foreground">Checking your link…</p>
       )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-rose-700">

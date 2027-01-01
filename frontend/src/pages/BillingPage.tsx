@@ -40,9 +40,9 @@ interface Billing {
   cancels_at_period_end: boolean;
 }
 
-const card = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
+const card = "rounded-xl border border-border bg-card p-5 shadow-sm";
 const primary =
-  "rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50";
+  "rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-brand-foreground hover:bg-brand-hover disabled:opacity-50";
 
 export const BillingPage = () => {
   const dispatch = useAppDispatch();
@@ -170,7 +170,7 @@ export const BillingPage = () => {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 overflow-y-auto p-6">
-      <h1 className="text-xl font-bold text-slate-900">Plan & Members</h1>
+      <h1 className="text-xl font-bold text-foreground">Plan & Members</h1>
 
       {error && (
         <div
@@ -181,7 +181,7 @@ export const BillingPage = () => {
         </div>
       )}
       {waiting && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-soft">
           Payment received. Updating your plan…
         </p>
       )}
@@ -190,7 +190,7 @@ export const BillingPage = () => {
 
       {billing && (
         <section className={card}>
-          <h2 className="text-sm font-bold text-slate-900">
+          <h2 className="text-sm font-bold text-foreground">
             {billing.state === "subscribed"
               ? `${currentName} plan`
               : billing.state === "trialing"
@@ -199,13 +199,13 @@ export const BillingPage = () => {
                   ? "No plan"
                   : "Free access"}
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-soft">
             {billing.seats_used}
             {billing.seat_limit !== null && ` of ${billing.seat_limit}`} member
             {(billing.seat_limit ?? billing.seats_used) === 1 ? "" : "s"}.
           </p>
           {billing.state === "trialing" && (
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-soft">
               {daysLeft(billing.trial_ends_at)} days left. Subscribing ends the trial and charges
               you straight away.
             </p>
@@ -221,7 +221,7 @@ export const BillingPage = () => {
             </p>
           )}
           {live && billing.current_period_end && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               {billing.cancels_at_period_end ? "Ends" : "Renews"} on{" "}
               {new Date(billing.current_period_end).toLocaleDateString()}.
             </p>
@@ -235,21 +235,21 @@ export const BillingPage = () => {
                 return (
                   <div
                     key={id}
-                    className={`rounded-lg border p-4 ${current ? "border-indigo-600" : "border-slate-200"}`}
+                    className={`rounded-lg border p-4 ${current ? "border-brand-600" : "border-border"}`}
                   >
-                    <h3 className="text-sm font-bold text-slate-900">
+                    <h3 className="text-sm font-bold text-foreground">
                       {PLAN_COPY[id].name}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {priceLabel(price(id))}
                     </p>
-                    <ul className="mt-2 space-y-1 text-xs text-slate-600">
+                    <ul className="mt-2 space-y-1 text-xs text-soft">
                       {PLAN_COPY[id].includes.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
                     </ul>
                     {current ? (
-                      <p className="mt-3 text-xs font-semibold text-indigo-700">
+                      <p className="mt-3 text-xs font-semibold text-brand-700">
                         Your plan
                       </p>
                     ) : (
@@ -265,7 +265,7 @@ export const BillingPage = () => {
                       </button>
                     )}
                     {tooMany && !current && (
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         Remove the other members first.
                       </p>
                     )}
@@ -279,7 +279,7 @@ export const BillingPage = () => {
               type="button"
               disabled={busy}
               onClick={() => goTo("portal")}
-              className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+              className="mt-4 rounded-lg border border-line-strong px-4 py-2 text-xs font-semibold text-body"
             >
               Manage payment and invoices
             </button>
@@ -288,14 +288,14 @@ export const BillingPage = () => {
       )}
 
       <section className={card}>
-        <h2 className="text-sm font-bold text-slate-900">Members</h2>
-        <ul className="mt-2 divide-y divide-slate-100">
+        <h2 className="text-sm font-bold text-foreground">Members</h2>
+        <ul className="mt-2 divide-y divide-line-faint">
           {members.map((member) => {
             const label = member.user?.email ?? member.id;
             return (
               <li key={member.id} className="flex items-center gap-3 py-2.5">
                 <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
-                <span className="text-xs capitalize text-slate-500">
+                <span className="text-xs capitalize text-muted-foreground">
                   {member.role}
                 </span>
                 {member.role !== "owner" && (
@@ -313,13 +313,13 @@ export const BillingPage = () => {
           })}
         </ul>
         {invites.length > 0 && (
-          <ul className="divide-y divide-slate-100 border-t border-slate-100">
+          <ul className="divide-y divide-line-faint border-t border-line-faint">
             {invites.map((invite) => (
               <li key={invite.id} className="flex items-center gap-3 py-2.5">
-                <span className="min-w-0 flex-1 truncate text-sm text-slate-500">
+                <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
                   {invite.email}
                 </span>
-                <span className="text-xs text-slate-400">Invited</span>
+                <span className="text-xs text-faint">Invited</span>
                 <button
                   type="button"
                   disabled={busy}
@@ -340,13 +340,13 @@ export const BillingPage = () => {
             placeholder="colleague@company.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className="min-w-0 flex-1 rounded-md border border-line-strong px-3 py-2 text-sm"
           />
           <select
             aria-label="Role"
             value={role}
             onChange={(event) => setRole(event.target.value)}
-            className="rounded-md border border-slate-300 px-2 text-sm"
+            className="rounded-md border border-line-strong px-2 text-sm"
           >
             <option value="admin">Admin</option>
             <option value="editor">Editor</option>
@@ -356,7 +356,7 @@ export const BillingPage = () => {
             Add member
           </button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-muted-foreground">
           Someone without an account is emailed an invitation.
         </p>
       </section>

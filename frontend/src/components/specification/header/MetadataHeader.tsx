@@ -42,7 +42,7 @@ const MetadataHeader = (props: MetadataHeaderProps) => {
     setOpenPanels((open) => ({ ...open, [panel]: !open[panel] }));
 
   return (
-    <header className="shrink-0 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+    <header className="shrink-0 border-b border-border bg-card px-4 py-4 sm:px-6">
       <div className="mx-auto max-w-[1440px]">
         <ContractIdentityBar contract={contract} canEdit={canEdit} />
 
@@ -63,7 +63,7 @@ const MetadataHeader = (props: MetadataHeaderProps) => {
             onToggle={() => toggle("notes")}
             color="indigo"
           >
-            <MessageSquareText className="h-3.5 w-3.5 text-indigo-600" />
+            <MessageSquareText className="h-3.5 w-3.5 text-brand-700" />
             Contract notes
           </MetadataButton>
 

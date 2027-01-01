@@ -66,7 +66,7 @@ export const Dashboard: React.FC = () => {
       )}
 
       {!canCreateContract && !planLocked && (
-        <p className="mt-4 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
+        <p className="mt-4 rounded-md border border-border bg-card px-3 py-2 text-sm text-soft">
           You have read-only access to this workspace. Ask an owner or admin for
           editor access to create or change contracts.
         </p>

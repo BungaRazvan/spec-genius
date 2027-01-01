@@ -27,7 +27,7 @@ const SpecificationNavbar = (props: SpecificationNavbarProps) => {
   } = props;
 
   return (
-    <div className="sticky top-0 z-30 shrink-0 border-b border-slate-200 bg-white px-4 pt-2.5 sm:px-6">
+    <div className="sticky top-0 z-30 shrink-0 border-b border-border bg-card px-4 pt-2.5 sm:px-6">
       <div className="mx-auto max-w-[1440px]">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <ContractSelectors

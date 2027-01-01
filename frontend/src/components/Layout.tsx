@@ -5,8 +5,10 @@ import { fetchWorkspaceMembers, fetchWorkspaceTeams } from "@/store/auth/ducks";
 import {
   selectActiveRole,
   selectActiveTenant,
+  selectSupportsSsoAndBranding,
   selectSupportsTeams,
 } from "@/store/auth/selectors";
+import { useBrandColor } from "@/lib/theme";
 import { fetchContracts, fetchParties } from "@/store/contracts/thunks";
 import { PlanBanner } from "./PlanBanner";
 import { Sidebar } from "./sidebar/Sidebar";
@@ -16,6 +18,10 @@ export const Layout: React.FC = () => {
   const activeTenant = useAppSelector(selectActiveTenant);
   const supportsTeams = useAppSelector(selectSupportsTeams);
   const role = useAppSelector(selectActiveRole);
+  const supportsBranding = useAppSelector(selectSupportsSsoAndBranding);
+  useBrandColor(
+    supportsBranding ? activeTenant?.branding?.primary_color : null,
+  );
 
   useEffect(() => {
     if (!activeTenant) return;
@@ -33,7 +39,7 @@ export const Layout: React.FC = () => {
   }
 
   return (
-    <div className="flex h-screen bg-slate-50 text-slate-900">
+    <div className="flex h-screen bg-subtle text-foreground">
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
         <PlanBanner />

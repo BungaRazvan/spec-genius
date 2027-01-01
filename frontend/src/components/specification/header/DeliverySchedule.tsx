@@ -59,17 +59,17 @@ export const DeliverySchedule = ({
   return (
     <section
       aria-labelledby="delivery-schedules-heading"
-      className="mt-4 rounded-lg border border-emerald-200 bg-slate-50 p-3"
+      className="mt-4 rounded-lg border border-emerald-200 bg-subtle p-3"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2
             id="delivery-schedules-heading"
-            className="text-sm font-semibold text-slate-800"
+            className="text-sm font-semibold text-foreground"
           >
             Delivery schedule
           </h2>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-muted-foreground">
             Set when this contract should be delivered or checked.
           </p>
         </div>
@@ -77,7 +77,7 @@ export const DeliverySchedule = ({
           type="button"
           disabled={!canEdit}
           onClick={addSchedule}
-          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md border border-emerald-300 bg-card px-2.5 py-1.5 text-xs font-semibold text-body hover:bg-muted disabled:opacity-40"
         >
           <Plus className="h-3.5 w-3.5" />
           Add schedule
@@ -85,7 +85,7 @@ export const DeliverySchedule = ({
       </div>
 
       {schedules.length === 0 ? (
-        <p className="rounded-md border border-dashed border-emerald-300 bg-white px-3 py-4 text-center text-xs text-slate-500">
+        <p className="rounded-md border border-dashed border-emerald-300 bg-card px-3 py-4 text-center text-xs text-muted-foreground">
           No schedule configured. Add one if delivery is expected on a recurring
           cadence.
         </p>

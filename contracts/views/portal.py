@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
+from accounts.branding import public_branding
 from accounts import plan
 from accounts.authentication import TenantSessionTokenAuthentication
 from accounts.features import has_feature
@@ -170,6 +171,7 @@ class ReviewListView(PortalView):
                         "version": review.contract.version,
                         "status": review.status,
                         "workspace": review.contract.tenant.name,
+                        "branding": public_branding(review.contract.tenant),
                     }
                     for review in items
                     if has_feature(review.contract.tenant, "client_review")
@@ -188,6 +190,7 @@ def review_data(review) -> dict:
         "id": str(review.id),
         "status": review.status,
         "workspace": review.contract.tenant.name,
+        "branding": public_branding(review.contract.tenant),
         # Fixed choice lists the builder's dropdowns need.
         # Sensitivity is the team's own setting, so its choices stay empty.
         "options": {**workspace_options(), "sensitivities": []},

@@ -20,11 +20,11 @@ export const ValidationJobStatus = ({
   return (
     <div
       role="status"
-      className="mt-3.5 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+      className="mt-3.5 flex items-center justify-between gap-3 rounded-lg border border-border bg-subtle p-3 text-xs"
     >
       <div>
-        <p className="break-all font-bold text-slate-900">{job.filename}</p>
-        <p className="mt-1 text-slate-600">
+        <p className="break-all font-bold text-foreground">{job.filename}</p>
+        <p className="mt-1 text-soft">
           {job.status === "queued" && "Waiting to be tested..."}
           {job.status === "running" &&
             `Testing... ${job.rows_checked.toLocaleString()} rows checked`}
@@ -38,7 +38,7 @@ export const ValidationJobStatus = ({
           onClick={() =>
             dispatch(cancelJob({ contractId: job.contractId, jobId: job.id }))
           }
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-100"
+          className="rounded-lg border border-border bg-card px-3 py-1.5 font-semibold text-foreground hover:bg-muted"
         >
           Cancel
         </button>

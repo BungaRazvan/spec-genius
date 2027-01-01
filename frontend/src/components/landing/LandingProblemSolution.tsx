@@ -9,7 +9,7 @@ export default function LandingProblemSolution() {
     <section className="py-20 sm:py-24 bg-white border-b border-slate-200/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-14">
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-600">
+          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-brand-700">
             Why Teams Switch
           </span>
           <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
@@ -59,7 +59,7 @@ export default function LandingProblemSolution() {
           </div>
 
           {/* The Spec Genius Way */}
-          <div className="rounded-2xl border-2 border-indigo-600/20 bg-gradient-to-b from-indigo-50/40 via-white to-white p-7 sm:p-8 shadow-lg shadow-indigo-950/5">
+          <div className="rounded-2xl border-2 border-brand-600/20 bg-gradient-to-b from-brand-50/40 via-white to-white p-7 sm:p-8 shadow-lg shadow-brand-950/5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold mb-5">
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>The Spec Genius Way • Living Data Contracts</span>

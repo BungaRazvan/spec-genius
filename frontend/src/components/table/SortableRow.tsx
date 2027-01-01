@@ -53,29 +53,29 @@ export const SortableRow: React.FC<SortableRowProps> = ({
       <tr
         ref={setNodeRef}
         style={style}
-        className={`group hover:bg-slate-50 transition-colors ${row.getIsExpanded() ? "bg-blue-50/30" : ""}`}
+        className={`group hover:bg-subtle transition-colors ${row.getIsExpanded() ? "bg-blue-50/30" : ""}`}
       >
-        <td className="p-2 text-center border-t border-slate-100 w-10">
+        <td className="p-2 text-center border-t border-line-faint w-10">
           <div className="flex items-center justify-center gap-2">
             <button
               type="button"
               aria-label="Delete row"
               onClick={() => onDeleteRow(row, index)}
-              className="text-slate-300 hover:text-red-500"
+              className="text-fainter hover:text-red-500"
             >
               <Trash2 size={14} />
             </button>
             <span
               {...attributes}
               {...listeners}
-              className="cursor-grab hover:text-slate-600"
+              className="cursor-grab hover:text-soft"
             >
               ⠿
             </span>
             {row.getCanExpand() && (
               <button
                 onClick={row.getToggleExpandedHandler()}
-                className="p-1 hover:bg-slate-200 rounded transition-colors"
+                className="p-1 hover:bg-strong rounded transition-colors"
               >
                 {row.getIsExpanded() ? (
                   <ChevronDown size={14} />
@@ -89,7 +89,7 @@ export const SortableRow: React.FC<SortableRowProps> = ({
         {view === "horizontal" && cell ? (
           // HORIZONTAL VIEW: Render Label + Value for the ONE specific cell
           <>
-            <td className="px-4 py-3 bg-slate-50/50 w-1/3 font-semibold text-slate-500 border-r uppercase text-[10px] tracking-wider whitespace-nowrap">
+            <td className="px-4 py-3 bg-subtle/50 w-1/3 font-semibold text-muted-foreground border-r uppercase text-[10px] tracking-wider whitespace-nowrap">
               {horizontalHeader
                 ? flexRender(
                     horizontalHeader.column.columnDef.header,
@@ -98,14 +98,14 @@ export const SortableRow: React.FC<SortableRowProps> = ({
                 : cell.column.id}
               :
             </td>
-            <td className="p-3 text-sm border-t border-slate-100">
+            <td className="p-3 text-sm border-t border-line-faint">
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
           </>
         ) : (
           // STANDARD VIEW: Map all cells across
           row.getVisibleCells().map((cell) => (
-            <td key={cell.id} className="p-3 text-sm border-t border-slate-100">
+            <td key={cell.id} className="p-3 text-sm border-t border-line-faint">
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </td>
           ))
@@ -113,10 +113,10 @@ export const SortableRow: React.FC<SortableRowProps> = ({
       </tr>
       {/* THE NEW SECTION (Expanded Details) */}
       {row.getIsExpanded() && (
-        <tr className="bg-slate-50/50">
+        <tr className="bg-subtle/50">
           <td
             colSpan={row.getVisibleCells().length + 1}
-            className="p-0 border-t border-slate-200"
+            className="p-0 border-t border-border"
           >
             <RowDetailView row={row} />
           </td>

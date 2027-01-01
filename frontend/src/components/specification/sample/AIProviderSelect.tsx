@@ -50,13 +50,13 @@ export const AIProviderSelect = ({ contractId }: { contractId: string }) => {
 
   return (
     <div className="mt-3 space-y-1">
-      <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
-        <span className="text-slate-500">Generate with:</span>
+      <label className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-body">
+        <span className="text-muted-foreground">Generate with:</span>
         <select
           value={aiProvider}
           disabled={generating}
           onChange={(e) => dispatch(setSampleAiProvider(e.target.value))}
-          className="bg-transparent font-semibold text-slate-900 focus:outline-none"
+          className="bg-transparent font-semibold text-foreground focus:outline-none"
         >
           <option value="">Faker (default)</option>
           {options.map((option) => (
@@ -67,7 +67,7 @@ export const AIProviderSelect = ({ contractId }: { contractId: string }) => {
         </select>
       </label>
       {chosen && (
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-muted-foreground">
           Field names, rules, examples and notes are sent to {chosen.label}.
           Files over 50 rows repeat its values.
         </p>

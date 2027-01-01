@@ -27,7 +27,7 @@ export const SpecView = ({
   onDiscuss: (anchor: CommentAnchor) => void;
 }) => (
   <div className="space-y-4">
-    <dl className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-xs sm:grid-cols-4">
+    <dl className="grid gap-3 rounded-xl border border-border bg-card p-4 text-xs sm:grid-cols-4">
       {[
         ["File type", contract.format.toUpperCase()],
         ["Encoding", contract.encoding],
@@ -43,13 +43,13 @@ export const SpecView = ({
         ],
       ].map(([term, value]) => (
         <div key={term}>
-          <dt className="font-semibold text-slate-500">{term}</dt>
-          <dd className="mt-0.5 break-all text-slate-900">{value}</dd>
+          <dt className="font-semibold text-muted-foreground">{term}</dt>
+          <dd className="mt-0.5 break-all text-foreground">{value}</dd>
         </div>
       ))}
     </dl>
     {contract.description && (
-      <p className="whitespace-pre-wrap text-xs text-slate-700">
+      <p className="whitespace-pre-wrap text-xs text-body">
         {contract.description}
       </p>
     )}
@@ -57,18 +57,18 @@ export const SpecView = ({
     {contract.records.map((record) => (
       <section
         key={record.id}
-        className="overflow-x-auto rounded-xl border border-slate-200 bg-white"
+        className="overflow-x-auto rounded-xl border border-border bg-card"
       >
-        <h2 className="border-b border-slate-100 px-4 py-2 text-sm font-bold text-slate-900">
+        <h2 className="border-b border-line-faint px-4 py-2 text-sm font-bold text-foreground">
           {record.name}
           {record.description && (
-            <span className="ml-2 text-xs font-normal text-slate-500">
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
               {record.description}
             </span>
           )}
         </h2>
         <table className="w-full min-w-[720px] text-left text-xs">
-          <thead className="text-slate-500">
+          <thead className="text-muted-foreground">
             <tr>
               {["Field", "Type", "Required", "Rules", "Meaning", ""].map(
                 (heading) => (
@@ -83,7 +83,7 @@ export const SpecView = ({
             {record.fields.map((field) => (
               <tr
                 key={field.id}
-                className="border-t border-slate-100 align-top"
+                className="border-t border-line-faint align-top"
               >
                 <td className="px-4 py-2 font-mono font-semibold">
                   <span
@@ -102,7 +102,7 @@ export const SpecView = ({
                   {field.business_note}
                   {field.sample_config.value != null &&
                     field.sample_config.value !== "" && (
-                      <span className="block text-slate-500">
+                      <span className="block text-muted-foreground">
                         Example: {String(field.sample_config.value)}
                       </span>
                     )}
@@ -116,7 +116,7 @@ export const SpecView = ({
                         field_lineage: field.id,
                       })
                     }
-                    className="whitespace-nowrap font-semibold text-indigo-700"
+                    className="whitespace-nowrap font-semibold text-brand-700"
                   >
                     Comment
                     {commentCounts[field.id]

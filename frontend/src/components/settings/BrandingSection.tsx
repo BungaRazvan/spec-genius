@@ -25,15 +25,15 @@ export const BrandingSection = (props: BrandingSectionProps) => {
   } = props;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+    <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div className="flex items-center gap-2">
-          <Palette className="h-4 w-4 text-indigo-600" />
-          <h2 className="text-sm font-bold text-slate-900">
+          <Palette className="h-4 w-4 text-brand-700" />
+          <h2 className="text-sm font-bold text-foreground">
             Custom Branding &amp; Partner Portal
           </h2>
         </div>
-        <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+        <span className="rounded bg-muted px-2 py-0.5 text-[11px] font-medium text-soft">
           {supportsSsoAndBranding ? "Enterprise" : "Workspace profile"}
         </span>
       </div>
@@ -41,7 +41,7 @@ export const BrandingSection = (props: BrandingSectionProps) => {
       <div className="space-y-4 p-5">
         <div className="grid grid-cols-3 gap-3">
           <label className="col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-slate-700">
+            <span className="mb-1 block text-xs font-semibold text-body">
               Workspace / Organization Name
             </span>
             <input
@@ -49,11 +49,11 @@ export const BrandingSection = (props: BrandingSectionProps) => {
               disabled={!isAdmin || isSaving}
               value={name}
               onChange={(event) => onNameChange(event.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+              className="w-full rounded-lg border border-border px-3 py-2 text-xs font-medium focus:border-brand-500 focus:outline-none disabled:bg-subtle"
             />
           </label>
           <label>
-            <span className="mb-1 block text-xs font-semibold text-slate-700">
+            <span className="mb-1 block text-xs font-semibold text-body">
               Logo Monogram
             </span>
             <input
@@ -66,7 +66,7 @@ export const BrandingSection = (props: BrandingSectionProps) => {
                   logo_initials: event.target.value.toUpperCase(),
                 })
               }
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-center font-mono text-xs font-bold uppercase focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+              className="w-full rounded-lg border border-border px-3 py-2 text-center font-mono text-xs font-bold uppercase focus:border-brand-500 focus:outline-none disabled:bg-subtle"
             />
           </label>
         </div>
@@ -74,10 +74,10 @@ export const BrandingSection = (props: BrandingSectionProps) => {
         {supportsSsoAndBranding && (
           <>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <span className="mb-1.5 block text-xs font-semibold text-body">
                 Primary Brand Accent Color
               </span>
-              <span className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5">
+              <span className="flex items-center gap-3 rounded-lg border border-border p-2.5">
                 <input
                   type="color"
                   aria-label="Primary brand accent color"
@@ -88,14 +88,14 @@ export const BrandingSection = (props: BrandingSectionProps) => {
                   }
                   className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0 disabled:cursor-not-allowed"
                 />
-                <span className="font-mono text-xs text-slate-600">
+                <span className="font-mono text-xs text-soft">
                   {branding.primary_color}
                 </span>
               </span>
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
+              <span className="mb-1 block text-xs font-semibold text-body">
                 Custom Partner Portal Domain
               </span>
               <input
@@ -106,12 +106,12 @@ export const BrandingSection = (props: BrandingSectionProps) => {
                   onBrandingChange({ custom_domain: event.target.value })
                 }
                 placeholder="partners.example.com"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+                className="w-full rounded-lg border border-border px-3 py-2 font-mono text-xs focus:border-brand-500 focus:outline-none disabled:bg-subtle"
               />
             </label>
 
             <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-slate-700">
+              <span className="mb-1 block text-xs font-semibold text-body">
                 Partner Portal Footer Notice
               </span>
               <input
@@ -121,7 +121,7 @@ export const BrandingSection = (props: BrandingSectionProps) => {
                 onChange={(event) =>
                   onBrandingChange({ portal_footer: event.target.value })
                 }
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50"
+                className="w-full rounded-lg border border-border px-3 py-2 text-xs text-body focus:border-brand-500 focus:outline-none disabled:bg-subtle"
               />
             </label>
           </>

@@ -10,7 +10,7 @@ export default function LandingWorkflow() {
     <section id="how-it-works" className="py-20 sm:py-24 bg-slate-50/70 border-b border-slate-200/80 scroll-mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-16">
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-600">
+          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-brand-700">
             Effortless Workflow
           </span>
           <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
@@ -25,7 +25,7 @@ export default function LandingWorkflow() {
           {/* Step 01 */}
           <div className="relative bg-white rounded-2xl border border-slate-200 p-7 shadow-2xs">
             <div className="flex items-center justify-between mb-6">
-              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 border border-brand-200/80">
                 STEP 01
               </span>
               <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -46,7 +46,7 @@ export default function LandingWorkflow() {
           {/* Step 02 */}
           <div className="relative bg-white rounded-2xl border border-slate-200 p-7 shadow-2xs">
             <div className="flex items-center justify-between mb-6">
-              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 border border-brand-200/80">
                 STEP 02
               </span>
               <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
@@ -67,7 +67,7 @@ export default function LandingWorkflow() {
           {/* Step 03 */}
           <div className="relative bg-white rounded-2xl border border-slate-200 p-7 shadow-2xs">
             <div className="flex items-center justify-between mb-6">
-              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/80">
+              <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 border border-brand-200/80">
                 STEP 03
               </span>
               <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">

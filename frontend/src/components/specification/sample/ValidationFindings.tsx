@@ -20,8 +20,8 @@ export const ValidationFindings = ({
   const hidden = report.error_count - errors.length;
 
   return (
-    <div className="mt-3.5 max-h-72 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <p className="break-all text-xs font-bold text-slate-900">
+    <div className="mt-3.5 max-h-72 space-y-1.5 overflow-y-auto rounded-lg border border-border bg-subtle p-3">
+      <p className="break-all text-xs font-bold text-foreground">
         {report.filename}:{" "}
         {report.valid ? "passed" : `${report.error_count} error(s)`}
       </p>
@@ -35,7 +35,7 @@ export const ValidationFindings = ({
         </div>
       ))}
       {hidden > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted-foreground">
           {hidden} more error(s) not shown.
         </p>
       )}

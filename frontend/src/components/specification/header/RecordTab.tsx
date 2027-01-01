@@ -25,7 +25,7 @@ const RenameInput = ({
           event.currentTarget.blur();
         }
       }}
-      className="w-28 rounded border border-indigo-300 bg-white px-2 py-1 text-xs focus:outline-none"
+      className="w-28 rounded border border-brand-300 bg-card px-2 py-1 text-xs focus:outline-none"
     />
   );
 };
@@ -50,8 +50,8 @@ export const RecordTab = (props: RecordTabProps) => {
     <div
       className={`inline-flex items-center gap-1 rounded-md border px-1 py-0.5 ${
         isActive
-          ? "border-indigo-200 bg-indigo-50"
-          : "border-transparent bg-slate-100"
+          ? "border-brand-200 bg-brand-50"
+          : "border-transparent bg-muted"
       }`}
     >
       {isRenaming ? (
@@ -61,7 +61,7 @@ export const RecordTab = (props: RecordTabProps) => {
           type="button"
           onClick={onSelect}
           className={`rounded px-2 py-1 text-xs font-medium ${
-            isActive ? "text-indigo-800" : "text-slate-600 hover:text-slate-900"
+            isActive ? "text-brand-800" : "text-soft hover:text-foreground"
           }`}
         >
           {record.name} ({record.fields.length})
@@ -75,7 +75,7 @@ export const RecordTab = (props: RecordTabProps) => {
             aria-label={`Rename ${record.name}`}
             title={`Rename ${record.name}`}
             onClick={onStartRename}
-            className="rounded p-1 text-slate-500 hover:bg-white hover:text-indigo-700"
+            className="rounded p-1 text-muted-foreground hover:bg-card hover:text-brand-700"
           >
             <Pencil className="h-3 w-3" />
           </button>
@@ -85,7 +85,7 @@ export const RecordTab = (props: RecordTabProps) => {
             title={`Remove ${record.name}`}
             disabled={!canRemove}
             onClick={onRemove}
-            className="rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+            className="rounded p-1 text-muted-foreground hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
           >
             <Trash2 className="h-3 w-3" />
           </button>

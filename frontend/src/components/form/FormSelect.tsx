@@ -53,10 +53,10 @@ export function FormSelect<T extends Record<string, any>>({
         size="sm"
         aria-label={ariaLabel}
         {...(invalid ? { "aria-invalid": true } : {})}
-        className={`!h-7 w-auto gap-1.5 rounded-md border px-2.5 py-0 text-xs font-medium shadow-none transition-colors focus:ring-1 focus:ring-indigo-500 ${
+        className={`!h-7 w-auto gap-1.5 rounded-md border px-2.5 py-0 text-xs font-medium shadow-none transition-colors focus:ring-1 focus:ring-brand-500 ${
           invalid
             ? "border-red-300 focus:ring-red-500"
-            : "border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100"
+            : "border-border bg-subtle/80 text-body hover:bg-muted"
         } ${className}`}
       >
         <SelectValue placeholder={placeholder} />
@@ -65,7 +65,7 @@ export function FormSelect<T extends Record<string, any>>({
       <SelectContent
         position="popper"
         sideOffset={4}
-        className="z-50 min-w-[160px] rounded-md border border-slate-200 bg-white p-1 text-slate-800 shadow-md"
+        className="z-50 min-w-[160px] rounded-md border border-border bg-card p-1 text-foreground shadow-md"
       >
         {options.map((option) => {
           const itemValue = String(option[valueKey]);
@@ -75,7 +75,7 @@ export function FormSelect<T extends Record<string, any>>({
             <SelectItem
               key={itemValue}
               value={itemValue}
-              className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-7 text-xs outline-none focus:bg-slate-100 focus:text-slate-900"
+              className="relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-7 text-xs outline-none focus:bg-muted focus:text-foreground"
             >
               {OptionComponent ? (
                 <OptionComponent option={option} />

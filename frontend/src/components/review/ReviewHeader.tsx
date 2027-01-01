@@ -20,9 +20,9 @@ export const ReviewHeader = (props: ReviewHeaderProps) => {
   const waiting = WAITING[review.waiting_on];
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+    <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-bold text-slate-900">
+        <h2 className="text-sm font-bold text-foreground">
           {review.status === "open" ? "Review open" : "Published after review"}
         </h2>
         {review.status === "open" && (
@@ -33,13 +33,13 @@ export const ReviewHeader = (props: ReviewHeaderProps) => {
           </span>
         )}
       </div>
-      <label className="flex items-center gap-2 text-xs text-slate-600">
+      <label className="flex items-center gap-2 text-xs text-soft">
         Owner
         <select
           value={review.owner ?? ""}
           disabled={disabled}
           onChange={(event) => onOwner(event.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs"
+          className="rounded-lg border border-line-strong bg-card px-2 py-1 text-xs"
         >
           {!review.owner && <option value="">No one</option>}
           {members.map((member) => (

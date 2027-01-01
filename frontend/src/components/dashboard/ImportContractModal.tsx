@@ -136,7 +136,7 @@ export const ImportContractModal = ({ onClose }: { onClose: () => void }) => {
   };
 
   const headerToggle = file && !file.name.toLowerCase().endsWith(".json") && (
-    <label className="flex items-center gap-2 text-xs text-slate-700">
+    <label className="flex items-center gap-2 text-xs text-body">
       <input
         type="checkbox"
         checked={hasHeader}
@@ -154,21 +154,21 @@ export const ImportContractModal = ({ onClose }: { onClose: () => void }) => {
         <Dialog.Content
           // A stray click outside must not throw away edits.
           onInteractOutside={(event) => file && event.preventDefault()}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-white shadow-xl"
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[90vh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl bg-card shadow-xl"
         >
-          <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
+          <header className="flex items-start justify-between gap-4 border-b border-line-faint px-6 py-4">
             <div>
-              <Dialog.Title className="text-base font-semibold text-slate-900">
+              <Dialog.Title className="text-base font-semibold text-foreground">
                 Import contract
               </Dialog.Title>
-              <Dialog.Description className="mt-1 text-xs text-slate-500">
+              <Dialog.Description className="mt-1 text-xs text-muted-foreground">
                 Fields and types are worked out from a sample data file. The
                 file is not stored.
               </Dialog.Description>
             </div>
             <Dialog.Close
               aria-label="Close"
-              className="rounded-md p-1 text-slate-400 hover:text-slate-700"
+              className="rounded-md p-1 text-faint hover:text-body"
             >
               <X className="h-4 w-4" />
             </Dialog.Close>
@@ -186,7 +186,7 @@ export const ImportContractModal = ({ onClose }: { onClose: () => void }) => {
                   />
                   {headerToggle}
                   {busy && (
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-muted-foreground">
                       Reading {file?.name}…
                     </p>
                   )}
@@ -196,7 +196,7 @@ export const ImportContractModal = ({ onClose }: { onClose: () => void }) => {
               {preview && (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-muted-foreground">
                       {file?.name}: {preview.rows_read} rows read.
                     </p>
                     <div className="flex items-center gap-4">
@@ -224,7 +224,7 @@ export const ImportContractModal = ({ onClose }: { onClose: () => void }) => {
                     detected={preview.records}
                     onChange={setRecords}
                   />
-                  <div className="space-y-3.5 border-t border-slate-100 pt-4">
+                  <div className="space-y-3.5 border-t border-line-faint pt-4">
                     <ContractDetailsFields
                       value={details}
                       onChange={setDetails}
@@ -234,7 +234,7 @@ export const ImportContractModal = ({ onClose }: { onClose: () => void }) => {
               )}
             </div>
 
-            <footer className="border-t border-slate-100 px-6 py-4">
+            <footer className="border-t border-line-faint px-6 py-4">
               {error && (
                 <div
                   role="alert"

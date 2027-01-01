@@ -53,11 +53,11 @@ export const ImportPreviewTable = (props: ImportPreviewTableProps) => {
     <div className="space-y-4">
       {records.map((record, r) => (
         <section key={record.order}>
-          <h3 className="text-xs font-semibold text-slate-900">
+          <h3 className="text-xs font-semibold text-foreground">
             {record.name} · {record.fields.length} fields
           </h3>
           <table className="mt-1 w-full table-fixed text-left text-xs">
-            <thead className="text-slate-500">
+            <thead className="text-muted-foreground">
               <tr>
                 <th className="w-1/2 py-1 font-medium">Field</th>
                 <th className="py-1 font-medium">Type</th>
@@ -82,7 +82,7 @@ export const ImportPreviewTable = (props: ImportPreviewTableProps) => {
                   });
 
                 return (
-                  <tr key={f} className="border-t border-slate-100 align-top">
+                  <tr key={f} className="border-t border-line-faint align-top">
                     <td className="py-1.5 pr-3">
                       <input
                         type="text"
@@ -93,7 +93,7 @@ export const ImportPreviewTable = (props: ImportPreviewTableProps) => {
                         onChange={(event) =>
                           update(r, f, { name: event.target.value })
                         }
-                        className="w-full rounded-md border border-slate-200 px-2 py-1 font-mono aria-invalid:border-red-400"
+                        className="w-full rounded-md border border-border px-2 py-1 font-mono aria-invalid:border-red-400"
                       />
                       {problem && (
                         <span className="mt-0.5 block text-red-700">
@@ -116,7 +116,7 @@ export const ImportPreviewTable = (props: ImportPreviewTableProps) => {
                                 : {},
                           });
                         }}
-                        className="w-full rounded-md border border-slate-200 bg-white px-2 py-1"
+                        className="w-full rounded-md border border-border bg-card px-2 py-1"
                       >
                         {types.map((option) => (
                           <option key={option.value} value={option.value}>
@@ -125,7 +125,7 @@ export const ImportPreviewTable = (props: ImportPreviewTableProps) => {
                         ))}
                       </select>
                       {(format || allowed_values) && (
-                        <span className="mt-0.5 block break-words text-slate-500">
+                        <span className="mt-0.5 block break-words text-muted-foreground">
                           {format ?? allowed_values?.join(", ")}
                         </span>
                       )}

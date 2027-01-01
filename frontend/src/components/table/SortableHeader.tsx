@@ -53,14 +53,14 @@ export const SortableHeader: FC<SortableHeaderProps> = ({
     <th
       ref={setNodeRef}
       style={style}
-      className="p-0 bg-slate-100 border-b relative group/header !overflow-visible"
+      className="p-0 bg-muted border-b relative group/header !overflow-visible"
     >
       <div className="relative w-full h-full px-2 py-3 flex items-center justify-around gap-2 !overflow-visible">
         {/* Left: Drag Handle */}
         <span
           {...attributes}
           {...listeners}
-          className="cursor-grab text-slate-400 hover:text-slate-600 min-w-[20px]"
+          className="cursor-grab text-faint hover:text-soft min-w-[20px]"
         >
           ⠿
         </span>
@@ -69,7 +69,7 @@ export const SortableHeader: FC<SortableHeaderProps> = ({
           {isEditing ? (
             <input
               autoFocus
-              className="text-sm font-bold bg-white border border-blue-500 px-1 outline-none w-full text-center"
+              className="text-sm font-bold bg-card border border-blue-500 px-1 outline-none w-full text-center"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={handleBlur}
@@ -77,7 +77,7 @@ export const SortableHeader: FC<SortableHeaderProps> = ({
             />
           ) : (
             <span
-              className="font-bold text-sm truncate cursor-text hover:bg-slate-200 px-2 rounded text-center"
+              className="font-bold text-sm truncate cursor-text hover:bg-strong px-2 rounded text-center"
               onClick={() => setIsEditing(true)}
             >
               {title}
@@ -87,7 +87,7 @@ export const SortableHeader: FC<SortableHeaderProps> = ({
 
         <button
           onClick={() => onDeleteColumn(header.id, index)}
-          className="opacity-0 group-hover/header:opacity-100 text-slate-400 hover:text-red-500 transition-opacity min-w-[20px]"
+          className="opacity-0 group-hover/header:opacity-100 text-faint hover:text-red-500 transition-opacity min-w-[20px]"
         >
           ✕
         </button>

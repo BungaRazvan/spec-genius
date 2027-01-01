@@ -12,7 +12,7 @@ export const DiffValues = ({ change }: { change: ContractDiffChange }) => {
   }
 
   return (
-    <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+    <div className="mt-3 space-y-2 rounded-lg border border-border bg-subtle p-3 text-xs">
       {showOld && (
         <div className="space-y-1">
           <span className="inline-block rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide text-rose-800">

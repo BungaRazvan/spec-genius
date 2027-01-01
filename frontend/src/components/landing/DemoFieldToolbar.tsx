@@ -34,7 +34,7 @@ export default function DemoFieldToolbar({
   return (
     <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2">
-        <span className="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 font-semibold text-xs border border-indigo-200/70">
+        <span className="px-2.5 py-1 rounded-md bg-brand-50 text-brand-700 font-semibold text-xs border border-brand-200/70">
           Sheet 1: Claims_Header
         </span>
         <span className="text-xs text-slate-400 hidden sm:inline">
@@ -51,7 +51,7 @@ export default function DemoFieldToolbar({
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Filter fields..."
-          className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+          className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-brand-500 focus:outline-none"
         />
         <select
           aria-label="Filter fields by type"

@@ -29,11 +29,11 @@ export const WorkspaceSetup: React.FC = () => {
   };
 
   return (
-    <section className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-semibold text-slate-900">
+    <section className="mx-auto mt-12 max-w-lg rounded-xl border border-border bg-card p-6 shadow-sm">
+      <h1 className="text-xl font-semibold text-foreground">
         Create your workspace
       </h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-sm text-soft">
         A workspace is where you manage parties and data contracts. Create one
         to get started.
       </p>
@@ -53,20 +53,20 @@ export const WorkspaceSetup: React.FC = () => {
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="e.g. Acme Operations"
-          className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-md border border-line-strong px-3 py-2 text-sm"
         />
         <button
           type="submit"
           disabled={isCreating || !name.trim()}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-solid px-3 py-2 text-sm font-medium text-solid-foreground hover:bg-solid-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           {isCreating ? "Creating..." : "Create workspace"}
         </button>
       </form>
-      <p className="mt-4 text-sm text-slate-600">
+      <p className="mt-4 text-sm text-soft">
         Invited to review a client contract?{" "}
-        <Link to="/portal" className="font-semibold text-indigo-700">
+        <Link to="/portal" className="font-semibold text-brand-700">
           See what is shared with you
         </Link>
       </p>

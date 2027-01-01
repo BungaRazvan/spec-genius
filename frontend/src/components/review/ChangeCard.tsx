@@ -36,13 +36,13 @@ export const ChangeCard = ({
         </span>
         <span
           className={`text-[11px] font-semibold ${
-            change.status === "conflict" ? "text-rose-700" : "text-slate-500"
+            change.status === "conflict" ? "text-rose-700" : "text-muted-foreground"
           }`}
         >
           {STATUS_TEXT[change.status]}
         </span>
       </div>
-      <p className="mt-2 text-xs font-semibold text-slate-900">
+      <p className="mt-2 text-xs font-semibold text-foreground">
         {change.record_name ? `${change.record_name}: ` : ""}
         {change.summary}
       </p>

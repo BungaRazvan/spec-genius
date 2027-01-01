@@ -31,9 +31,9 @@ export const JsonPropertyTable = (props: JsonPropertyTableProps) => {
   };
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table className="w-full min-w-[720px] text-left text-xs">
-        <thead className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+        <thead className="border-b border-border bg-subtle text-[10px] uppercase tracking-wide text-muted-foreground">
           <tr>
             <th className="px-3 py-2">Property path</th>
             <th className="px-3 py-2">Type</th>
@@ -58,7 +58,7 @@ export const JsonPropertyTable = (props: JsonPropertyTableProps) => {
         </tbody>
       </table>
       {record.fields.length === 0 && (
-        <p className="px-4 py-10 text-center text-xs text-slate-500">
+        <p className="px-4 py-10 text-center text-xs text-muted-foreground">
           No JSON properties yet. Add the first property to start the schema.
         </p>
       )}

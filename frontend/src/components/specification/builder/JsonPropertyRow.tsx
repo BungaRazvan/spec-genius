@@ -25,7 +25,7 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
   return (
     <tr
       data-collab-row={field.id}
-      className="border-b border-slate-100 last:border-0"
+      className="border-b border-line-faint last:border-0"
     >
       <td className="px-3 py-2">
         <input
@@ -39,7 +39,7 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
             })
           }
           style={{ paddingLeft: `${pathDepth(field) * 14 + 6}px` }}
-          className="w-full rounded border border-transparent bg-slate-50 py-1 font-mono text-xs focus:border-violet-300 focus:bg-white focus:outline-none"
+          className="w-full rounded border border-transparent bg-subtle py-1 font-mono text-xs focus:border-violet-300 focus:bg-card focus:outline-none"
           placeholder="customer.address.city"
         />
         <FieldCommentCount field={field} />
@@ -53,7 +53,7 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
               field_type: event.target.value as FieldType,
             })
           }
-          className="rounded border border-slate-200 bg-white px-2 py-1"
+          className="rounded border border-border bg-card px-2 py-1"
         >
           {options?.field_types.map((option) => (
             <option key={option.value} value={option.value}>
@@ -83,7 +83,7 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
           onChange={(event) => onToggleArray(event.target.checked)}
         />
       </td>
-      <td className="max-w-[260px] px-3 py-2 text-slate-500">
+      <td className="max-w-[260px] px-3 py-2 text-muted-foreground">
         <span className="block truncate">
           {field.business_note || field.technical_note || "No notes"}
         </span>
@@ -94,7 +94,7 @@ export const JsonPropertyRow = (props: JsonPropertyRowProps) => {
           disabled={!canEdit}
           aria-label={`Delete ${field.name}`}
           onClick={onDelete}
-          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
+          className="rounded p-1.5 text-faint hover:bg-red-50 hover:text-red-700 disabled:opacity-30"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>

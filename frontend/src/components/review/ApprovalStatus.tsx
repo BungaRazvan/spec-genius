@@ -16,7 +16,7 @@ export const ApprovalStatus = ({ approvals }: { approvals: Approvals }) => (
         <li
           key={side}
           className={
-            approval?.current ? "text-emerald-700" : "text-slate-600"
+            approval?.current ? "text-emerald-700" : "text-soft"
           }
         >
           <strong>{label}:</strong>{" "}

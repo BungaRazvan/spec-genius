@@ -60,7 +60,7 @@ const ContractVersionHistoryChanges = (
       />
 
       {diffLoading && (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-xs text-slate-500">
+        <div className="rounded-xl border border-border bg-card p-6 text-xs text-muted-foreground">
           Comparing versions...
         </div>
       )}

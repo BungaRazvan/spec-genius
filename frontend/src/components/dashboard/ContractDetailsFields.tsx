@@ -54,14 +54,14 @@ export const ContractDetailsFields = (props: ContractDetailsFieldsProps) => {
   return (
     <>
       <label className="block">
-        <span className="block text-xs font-medium text-slate-700">Title</span>
+        <span className="block text-xs font-medium text-body">Title</span>
         <input
           type="text"
           required
           placeholder="e.g. Daily Claims Ingest"
           value={value.title}
           onChange={(event) => update({ title: event.target.value })}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+          className="mt-1 w-full rounded-md border border-line-strong px-3 py-1.5 text-sm"
         />
       </label>
 

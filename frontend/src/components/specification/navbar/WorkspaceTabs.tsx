@@ -48,8 +48,8 @@ export const WorkspaceTabs = ({
           onClick={() => onSelectTab(id)}
           className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-1 pb-2 text-xs font-semibold ${
             activeTab === id
-              ? "border-indigo-600 text-indigo-600"
-              : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+              ? "border-brand-600 text-brand-700"
+              : "border-transparent text-muted-foreground hover:border-line-strong hover:text-body"
           }`}
         >
           <Icon className="h-3.5 w-3.5" />

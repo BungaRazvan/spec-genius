@@ -13,7 +13,7 @@ export default function LandingCapabilities() {
     <section id="features" className="py-20 sm:py-24 bg-white border-b border-slate-200/80 scroll-mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mx-auto text-center mb-16">
-          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-indigo-600">
+          <span className="text-xs font-mono font-semibold uppercase tracking-wider text-brand-700">
             Purpose-Built Capabilities
           </span>
           <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-950 tracking-tight">
@@ -26,8 +26,8 @@ export default function LandingCapabilities() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Card 1 */}
-          <div className="rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 transition-colors bg-white">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+          <div className="rounded-2xl border border-slate-200 p-6 hover:border-brand-300 transition-colors bg-white">
+            <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center mb-4">
               <Sparkles className="w-5 h-5" />
             </div>
             <h3 className="text-base font-bold text-slate-950 mb-2">
@@ -39,7 +39,7 @@ export default function LandingCapabilities() {
           </div>
 
           {/* Card 2 */}
-          <div className="rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 transition-colors bg-white">
+          <div className="rounded-2xl border border-slate-200 p-6 hover:border-brand-300 transition-colors bg-white">
             <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
               <Briefcase className="w-5 h-5" />
             </div>
@@ -52,7 +52,7 @@ export default function LandingCapabilities() {
           </div>
 
           {/* Card 3 */}
-          <div className="rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 transition-colors bg-white">
+          <div className="rounded-2xl border border-slate-200 p-6 hover:border-brand-300 transition-colors bg-white">
             <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
               <Terminal className="w-5 h-5" />
             </div>
@@ -65,7 +65,7 @@ export default function LandingCapabilities() {
           </div>
 
           {/* Card 4 */}
-          <div className="rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 transition-colors bg-white">
+          <div className="rounded-2xl border border-slate-200 p-6 hover:border-brand-300 transition-colors bg-white">
             <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
               <Download className="w-5 h-5" />
             </div>
@@ -78,7 +78,7 @@ export default function LandingCapabilities() {
           </div>
 
           {/* Card 5 */}
-          <div className="rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 transition-colors bg-white">
+          <div className="rounded-2xl border border-slate-200 p-6 hover:border-brand-300 transition-colors bg-white">
             <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
               <ShieldCheck className="w-5 h-5" />
             </div>
@@ -91,7 +91,7 @@ export default function LandingCapabilities() {
           </div>
 
           {/* Card 6 */}
-          <div className="rounded-2xl border border-slate-200 p-6 hover:border-indigo-300 transition-colors bg-white">
+          <div className="rounded-2xl border border-slate-200 p-6 hover:border-brand-300 transition-colors bg-white">
             <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4">
               <GitBranch className="w-5 h-5" />
             </div>

@@ -11,9 +11,9 @@ interface RowDetailViewProps {
 
 export const RowDetailView: FC<RowDetailViewProps> = ({ row }) => {
   return (
-    <div className="mx-8 my-4 bg-white border rounded-xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200">
+    <div className="mx-8 my-4 bg-card border rounded-xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200">
       <Tabs defaultValue="notes" className="w-full">
-        <div className="flex items-center justify-between px-4 py-1 border-b bg-slate-50/50">
+        <div className="flex items-center justify-between px-4 py-1 border-b bg-subtle/50">
           <TabsList className="bg-transparent gap-4">
             <TabsTrigger
               value="notes"

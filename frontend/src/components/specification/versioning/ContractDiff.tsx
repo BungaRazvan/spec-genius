@@ -16,9 +16,9 @@ export const ContractDiff = ({ change }: { change: ContractDiffChange }) => {
           >
             {statusBadge.text}
           </span>
-          <span className="font-mono text-xs text-slate-500">
+          <span className="font-mono text-xs text-muted-foreground">
             {change.record_name ? `${change.record_name} / ` : ""}
-            <strong className="font-semibold text-slate-900">
+            <strong className="font-semibold text-foreground">
               {change.field_name || change.scope}
             </strong>
           </span>
@@ -30,11 +30,11 @@ export const ContractDiff = ({ change }: { change: ContractDiffChange }) => {
         </span>
       </div>
 
-      <p className="mt-2 text-xs text-slate-700">{change.summary}</p>
+      <p className="mt-2 text-xs text-body">{change.summary}</p>
 
       <DiffValues change={change} />
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-soft">
         <span>
           {change.changed_by_name
             ? `Change Made by: ${change.changed_by_name}`

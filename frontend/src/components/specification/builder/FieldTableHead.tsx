@@ -2,7 +2,7 @@ import React from "react";
 
 export const FieldTableHead = () => (
   <thead>
-    <tr className="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+    <tr className="border-b border-border bg-subtle/90 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
       <th className="w-24 py-2.5 pl-3 pr-2">Position</th>
       <th className="min-w-[180px] px-3 py-2.5">Field</th>
       <th className="min-w-[130px] px-3 py-2.5">Type</th>

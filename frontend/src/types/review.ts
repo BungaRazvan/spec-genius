@@ -140,6 +140,7 @@ export interface PortalReview {
   id: string;
   status: "open" | "published";
   workspace: string;
+  branding: Branding | null;
   options: WorkspaceOptions;
   content_hash: string;
   approvals: Approvals;
@@ -155,6 +156,12 @@ export interface PortalReview {
   decided: ReviewChange[];
 }
 
+export interface Branding {
+  primary_color: string;
+  logo_initials: string;
+  portal_footer: string;
+}
+
 export interface PortalHome {
   user: { name: string; email: string; has_password: boolean };
   reviews: Array<{
@@ -163,5 +170,6 @@ export interface PortalHome {
     version: string;
     status: "open" | "published";
     workspace: string;
+  branding: Branding | null;
   }>;
 }

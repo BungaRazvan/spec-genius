@@ -25,18 +25,18 @@ export const SpecificationFieldInspector: React.FC<
       id="specification-field-inspector"
       aria-label="Selected field details"
       data-collab-row={`inspector:${field.id}`}
-      className="rounded-xl border border-slate-200 bg-slate-50/80 p-4"
+      className="rounded-xl border border-border bg-subtle/80 p-4"
     >
-      <div className="mb-4 border-b border-slate-200 pb-3">
+      <div className="mb-4 border-b border-border pb-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-faint">
               Selected field · Column {columnLabel}
             </p>
-            <h3 className="mt-1 break-all font-mono text-sm font-bold text-slate-950">
+            <h3 className="mt-1 break-all font-mono text-sm font-bold text-foreground">
               {field.name}
             </h3>
-            <span className="mt-1 inline-block rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600">
+            <span className="mt-1 inline-block rounded border border-border bg-card px-2 py-0.5 font-mono text-[11px] text-soft">
               {field.field_type}
             </span>
           </div>
@@ -45,12 +45,12 @@ export const SpecificationFieldInspector: React.FC<
             aria-label="Close field details"
             title="Hide field details"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+            className="rounded p-1 text-faint hover:bg-card hover:text-body"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
           Edits apply to this draft. Business notes explain the field; technical
           notes describe how to format and process it.
         </p>

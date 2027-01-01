@@ -124,7 +124,7 @@ export default function VisualSpecFieldInspector({
           Who uses this value, and what does it mean?
         </p>
 
-        <label className="block text-xs font-semibold text-indigo-900">
+        <label className="block text-xs font-semibold text-brand-900">
           Technical instructions
           <textarea
             rows={3}
@@ -132,7 +132,7 @@ export default function VisualSpecFieldInspector({
             aria-label={`Technical note for ${selectedField.name}`}
             placeholder="Format, normalization, or edge cases."
             onChange={(event) => onUpdateField({ techNote: event.target.value })}
-            className="mt-1 block w-full resize-y rounded-lg border border-indigo-200 bg-white px-2.5 py-2 text-xs font-normal leading-relaxed text-slate-700 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="mt-1 block w-full resize-y rounded-lg border border-brand-200 bg-white px-2.5 py-2 text-xs font-normal leading-relaxed text-slate-700 placeholder:text-slate-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-100"
           />
         </label>
         <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
@@ -167,7 +167,7 @@ export default function VisualSpecFieldInspector({
         <button
           type="button"
           onClick={() => setActiveDemoTab('validator')}
-          className="text-indigo-600 hover:text-indigo-700 font-semibold cursor-pointer"
+          className="text-brand-700 hover:text-brand-700 font-semibold cursor-pointer"
         >
           Open validator
         </button>

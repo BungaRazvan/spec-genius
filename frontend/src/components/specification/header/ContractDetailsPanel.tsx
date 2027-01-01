@@ -11,7 +11,7 @@ import type {
 } from "@/types/contract";
 
 const CONTROL_CLASS =
-  "w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none disabled:bg-slate-50";
+  "w-full rounded-md border border-border bg-card px-3 py-2 text-sm text-body focus:border-brand-500 focus:outline-none disabled:bg-subtle";
 
 interface ContractDetailsPanelProps {
   contract: Contract;
@@ -30,10 +30,10 @@ export const ContractDetailsPanel = (props: ContractDetailsPanelProps) => {
   const lineEnding = contract.format_config.line_ending;
 
   return (
-    <div className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+    <div className="mt-3 space-y-4 rounded-lg border border-border bg-subtle/70 p-3">
       <div className="grid gap-3 md:grid-cols-2">
         <label className="space-y-1">
-          <span className="block text-xs font-semibold text-slate-700">
+          <span className="block text-xs font-semibold text-body">
             Text encoding
           </span>
           <input
@@ -57,7 +57,7 @@ export const ContractDetailsPanel = (props: ContractDetailsPanelProps) => {
         </label>
 
         <label className="space-y-1">
-          <span className="block text-xs font-semibold text-slate-700">
+          <span className="block text-xs font-semibold text-body">
             Delivery method
           </span>
           <select
@@ -92,7 +92,7 @@ export const ContractDetailsPanel = (props: ContractDetailsPanelProps) => {
 
       {hasLineEndings && (
         <label className="block space-y-1">
-          <span className="block text-xs font-semibold text-slate-700">
+          <span className="block text-xs font-semibold text-body">
             Text line ending
           </span>
           <select

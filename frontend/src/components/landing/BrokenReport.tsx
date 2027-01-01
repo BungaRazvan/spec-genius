@@ -34,7 +34,7 @@ export default function BrokenReport() {
                 <span className="px-2 py-0.5 rounded font-mono font-bold bg-slate-900 text-white text-[11px]">
                   {err.row}
                 </span>
-                <code className="font-mono font-semibold text-indigo-700">
+                <code className="font-mono font-semibold text-brand-700">
                   {err.field}
                 </code>
                 <span className="text-slate-400">→</span>

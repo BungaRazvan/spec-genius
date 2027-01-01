@@ -36,15 +36,15 @@ export const ContractFilterBar = (props: ContractFilterBarProps) => {
   };
 
   return (
-    <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+    <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center">
       <div className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-faint" />
         <input
           type="text"
           placeholder="Search by contract title, party, or filename pattern..."
           value={filters.search ?? ""}
           onChange={(e) => applyFilters({ ...filters, search: e.target.value })}
-          className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
+          className="w-full rounded-lg border border-border bg-subtle py-1.5 pl-9 pr-3 text-sm focus:border-brand-500 focus:bg-card focus:outline-none"
         />
       </div>
 
@@ -55,7 +55,7 @@ export const ContractFilterBar = (props: ContractFilterBarProps) => {
           onChange={(e) =>
             onDomainFilterChange(e.target.value as ContractDomain | "")
           }
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+          className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-body"
         >
           <option value="">All domains</option>
           {options?.domains.map((option) => (
@@ -68,7 +68,7 @@ export const ContractFilterBar = (props: ContractFilterBarProps) => {
           aria-label="Filter by client or partner"
           value={filters.party ?? ""}
           onChange={(e) => applyFilters({ ...filters, party: e.target.value })}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+          className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-body"
         >
           <option value="">All Clients &amp; Partners</option>
           {parties.map((party) => (
@@ -86,7 +86,7 @@ export const ContractFilterBar = (props: ContractFilterBarProps) => {
               status: e.target.value as ContractStatus | "",
             })
           }
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+          className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-body"
         >
           <option value="">All statuses</option>
           {options?.statuses.map((option) => (
@@ -100,7 +100,7 @@ export const ContractFilterBar = (props: ContractFilterBarProps) => {
             aria-label="Filter by team"
             value={filters.team ?? ""}
             onChange={(e) => applyFilters({ ...filters, team: e.target.value })}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+            className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-body"
           >
             <option value="">All teams</option>
             {teams.map((team) => (

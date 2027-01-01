@@ -15,11 +15,11 @@ export const SelectField = (props: SelectFieldProps) => {
 
   return (
     <label className="block">
-      <span className="block text-xs font-medium text-slate-700">{label}</span>
+      <span className="block text-xs font-medium text-body">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm"
+        className="mt-1 w-full rounded-md border border-line-strong px-2.5 py-1.5 text-sm"
       >
         {emptyLabel && <option value="">{emptyLabel}</option>}
         {options.map((option) => (

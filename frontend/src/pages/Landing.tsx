@@ -8,13 +8,15 @@ import LandingCapabilities from "../components/landing/LandingCapabilities";
 import LandingIndustries from "../components/landing/LandingIndustries";
 import LandingCallToAction from "../components/landing/LandingCallToAction";
 import LandingFooter from "../components/landing/LandingFooter";
+import { useLightOnly } from "../lib/theme";
 
 const Landing = () => {
+  useLightOnly();
   const navigate = useNavigate();
   const signUp = () => navigate("/login?mode=signup");
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+    <div className="min-h-screen bg-white text-slate-900 font-sans antialiased selection:bg-brand-100 selection:text-brand-900">
       {/* 1. STICKY NAVIGATION BAR */}
       <LandingNavigation onEarlyAccess={signUp} />
 

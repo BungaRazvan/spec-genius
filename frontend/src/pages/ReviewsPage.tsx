@@ -38,8 +38,8 @@ export const ReviewsPage = () => {
     <div className="h-full overflow-y-auto p-4 sm:p-6">
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-lg font-bold text-slate-900">Reviews</h1>
-          <label className="flex items-center gap-2 text-xs text-slate-700">
+          <h1 className="text-lg font-bold text-foreground">Reviews</h1>
+          <label className="flex items-center gap-2 text-xs text-body">
             <input
               type="checkbox"
               checked={mine}
@@ -55,18 +55,18 @@ export const ReviewsPage = () => {
           </p>
         )}
         {!error && !reviews && (
-          <p className="text-xs text-slate-500">Loading reviews…</p>
+          <p className="text-xs text-muted-foreground">Loading reviews…</p>
         )}
         {reviews && shown.length === 0 && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             No open reviews. Start one from a draft contract's review tab.
           </p>
         )}
 
         {shown.length > 0 && (
-          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-500">
+              <thead className="text-muted-foreground">
                 <tr>
                   {["Contract", "Party", "Owner", "Status", "Open threads"].map(
                     (title) => (
@@ -79,11 +79,11 @@ export const ReviewsPage = () => {
               </thead>
               <tbody>
                 {shown.map((item) => (
-                  <tr key={item.id} className="border-t border-slate-100">
+                  <tr key={item.id} className="border-t border-line-faint">
                     <td className="px-4 py-2.5">
                       <Link
                         to={`/contracts/${item.contract_id}?tab=review`}
-                        className="font-semibold text-indigo-700"
+                        className="font-semibold text-brand-700"
                       >
                         {item.title} · v{item.version}
                       </Link>

@@ -32,23 +32,23 @@ export const ContractCard = (props: ContractCardProps) => {
       }}
       role="link"
       tabIndex={0}
-      className="group flex cursor-pointer flex-col justify-between space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-400 hover:shadow-md"
+      className="group flex cursor-pointer flex-col justify-between space-y-4 rounded-xl border border-border bg-card p-5 shadow-sm transition hover:border-brand-400 hover:shadow-md"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="mb-2 flex items-center gap-2">
-              <span className="truncate rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">
+              <span className="truncate rounded-md bg-muted px-2 py-1 text-[10px] font-semibold text-soft">
                 {contract.party_name || "No party"}
               </span>
             </div>
-            <h2 className="truncate text-base font-semibold text-slate-900 group-hover:text-indigo-700">
+            <h2 className="truncate text-base font-semibold text-foreground group-hover:text-brand-700">
               {contract.title}
             </h2>
           </div>
           <StatusPill contract={contract} />
         </div>
-        <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-slate-500">
+        <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
           {contract.party_name || "No client or partner assigned"}
           {" · "}
           <span className="capitalize">{contract.domain}</span>
@@ -57,17 +57,17 @@ export const ContractCard = (props: ContractCardProps) => {
         </p>
       </div>
 
-      <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
+      <div className="flex items-end justify-between gap-3 border-t border-line-faint pt-3">
         <div className="min-w-0 flex-1">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
-            <div className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="rounded-lg border border-border bg-subtle p-2.5">
+            <div className="text-[9px] font-semibold uppercase tracking-wider text-faint">
               Expected file naming pattern
             </div>
-            <div className="mt-1 truncate font-mono text-[10px] text-slate-700">
+            <div className="mt-1 truncate font-mono text-[10px] text-body">
               {contract.filename_pattern || "Not configured"}
             </div>
           </div>
-          <div className="mt-2 text-[10px] text-slate-400">
+          <div className="mt-2 text-[10px] text-faint">
             <span className="capitalize">{contract.domain}</span>
             {" · "}
             <span className="capitalize">{contract.direction}</span>
@@ -82,7 +82,7 @@ export const ContractCard = (props: ContractCardProps) => {
               event.stopPropagation();
               navigate(`/contracts/${contract.id}`);
             }}
-            className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+            className="inline-flex items-center gap-1 rounded-md bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-brand-foreground transition hover:bg-brand-hover"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             Open
@@ -95,7 +95,7 @@ export const ContractCard = (props: ContractCardProps) => {
                 event.stopPropagation();
                 onCopy();
               }}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+              className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-soft transition hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
             >
               <Copy className="h-3.5 w-3.5" />
               Copy

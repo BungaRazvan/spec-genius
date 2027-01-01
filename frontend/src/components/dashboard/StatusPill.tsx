@@ -8,7 +8,7 @@ export const StatusPill = ({ contract }: { contract: ContractListItem }) => (
       contract.status === "active"
         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
         : contract.status === "deprecated"
-          ? "border-slate-200 bg-slate-100 text-slate-600"
+          ? "border-border bg-muted text-soft"
           : "border-amber-200 bg-amber-50 text-amber-800"
     }`}
   >
